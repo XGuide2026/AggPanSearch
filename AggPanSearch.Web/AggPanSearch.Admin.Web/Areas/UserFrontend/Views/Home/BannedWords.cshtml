@@ -7,6 +7,8 @@
     ViewData["SeoKeywords"] = "屏蔽词,搜索过滤,版权保护,内容合规";
     ViewData["SeoDescription"] = "本站当前共屏蔽 " + total + " 个关键词，涉及版权保护与内容合规要求。";
     ViewData["Keyword"] = "";
+    // 规范链接：指向下划线规范路由 /banned_words
+    ViewData["CanonicalPath"] = "/banned_words";
 }
 @section Head {
     <link rel="stylesheet" href="/userfrontend/css/banned-words.css?v=20261109b" />

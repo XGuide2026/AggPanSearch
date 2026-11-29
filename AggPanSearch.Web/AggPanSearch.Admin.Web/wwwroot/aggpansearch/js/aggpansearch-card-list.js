@@ -91,11 +91,23 @@
     }
 
     // 标题固定两行，超出省略；空标题用占位文案，避免卡片出现空白标题区
-    // options.saved 为 true 时在标题后追加绿色高亮「已转存」徽标（本地资源页不传，行为不变）
+    // options.saveState（issave 值）决定标题后状态徽标：1=已转存 / 0=未转存 / -2=转存分享失败；
+    // 兼容旧 options.saved===true 等价于 saveState='1'；本地资源页不传 options 时行为不变（无徽标）
     function renderTitle(text, placeholder, options) {
         var value = $.trim(text == null ? '' : String(text));
         var display = value === '' ? (placeholder || '（未命名）') : value;
-        var badge = (options && options.saved) ? '<span class="collect-card-title-saved">已转存</span>' : '';
+        var saveState = (options && options.saveState != null) ? String(options.saveState) :
+            (options && options.saved === true ? '1' : '');
+        var badge = '';
+        if (saveState === '1') {
+            badge = '<span class="collect-card-title-saved">已转存</span>';
+        }
+        else if (saveState === '0') {
+            badge = '<span class="collect-card-title-unsaved">未转存</span>';
+        }
+        else if (saveState === '-2') {
+            badge = '<span class="collect-card-title-failed">转存分享失败</span>';
+        }
         return '<div class="collect-card-title" title="' + escHtml(value) + '">' + escHtml(display) + badge + '</div>';
     }
 

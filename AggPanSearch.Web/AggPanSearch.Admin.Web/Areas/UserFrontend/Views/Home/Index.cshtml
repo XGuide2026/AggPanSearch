@@ -9,6 +9,8 @@
     var Config = (SiteConfig)(ViewData["Config"] ?? new SiteConfig());
     ViewData["SeoTitle"] = Config.AppName;
     ViewData["SeoDescription"] = Config.AppSubname;
+    // 规范链接：首页始终指向 /（不要带 /UserFrontend/Home/Index 等长路由）
+    ViewData["CanonicalPath"] = "/";
 
     // 网盘类型映射（渲染网盘切换标签）
     var panTypeDict = new Dictionary<string, string>();
@@ -66,9 +68,9 @@
         .ToList();
 }
 @section Head {
-    <link rel="stylesheet" href="/userfrontend/css/home-index.css?v=20261122b" />
+    <link rel="stylesheet" href="/userfrontend/css/home-index.css?v=20261129a" />
     <!-- 资源卡片列表样式：与"资源分类"页完全一致 -->
-    <link rel="stylesheet" href="/userfrontend/css/category.css?v=20261118b" />
+    <link rel="stylesheet" href="/userfrontend/css/category.css?v=20261129b" />
     <style>
         /* 右侧「联系方式」悬浮方块 */
         .uf-contact-float-wrap {
@@ -202,7 +204,7 @@
 <div class="home-container">
     <div class="home-main">
         @* 首行：站点标题。独占首行并水平居中；后台「App 副标题」有值时展示该文案，否则回退默认标题 *@
-        <div class="search-title">
+        <h1 class="search-title">
             @if (!string.IsNullOrWhiteSpace(Config.AppSubname))
             {
                 @Config.AppSubname
@@ -211,7 +213,7 @@
             {
                 <text>一站式 <span class="highlight">网盘资源搜索</span></text>
             }
-        </div>
+        </h1>
 
         <!-- 第二行：搜索卡片（整行铺满） -->
         <div class="home-left">
@@ -313,6 +315,14 @@
                     else
                     {
                         @await Html.PartialAsync("_ResourceList", Model.CategoryList)
+                        @* 首页只展示第 1 页（15 条）：页码全部指向 /category?page=N，由分类页承接翻页 *@
+                        @await Html.PartialAsync("_Pager", new PagerModel
+                        {
+                            PageNo = Model.PageNo,
+                            PageSize = Model.PageSize,
+                            TotalResult = Model.TotalResult,
+                            TargetUrl = "/category"
+                        })
                     }
                 </div>
             </div>

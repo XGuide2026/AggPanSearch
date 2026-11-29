@@ -122,12 +122,13 @@
         var source = $.trim(row.CollectSource || '');
         var sourceText = source === '' ? '来源未知' : source;
         var timeText = ns.renderTime(row.BaseCreateTime);
+        var saveState = row.IsSave === undefined || row.IsSave === null ? '' : String(row.IsSave);
 
         var cardTags = [categoryTag(row.SourceCategoryId), validTag(row.IsLinkValid)];
         return '<div class="collect-card" data-id="' + cl.escHtml(id) + '">' +
             cl.renderCover(cl.parseImages(row.CollectImageUrl)) +
             '<div class="collect-card-body">' +
-            cl.renderTitle(name, '（未命名资源）', { saved: !!row.IsSave }) +
+            cl.renderTitle(name, '（未命名资源）', { saveState: saveState }) +
             // 资源信息行：文件个数 / 文件大小 / 资源有效期，显示在标签区上方
             renderFileInfo(row) +
             cl.renderTags(cardTags) +
@@ -190,12 +191,13 @@
             search: false
         });
 
-        // 转存本地：1 已转存 / 0 未转存，「全部」由框架自动以 value=-1 提供，queryParams 里统一置空。
-        // 已转存判定依据后端 pan_source 表存在原链接匹配的未软删除记录（与卡片上的「已转存」标记同一来源）。
+        // 转存本地：1 已转存 / 0 未转存 / -2 转存分享失败，「全部」由框架自动以 value=-1 提供，queryParams 里统一置空。
+        // 值直接对应数据库字段 IsSave，与卡片上的「已转存」徽标同一来源。
         $('#isSave').ysComboBox({
             data: [
                 { Key: '1', Value: '已转存' },
-                { Key: '0', Value: '未转存' }
+                { Key: '0', Value: '未转存' },
+                { Key: '-2', Value: '转存分享失败' }
             ],
             search: false
         });
@@ -214,7 +216,16 @@
 
         // 先取分类资源字典，再初始化筛选下拉与表格，避免列渲染时字典还没到
         loadCategoryOptions(function () {
-            $('#sourceCategory').ysComboBox({ data: categoryOptions, key: 'Id', value: 'Name', search: false });
+            // 分类下拉在「全部」之后提供「未分类」选项（Id=0），后端按 SourceCategoryId 为空或 0 过滤。
+            // search:false 关闭 select2 的搜索/输入框；分类筛选不做 localStorage 记忆，默认保持「全部」。
+            var filterOptions = categoryOptions.slice(0);
+            filterOptions.unshift({ Id: 0, Name: '未分类' });
+            $('#sourceCategory').ysComboBox({
+                data: filterOptions,
+                key: 'Id',
+                value: 'Name',
+                search: false
+            });
             initTable();
         });
         // 并行加载转存确认弹窗的目录名（配置表 quark_transfer_dir，失败不影响转存流程）

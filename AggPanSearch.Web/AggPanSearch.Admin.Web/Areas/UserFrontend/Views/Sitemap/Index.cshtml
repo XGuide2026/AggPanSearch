@@ -7,6 +7,8 @@
     var Config = (SiteConfig)(ViewData["Config"] ?? new SiteConfig());
     // 资源总数：各分类归属资源之和（卡片上展示的数量徽标与之一致）
     var resourceTotal = Model.Sum(item => item.Count);
+    // 规范链接：指向可视化站点地图页 /sitemap（与 XML sitemap.xml、robots 声明一致）
+    ViewData["CanonicalPath"] = "/sitemap";
 }
 @section Head {
     <link rel="stylesheet" href="/userfrontend/css/sitemap.css?v=20261116a" />

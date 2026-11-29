@@ -169,6 +169,21 @@ namespace AggPanSearch.Business.PanManage.Quark
                         message = "转存异常：" + ex.Message;
                     }
 
+                    // 转存状态回写：成功置 1，失败置 -2，跳过不回写（已转存的历史数据不因重复转存而清空）
+                    if (status == QuarkPanTransferItem.StatusSucceeded || status == QuarkPanTransferItem.StatusFailed)
+                    {
+                        try
+                        {
+                            await panSourceCollectService.UpdateIsSave(
+                                id, status == QuarkPanTransferItem.StatusSucceeded ? 1 : -2);
+                        }
+                        catch (Exception ex)
+                        {
+                            // 状态回写失败不影响转存主流程结果展示
+                            LogHelper.Error(ex);
+                        }
+                    }
+
                     QuarkPanTransferJobManager.UpdateItem(jobId, id, status, message, shareUrl);
                     await Task.Delay(ItemDelayMs, token).ConfigureAwait(false);
                 }

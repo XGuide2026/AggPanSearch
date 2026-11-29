@@ -1,5 +1,5 @@
 ﻿@{
-    ViewBag.Title = "一沙后台管理系统 - 登录";
+    ViewBag.Title = "AggPanSearch - 登录";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostingEnvironment
@@ -13,10 +13,10 @@
 <div class="login-panel">
     <div class="row section">
         <div class="col-sm-12">
+            <p class="m-t-md"><span class="m-t-md-en">AggregationPanSearch</span><span class="m-t-md-cn">聚合网盘搜索系统</span></p>
             <form id="form">
-                <h4 class="no-margin">登录：</h4>
-                <p class="m-t-md">一沙一世界，一叶一菩提</p>
-                <p>用户名：admin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;密码：123456</p>
+                <h4 class="no-margin">登录</h4>
+                <p class="login-tip">用户名：AggPanSearch&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;密码：AggPanSearch</p>
                 <input id="userName" name="userName" class="form-control uname" col="UserName" type="text" placeholder="用户名" value="@ViewBag.UserName" />
                 <input id="password" name="password" class="form-control pword m-b" col="Password" type="password" placeholder="密码" value="@ViewBag.Password" />
                 <div class="row">
@@ -30,17 +30,11 @@
                     </div>
                 </div>
                 <div class="checkbox-custom">
-                    <input id="rememberMe" name="rememberMe" type="checkbox"> <label for="rememberMe">记住我</label>
+                    <input id="rememberMe" name="rememberMe" type="checkbox" checked> <label for="rememberMe">记住我</label>
                 </div>
                 <button class="btn btn-success btn-block" onclick="loginForm(); return false;">登录</button>
             </form>
         </div>
-    </div>
-    <div class="login-footer">
-        @*<div style="text-align:center">
-            &copy; 2018-@DateTime.Now.Year <a href="#" target="_blank" style="color:white"></a> All Rights Reserved.<br>
-            <a href="http://www.beian.miit.gov.cn/" target="_blank" rel="nofollow"></a><br>
-        </div>*@
     </div>
 </div>
 <script type="text/javascript">
@@ -60,6 +54,9 @@
             if ($(this).prop("checked")) {
                 $.cookie('RememberMe', 1, { expires: 30, path: '/' });
             }
+            else {
+                $.removeCookie('RememberMe', { path: '/' });
+            }
         });
 
         $("#imgCaptchaCode").click(function () {
@@ -67,6 +64,8 @@
         });
 
         $("#form").validate({
+            // 不渲染 password-error 等校验错误提示元素，仅保留校验拦截逻辑
+            errorPlacement: function () {},
             rules: {
                 userName: { required: true },
                 password: { required: true }
@@ -101,6 +100,6 @@
     }
 
     function redirectToIndex() {
-        location.href = '@Url.Content("~/Home/Index")';
+        location.href = '@Url.Content("~/AggPanSearch")';
     }
 </script>

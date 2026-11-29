@@ -117,11 +117,12 @@ namespace AggPanSearch.Admin.Web.ViewComponents
         {
             get
             {
-                // 直接访问站点根地址或 Home 首页时，都要高亮“首页”菜单
+                // 直接访问站点根地址、Home 首页或 /AggPanSearch 别名时，都要高亮“首页”菜单
                 return string.IsNullOrEmpty(CurrentPath)
                     || CurrentPath == "/"
                     || string.Equals(CurrentPath, "/home", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(CurrentPath, "/home/index", StringComparison.OrdinalIgnoreCase);
+                    || string.Equals(CurrentPath, "/home/index", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(CurrentPath, "/aggpansearch", StringComparison.OrdinalIgnoreCase);
             }
         }
 

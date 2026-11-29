@@ -85,53 +85,8 @@
 
 .category-more:hover { color: var(--theme-primary); }
 
-.category-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.cat-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    border-radius: 14px;
-    font-size: 13px;
-    color: var(--theme-text-secondary);
-    text-decoration: none;
-    border: 1px solid var(--theme-border);
-    transition: all 0.2s ease;
-}
-
-/* 分类数量徽标：category.css 的 .uf-cat-count 只作用于竖排列表（.uf-cat-item > .uf-cat-count），
-   首页横向标签下不会命中，故在此补充同色系规则，不影响"资源分类"页 */
-.cat-chip > .uf-cat-count {
-    flex: 0 0 auto;
-    padding: 0 6px;
-    border-radius: 999px;
-    font-size: 11px;
-    line-height: 16px;
-    color: var(--theme-primary);
-    background: color-mix(in srgb, var(--theme-primary) 12%, transparent);
-}
-
-.cat-chip:hover {
-    color: var(--theme-primary);
-    border-color: var(--theme-primary);
-}
-
-.cat-chip.active {
-    color: #fff;
-    background: var(--theme-primary-gradient);
-    border-color: transparent;
-}
-
-/* 选中态徽标反白，保证渐变底上的可读性 */
-.cat-chip.active > .uf-cat-count {
-    color: #fff;
-    background: rgba(255, 255, 255, .28);
-}
+/* 分类标签（.category-chips / .cat-chip）样式已统一收口到 category.css，
+   首页与"资源分类"页共用同一份定义，此处不再重复声明 */
 
 /* 分类块内的资源列表：卡片样式直接复用 category.css 的 .uf-list / .uf-item，此处只做分隔 */
 .category-resource-list {
@@ -150,6 +105,7 @@
 }
 
 .search-title {
+    margin: 0;
     font-size: 22px;
     font-weight: 700;
     line-height: 1.5;

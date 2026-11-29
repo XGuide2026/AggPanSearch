@@ -167,6 +167,8 @@ namespace AggPanSearch.Admin.Web
             app.UseRouting();
             app.UseEndpoints(endpoints =>
             {
+                // 后台首页别名：/AggPanSearch 与 /Home/Index 等价（原 /Home/Index 继续可用）
+                endpoints.MapControllerRoute("admin-home", "AggPanSearch", new { controller = "Home", action = "Index" });
                 endpoints.MapControllerRoute("areas", "{area:exists}/{controller=Home}/{action=Index}/{id?}");
                 endpoints.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
             });

@@ -12,6 +12,7 @@ using AggPanSearch.Admin.Web.Controllers;
 using AggPanSearch.Entity.PanManage;
 using AggPanSearch.Business.PanManage;
 using AggPanSearch.Model.Param.PanManage;
+using AggPanSearch.Admin.Web.Areas.UserFrontend.Services;
 
 namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
 {
@@ -87,6 +88,11 @@ namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
         public async Task<ActionResult> SaveFormJson(PanConfEntity entity)
         {
             TData<string> obj = await panConfBLL.SaveForm(entity);
+            if (obj.Tag == 1)
+            {
+                // 前台配置有 30 秒进程内缓存，保存后立即失效，避免修改后需要等待
+                UserFrontendService.InvalidateCache();
+            }
             return Json(obj);
         }
 
@@ -95,6 +101,11 @@ namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
         public async Task<ActionResult> DeleteFormJson(string ids)
         {
             TData obj = await panConfBLL.DeleteForm(ids);
+            if (obj.Tag == 1)
+            {
+                // 前台配置有 30 秒进程内缓存，删除后立即失效
+                UserFrontendService.InvalidateCache();
+            }
             return Json(obj);
         }
 
@@ -103,6 +114,11 @@ namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
         public async Task<ActionResult> SaveBatchJson([FromBody] List<PanConfEntity> entities)
         {
             TData obj = await panConfBLL.SaveBatch(entities);
+            if (obj.Tag == 1)
+            {
+                // 前台配置有 30 秒进程内缓存，保存后立即失效
+                UserFrontendService.InvalidateCache();
+            }
             return Json(obj);
         }
         #endregion

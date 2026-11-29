@@ -72,7 +72,8 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Controllers
         [Route("category")]
         public IActionResult Category(int page = 1, long categoryId = 0)
         {
-            const int pageSize = 20;
+            // 每页条数与首页统一（15 条），首页分页跳转到 /category?page=N 时内容可自然衔接
+            const int pageSize = UserFrontendService.CategoryPageSize;
             var model = _service.GetCategory(page, pageSize, categoryId);
             ViewData["Config"] = Config;
             ViewData["IsHome"] = false;

@@ -4,6 +4,12 @@
 
 body.login {
     height: auto;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0;
+    box-sizing: border-box;
     background: url(../../image/login-background.jpg) no-repeat center fixed;
     -webkit-background-size: cover;
     -moz-background-size: cover;
@@ -14,12 +20,18 @@ body.login {
 
 .login-panel {
     width: 750px;
-    margin: 10% auto 0 auto;
+    max-width: 100%;
+    margin: 0 auto;
 }
 
     .login-panel .section {
-        width: 360px;
+        width: 420px;
         margin: 0 auto;
+    }
+
+    /* 副标题绝对定位的参照容器（form 的直接父级） */
+    .login-panel .col-sm-12 {
+        position: relative;
     }
 
     .login-panel .logopanel {
@@ -78,12 +90,6 @@ body.login {
     font-size: 13px
 }
 
-.login-footer {
-    border-top: solid 1px rgba(255,255,255,.3);
-    margin: 20px 0;
-    padding-top: 15px
-}
-
 /*弹出框里面文字的颜色*/
 .layui-layer-content {
     color: #676a6c;
@@ -91,9 +97,10 @@ body.login {
 
 @media screen and (max-width:768px) {
     .login-panel {
-        margin: 0 auto;
-        width: 360px !important;
-        padding: 20px
+        margin: 0;
+        width: 100% !important;
+        max-width: 360px;
+        padding: 0 20px
     }
 
         .login-panel .section {
@@ -101,11 +108,7 @@ body.login {
             margin: 0 auto;
         }
 
-        .login-panel form {
-            margin-top: 20px
-        }
-
-    .login-footer, .form-control {
+    .form-control {
         margin-bottom: 10px
     }
 
@@ -116,8 +119,9 @@ body.login {
 
 @media screen and (max-width:320px) {
     .login-panel {
-        margin: 0 20px;
-        width: auto
+        margin: 0;
+        width: 100%;
+        padding: 0 20px
     }
 
         .login-panel .section {
@@ -180,3 +184,52 @@ body.login {
         margin-bottom: 0;
         text-align: left
     }
+
+/* 登录页标题、副标题、账号提示（仅登录面板作用域） */
+.login-panel .no-margin {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 32px !important
+}
+
+.login-panel .m-t-md {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    text-align: center;
+    margin: 0 0 16px 0;
+    line-height: 1.4
+}
+
+.login-panel .m-t-md-en {
+    display: block;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: .5px
+}
+
+.login-panel .m-t-md-cn {
+    display: block;
+    margin-top: 8px;
+    font-size: 17px;
+    line-height: 1.5;
+    opacity: .95
+}
+
+.login-panel .login-tip {
+    font-size: 13px;
+    color: rgba(255,255,255,.85);
+    margin-bottom: 0
+}
+
+/* 窄屏/矮屏回退：副标题回到文档流，避免被视口顶部裁切 */
+@media screen and (max-width:768px), screen and (max-height:680px) {
+    .login-panel .m-t-md {
+        position: static;
+        margin: 0 0 16px 0
+    }
+}

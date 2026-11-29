@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Models
@@ -181,8 +182,94 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Models
     {
         // 资源分类（与"资源分类"页同一数据源 pan_source_category）
         public List<CategoryItem> Categories { get; set; } = new List<CategoryItem>();
-        // 分类资源列表（与"资源分类"页右侧列表同一数据源 pan_source）
+        // 分类资源列表（与"资源分类"页右侧列表同一数据源 pan_source，首页只取第 1 页）
         public List<ResourceItem> CategoryList { get; set; } = new List<ResourceItem>();
+        // 分页元数据：首页自身不翻页（点击页码跳转 /category），仅用于渲染与分类页一致的数字分页条
+        public int PageNo { get; set; } = 1;
+        public int PageSize { get; set; } = 15;
+        public int TotalResult { get; set; }
+    }
+
+    /// <summary>
+    /// 通用数字分页模型：分类页与首页共用，负责页码窗口计算与链接生成。
+    /// 页面只渲染，不做分页算法，避免两处分页逻辑漂移。
+    /// </summary>
+    public class PagerModel
+    {
+        public int PageNo { get; set; } = 1;
+        public int PageSize { get; set; } = 15;
+        public int TotalResult { get; set; }
+        /// <summary>链接基础地址，如 /category</summary>
+        public string TargetUrl { get; set; } = "/category";
+        /// <summary>除 page 外的附加查询串（以 &amp; 开头），如 "&amp;categoryId=123"</summary>
+        public string ExtraQuery { get; set; } = "";
+
+        public int TotalPages => PageSize > 0 ? (int)Math.Ceiling((double)TotalResult / PageSize) : 0;
+
+        /// <summary>是否达到渲染分页条的条件：有数据且多于 1 页。</summary>
+        public bool Visible => TotalResult > 0 && TotalPages > 1;
+
+        /// <summary>生成第 page 页的链接。</summary>
+        public string BuildUrl(int page) => TargetUrl + "?page=" + page + ExtraQuery;
+
+        /// <summary>
+        /// 页码窗口：总页数不多于 (window*2+5) 时全部返回；
+        /// 否则固定显示第 1 页与末页、当前页前后各 window 页，间隔大于 1 处插入 null（渲染为省略号）。
+        /// </summary>
+        public List<int?> BuildPages(int window = 2)
+        {
+            var pages = new List<int?>();
+            int total = TotalPages;
+            if (total <= 0)
+            {
+                return pages;
+            }
+            if (window < 0)
+            {
+                window = 0;
+            }
+            int current = PageNo;
+            if (current < 1) current = 1;
+            if (current > total) current = total;
+
+            // 页数较少时直接铺满，不出现省略号
+            if (total <= window * 2 + 5)
+            {
+                for (int i = 1; i <= total; i++)
+                {
+                    pages.Add(i);
+                }
+                return pages;
+            }
+
+            int start = Math.Max(2, current - window);
+            int end = Math.Min(total - 1, current + window);
+            // 当前页贴近首尾时，向中间补齐，保持页码数量稳定
+            if (start <= 2)
+            {
+                end = Math.Min(total - 1, start + window * 2);
+            }
+            if (end >= total - 1)
+            {
+                start = Math.Max(2, end - window * 2);
+            }
+
+            pages.Add(1);
+            if (start > 2)
+            {
+                pages.Add(null);
+            }
+            for (int i = start; i <= end; i++)
+            {
+                pages.Add(i);
+            }
+            if (end < total - 1)
+            {
+                pages.Add(null);
+            }
+            pages.Add(total);
+            return pages;
+        }
     }
 
     /// <summary>资源分类页模型，左侧分类 + 右侧资源列表。</summary>

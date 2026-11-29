@@ -1,8 +1,11 @@
 /**
- * 后台外壳脚本：左侧菜单、折叠、顶部栏与整页跳转
- * 说明：菜单点击一律整页跳转，不再使用 iframe + 页签
+ * 后台外壳脚本：左侧菜单、顶部栏与整页跳转
+ * 说明：菜单点击一律整页跳转，不再使用 iframe + 页签；侧栏常驻展开，不再支持折叠
  */
 $(function () {
+
+    // 侧栏常驻展开：清掉历史残留的折叠状态，避免侧栏被收窄
+    $('body').removeClass('mini-navbar');
 
     // 菜单初始化
     $('#side-menu').metisMenu();
@@ -61,25 +64,6 @@ $(function () {
         }
     });
 
-    // 菜单折叠
-    $('.navbar-minimalize').on('click', function () {
-        $('body').toggleClass('mini-navbar');
-        SmoothlyMenu();
-    });
-
-    $('#side-menu>li').on('click', function () {
-        if ($('body').hasClass('mini-navbar')) {
-            NavToggle();
-        }
-    });
-    $('#side-menu>li li a').on('click', function () {
-        if ($(window).width() < 769) {
-            NavToggle();
-        }
-    });
-
-    $('.nav-close').on('click', NavToggle);
-
     // ios浏览器兼容性处理
     if (/(iPhone|iPad|iPod|iOS)/i.test(navigator.userAgent)) {
         $('.admin-main').css('overflow-y', 'auto');
@@ -90,14 +74,14 @@ $(function () {
         $('#wrapper').fullScreen();
     });
 
-    // 开发模式 / 管理模式切换：写入 Cookie 后回到首页（Home/Index），由后端按模式输出左侧菜单
+    // 开发模式 / 管理模式切换：写入 Cookie 后回到后台首页（/AggPanSearch），由后端按模式输出左侧菜单
     $('#menuModeSwitch').on('click', function () {
         var mode = $(this).attr('data-mode');
         if (!mode) {
             return;
         }
         document.cookie = 'MenuMode=' + mode + '; path=/; max-age=' + (30 * 24 * 60 * 60);
-        window.location.href = ctx + 'Home/Index';
+        window.location.href = ctx + 'AggPanSearch';
     });
 
     // 按钮权限校验，整页模式下权限数据是异步加载的，未就绪时稍后重试
@@ -135,30 +119,10 @@ function applyButtonAuthority(retry) {
 
 $(window).bind("load resize", function () {
     if ($(this).width() < 769) {
-        $('body').addClass('mini-navbar');
+        // 小屏不再折叠侧栏，仅确保侧栏可见
         $('.navbar-static-side').fadeIn();
     }
 });
-
-function NavToggle() {
-    $('.navbar-minimalize').trigger('click');
-}
-
-function SmoothlyMenu() {
-    if (!$('body').hasClass('mini-navbar')) {
-        $('#side-menu').hide();
-        setTimeout(function () {
-            $('#side-menu').fadeIn(500);
-        }, 100);
-    } else if ($('body').hasClass('fixed-sidebar')) {
-        $('#side-menu').hide();
-        setTimeout(function () {
-            $('#side-menu').fadeIn(500);
-        }, 300);
-    } else {
-        $('#side-menu').removeAttr('style');
-    }
-}
 
 /**
  * 页面内部跳转（原先用于在框架页中新开页签），这里改为整页跳转
@@ -209,7 +173,7 @@ function loginOff() {
         type: "post",
         success: function (obj) {
             if (obj.Tag == 1) {
-                location.href = ctx + 'Home/Index';
+                location.href = ctx + 'AggPanSearch';
             }
             else {
                 ys.msgError(obj.Message);

@@ -268,7 +268,7 @@
     -webkit-line-clamp: 2;
 }
 
-/* 已转存徽标：绿色高亮胶囊，与两行省略标题共存（IsSave=true 时由 renderTitle 注入） */
+/* 状态徽标：由 renderTitle 按 issave 在标题后注入，三种状态配色区分，与两行省略标题共存 */
 .collect-card-title-saved {
     display: inline-block;
     flex: 0 0 auto;
@@ -281,6 +281,42 @@
     line-height: 16px;
     color: #1e8449;
     background: rgba(39, 174, 96, .13);
+    border-radius: 8px;
+    white-space: nowrap;
+    vertical-align: top;
+}
+
+/* 未转存徽标：中性灰弱化提示（issave=0） */
+.collect-card-title-unsaved {
+    display: inline-block;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    margin: 2px 0 0 6px;
+    padding: 0 7px;
+    height: 16px;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 16px;
+    color: #999;
+    background: rgba(0, 0, 0, .06);
+    border-radius: 8px;
+    white-space: nowrap;
+    vertical-align: top;
+}
+
+/* 转存分享失败徽标：橙红警示色（issave=-2） */
+.collect-card-title-failed {
+    display: inline-block;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    margin: 2px 0 0 6px;
+    padding: 0 7px;
+    height: 16px;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 16px;
+    color: #c0392b;
+    background: rgba(231, 76, 60, .12);
     border-radius: 8px;
     white-space: nowrap;
     vertical-align: top;

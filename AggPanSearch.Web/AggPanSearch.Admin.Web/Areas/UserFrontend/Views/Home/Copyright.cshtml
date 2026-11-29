@@ -3,6 +3,8 @@
     var Config = (SiteConfig)(ViewData["Config"] ?? new SiteConfig());
     ViewData["SeoTitle"] = "版权保护与侵权投诉 - " + Config.AppName;
     ViewData["SeoKeywords"] = "版权声明,侵权投诉,版权保护,侵权处理";
+    // 规范链接：指向下划线规范路由 /copyright
+    ViewData["CanonicalPath"] = "/copyright";
 }
 @section Head {
     <link rel="stylesheet" href="/userfrontend/css/copyright.css?v=20261109a" />

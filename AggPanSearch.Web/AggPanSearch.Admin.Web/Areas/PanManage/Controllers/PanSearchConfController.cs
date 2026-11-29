@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using AggPanSearch.Util;
 using AggPanSearch.Util.Model;
 using AggPanSearch.Admin.Web.Controllers;
+using AggPanSearch.Admin.Web.Areas.UserFrontend.Services;
 using AggPanSearch.Entity.PanManage;
 using AggPanSearch.Business.PanManage;
 
@@ -187,6 +188,8 @@ namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
                 obj.Message = "保存成功";
                 // 前台搜索配置有 60 秒进程内缓存，保存后立即失效，避免修改后需要等待
                 UserFrontendApiController.ClearSearchConfCache();
+                // 前台站点/搜索配置同样被 GetConfig 缓存 30 秒，一并失效
+                UserFrontendService.InvalidateCache();
             }
             return Json(obj);
         }
@@ -220,6 +223,8 @@ namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
             {
                 // 前台搜索配置有 60 秒进程内缓存，保存后立即失效，避免修改后需要等待
                 UserFrontendApiController.ClearSearchConfCache();
+                // 前台站点/搜索配置同样被 GetConfig 缓存 30 秒，一并失效
+                UserFrontendService.InvalidateCache();
             }
             return Json(obj);
         }

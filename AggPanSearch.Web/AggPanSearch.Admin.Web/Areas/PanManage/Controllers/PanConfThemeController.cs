@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using AggPanSearch.Util.Model;
 using AggPanSearch.Admin.Web.Controllers;
+using AggPanSearch.Admin.Web.Areas.UserFrontend.Services;
 using AggPanSearch.Business.PanManage;
 
 namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
@@ -76,7 +77,16 @@ namespace AggPanSearch.Admin.Web.Areas.PanManage.Controllers
 
             TData saveObj = await panConfBLL.SaveConfValues(values);
             obj.Tag = saveObj.Tag;
-            obj.Message = saveObj.Tag == 1 ? "保存成功，用户前端刷新后生效" : saveObj.Message;
+            if (saveObj.Tag == 1)
+            {
+                // 主题配置也在 pan_conf 表，会被前台 GetConfig 缓存 30 秒，保存后立即失效
+                UserFrontendService.InvalidateCache();
+                obj.Message = "保存成功，用户前端刷新后生效";
+            }
+            else
+            {
+                obj.Message = saveObj.Message;
+            }
             return Json(obj);
         }
         #endregion

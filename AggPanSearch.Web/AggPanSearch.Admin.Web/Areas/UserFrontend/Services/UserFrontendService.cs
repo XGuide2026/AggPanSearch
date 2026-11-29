@@ -29,10 +29,29 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
 
     public class UserFrontendService : IUserFrontendService
     {
+        /// <summary>
+        /// 首页与"资源分类"页共用的每页条数：两处统一 15 条，
+        /// 首页第 N 页链接到 /category?page=N 时内容才能与分类页自然衔接（不重复、不跳过）。
+        /// </summary>
+        public const int CategoryPageSize = 15;
+
         private readonly List<ResourceItem> _allItems;
         private static readonly string[] PanNames = { "夸克网盘", "阿里云盘", "百度网盘", "UC网盘", "迅雷云盘", "123云盘", "115网盘", "天翼云盘", "移动云盘", "磁力链接", "光鸭网盘" };
         // 搜索统计（今日/总量）走进程内缓存，首页多次读取配置也不会重复 COUNT
         private static readonly PanSearchStatsService StatsService = new PanSearchStatsService();
+
+        // —— 前台热点数据进程内缓存（TTL 30s）：消掉每请求重复查 pan_conf / pan_source_category ——
+        private const int FrontCacheTtlSeconds = 30;
+        private static readonly object FrontCacheLock = new object();
+        // pan_conf 原始行缓存：GetConfig 缓存「查询结果」而不是映射后的 SiteConfig，
+        // 每次调用仍重新执行反射映射（纯内存几十微秒），避免缓存可变引用对象被视图误改；
+        // 统计字段 TodayFormatted/TotalFormatted/LoadTime 由自带缓存的 StatsService 每次注入，天然最新。
+        private static List<PanConfEntity> _cachedConfRows;
+        private static DateTime _confCacheExpire = DateTime.MinValue;
+        // 分类缓存：一次查库同时产出 GetCategories 的过滤列表 与 BuildSourceCategoryMap 的全量名称字典
+        private static List<CategoryItem> _cachedCategoryItems;
+        private static Dictionary<long, string> _cachedCategoryNameMap;
+        private static DateTime _categoryCacheExpire = DateTime.MinValue;
 
         public UserFrontendService()
         {
@@ -42,16 +61,18 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
         /// <summary>
         /// 站点配置：优先从 pan_conf 表（后台"基础设置"Tab）读取，按 conf_key 映射到 SiteConfig；
         /// 表不存在/读取失败时回退内置默认值，保证前台始终可渲染。
+        /// pan_conf 行走 30s 进程内缓存（LoadConfRowsCached），每请求的重复全表查询被消除。
         /// </summary>
         public SiteConfig GetConfig()
         {
             var config = BuildDefaultConfig();
+            List<PanConfEntity> rows;
             try
             {
-                var obj = new PanConfBLL().GetList(null).GetAwaiter().GetResult();
-                if (obj != null && obj.Tag == 1 && obj.Data != null)
+                rows = LoadConfRowsCached();
+                if (rows != null)
                 {
-                    ApplyConfig(obj.Data, config);
+                    ApplyConfig(rows, config);
                 }
             }
             catch
@@ -78,6 +99,47 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
                 // 统计不可用不影响页面渲染
             }
             return config;
+        }
+
+        /// <summary>pan_conf 行缓存：TTL 内直接返回快照，过期后查库重建（锁外重建，锁内双检写入）。</summary>
+        private static List<PanConfEntity> LoadConfRowsCached()
+        {
+            lock (FrontCacheLock)
+            {
+                if (_cachedConfRows != null && DateTime.Now < _confCacheExpire)
+                {
+                    return _cachedConfRows;
+                }
+            }
+
+            List<PanConfEntity> rows = null;
+            try
+            {
+                var obj = new PanConfBLL().GetList(null).GetAwaiter().GetResult();
+                if (obj != null && obj.Tag == 1 && obj.Data != null)
+                {
+                    rows = obj.Data;
+                }
+            }
+            catch
+            {
+                // pan_conf 表不存在或数据库不可用：返回 null，由调用方回退默认配置
+            }
+
+            lock (FrontCacheLock)
+            {
+                if (DateTime.Now >= _confCacheExpire)
+                {
+                    // 缓存空值（null）同样会覆盖旧值吗？不覆盖：查询失败时保留旧缓存并顺延过期时间，
+                    // 避免数据库短暂抖动导致配置被清空（stale-while-error）。
+                    if (rows != null || _cachedConfRows == null)
+                    {
+                        _cachedConfRows = rows;
+                    }
+                    _confCacheExpire = DateTime.Now.AddSeconds(FrontCacheTtlSeconds);
+                }
+                return _cachedConfRows;
+            }
         }
 
         /// <summary>
@@ -571,11 +633,15 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
         {
             // 首页只取真实数据：分类来自 pan_source_category，分类资源列表来自 pan_source，
             // 两处与"资源分类"页同源；表为空时不填充任何示例数据，页面显示"暂无数据"。
-            var category = GetCategory(1, 6, 0);
+            // 条数与分类页统一（CategoryPageSize），首页只展示第 1 页，翻页由 /category 承接。
+            var category = GetCategory(1, CategoryPageSize, 0);
             return new IndexPageModel
             {
                 Categories = category.Categories,
-                CategoryList = category.Items
+                CategoryList = category.Items,
+                PageNo = category.PageNo,
+                PageSize = category.PageSize,
+                TotalResult = category.TotalResult
             };
         }
 
@@ -706,16 +772,53 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
         /// <summary>
         /// 资源分类列表（pan_source_category）：按 sort 升序，过滤后台禁用分类。
         /// "资源分类"页与首页共用同一份逻辑，避免两处重复查询与映射。
+        /// 结果走 30s 进程内缓存，缓存里的列表/字典不会被调用方修改（返回浅拷贝）。
         /// </summary>
         public List<CategoryItem> GetCategories()
         {
-            var list = new List<CategoryItem>();
+            LoadCategoryItemsCached();
+            lock (FrontCacheLock)
+            {
+                return _cachedCategoryItems != null
+                    ? new List<CategoryItem>(_cachedCategoryItems)
+                    : new List<CategoryItem>();
+            }
+        }
+
+        /// <summary>
+        /// 分类缓存（核心）：
+        /// 一次查询 pan_source_category 全表同时产出两个产物——
+        /// 1) GetCategories 需要的「过滤禁用 + 排序 + 各分类资源数量」列表；
+        /// 2) BuildSourceCategoryMap 需要的「全量分类ID→名称」字典（不过滤禁用，详情页归属显示用）。
+        /// TTL 内命中直接返回；过期后锁外重建、锁内双检写入，避免把 DB 调用放进锁内。
+        /// </summary>
+        private static void LoadCategoryItemsCached()
+        {
+            lock (FrontCacheLock)
+            {
+                if (_cachedCategoryItems != null && DateTime.Now < _categoryCacheExpire)
+                {
+                    return;
+                }
+            }
+
+            var items = new List<CategoryItem>();
+            var nameMap = new Dictionary<long, string>();
             try
             {
                 var categoryObj = new PanSourceCategoryBLL().GetList(null).GetAwaiter().GetResult();
                 if (categoryObj != null && categoryObj.Tag == 1 && categoryObj.Data != null)
                 {
-                    list = categoryObj.Data
+                    // 全量名称字典（详情页把 source_category_id 显示成文本，不过滤禁用分类）
+                    foreach (var c in categoryObj.Data)
+                    {
+                        if (c.Id.HasValue && !string.IsNullOrWhiteSpace(c.Name))
+                        {
+                            nameMap[c.Id.Value] = c.Name;
+                        }
+                    }
+                    // 过滤后台禁用分类、按 sort 排序的分类列表（前台分类导航）
+                    items = categoryObj.Data
                         .Where(c => c.Id.HasValue && !string.IsNullOrWhiteSpace(c.Name))
                         .Where(c => c.Status == null || c.Status != 0)
                         .OrderBy(c => c.Sort ?? 0)
@@ -736,22 +839,38 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
 
             // 分类下的资源数量：pan_source 按 source_category_id 分组统计。
             // source_category_id 是 int 列，超出 int 范围的雪花 ID 不可能有归属资源，数量保持 0。
-            if (list.Count > 0)
+            if (items.Count > 0)
             {
-                var counts = new PanSourceBLL().GetCategoryCounts().GetAwaiter().GetResult();
-                if (counts != null && counts.Count > 0)
+                try
                 {
-                    foreach (var item in list)
+                    var counts = new PanSourceBLL().GetCategoryCounts().GetAwaiter().GetResult();
+                    if (counts != null && counts.Count > 0)
                     {
-                        if (item.Id > 0 && item.Id <= int.MaxValue
-                            && counts.TryGetValue((int)item.Id, out int count))
+                        foreach (var item in items)
                         {
-                            item.Count = count;
+                            if (item.Id > 0 && item.Id <= int.MaxValue
+                                && counts.TryGetValue((int)item.Id, out int count))
+                            {
+                                item.Count = count;
+                            }
                         }
                     }
                 }
+                catch
+                {
+                    // 数量统计失败不影响分类列表展示
+                }
             }
-            return list;
+
+            lock (FrontCacheLock)
+            {
+                if (DateTime.Now >= _categoryCacheExpire)
+                {
+                    _cachedCategoryItems = items;
+                    _cachedCategoryNameMap = nameMap;
+                    _categoryCacheExpire = DateTime.Now.AddSeconds(FrontCacheTtlSeconds);
+                }
+            }
         }
 
         /// <summary>
@@ -761,7 +880,7 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
         public CategoryPageModel GetCategory(int pageNo, int pageSize, long categoryId)
         {
             if (pageNo < 1) pageNo = 1;
-            if (pageSize <= 0) pageSize = 20;
+            if (pageSize <= 0) pageSize = CategoryPageSize;
             if (categoryId < 0) categoryId = 0;
 
             var model = new CategoryPageModel
@@ -779,12 +898,27 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
 
             try
             {
-                var obj = new PanSourceBLL().GetCategoryList(pageNo, pageSize, categoryId).GetAwaiter().GetResult();
+                var bll = new PanSourceBLL();
+                var obj = bll.GetCategoryList(pageNo, pageSize, categoryId).GetAwaiter().GetResult();
                 if (obj != null && obj.Tag == 1 && obj.Data != null)
                 {
+                    model.TotalResult = obj.Total;
+
+                    // 页码越界（手动改 URL 或数据减少）：回退到最后一页，避免出现"空列表 + 分页条"
+                    int totalPages = (int)Math.Ceiling((double)obj.Total / pageSize);
+                    if (totalPages > 0 && pageNo > totalPages)
+                    {
+                        pageNo = totalPages;
+                        model.PageNo = pageNo;
+                        var last = bll.GetCategoryList(pageNo, pageSize, categoryId).GetAwaiter().GetResult();
+                        if (last != null && last.Tag == 1 && last.Data != null)
+                        {
+                            obj = last;
+                        }
+                    }
+
                     var categoryMap = BuildSourceCategoryMap();
                     model.Items = obj.Data.Select(e => ToResourceItem(e, categoryMap)).ToList();
-                    model.TotalResult = obj.Total;
                 }
             }
             catch
@@ -863,30 +997,18 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
         }
 
         /// <summary>
-        /// 分类ID → 分类名称 字典（pan_source_category 表），供列表页把 source_category_id 显示成文本
+        /// 分类ID → 分类名称 字典（pan_source_category 表），供列表页把 source_category_id 显示成文本。
+        /// 复用 LoadCategoryItemsCached 的进程内缓存产物（全量不过滤禁用），返回浅拷贝避免污染缓存。
         /// </summary>
-        private static Dictionary<long, string> BuildSourceCategoryMap()
+        private Dictionary<long, string> BuildSourceCategoryMap()
         {
-            var map = new Dictionary<long, string>();
-            try
+            LoadCategoryItemsCached();
+            lock (FrontCacheLock)
             {
-                var obj = new PanSourceCategoryBLL().GetList(null).GetAwaiter().GetResult();
-                if (obj != null && obj.Tag == 1 && obj.Data != null)
-                {
-                    foreach (var c in obj.Data)
-                    {
-                        if (c.Id.HasValue && !string.IsNullOrWhiteSpace(c.Name))
-                        {
-                            map[c.Id.Value] = c.Name;
-                        }
-                    }
-                }
+                return _cachedCategoryNameMap != null
+                    ? new Dictionary<long, string>(_cachedCategoryNameMap)
+                    : new Dictionary<long, string>();
             }
-            catch
-            {
-                // 分类表不存在或数据库不可用时忽略，分类文本留空
-            }
-            return map;
         }
 
         /// <summary>分类ID → 分类名称字典（搜索页左侧分类导航使用）。</summary>
@@ -940,6 +1062,22 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
                 });
             }
             return list;
+        }
+
+        /// <summary>
+        /// 手动失效前台热点数据缓存：后台保存 pan_conf / pan_source_category 后调用，
+        /// 让配置与分类立即生效（默认 30s TTL 之外提供一个即时入口）。
+        /// </summary>
+        public static void InvalidateCache()
+        {
+            lock (FrontCacheLock)
+            {
+                _cachedConfRows = null;
+                _confCacheExpire = DateTime.MinValue;
+                _cachedCategoryItems = null;
+                _cachedCategoryNameMap = null;
+                _categoryCacheExpire = DateTime.MinValue;
+            }
         }
     }
 }

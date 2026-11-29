@@ -1,61 +1,103 @@
+@using System.Collections.Generic
+@using System.Linq
 @using AggPanSearch.Admin.Web.Areas.UserFrontend.Models
+@using Newtonsoft.Json
+@using Newtonsoft.Json.Linq
 
 @model CategoryPageModel
 @{
     var Config = (SiteConfig)(ViewData["Config"] ?? new SiteConfig());
     ViewData["SeoTitle"] = "资源分类 - " + Config.AppName;
     ViewData["SeoKeywords"] = "资源分类,网盘资源,资源列表";
-    var totalPages = Model.PageSize > 0 ? (int)Math.Ceiling((double)Model.TotalResult / Model.PageSize) : 0;
+    ViewData["SeoDescription"] = "浏览 " + (string.IsNullOrWhiteSpace(Model.CurrentCategoryName) ? "全部" : Model.CurrentCategoryName) + " 网盘资源";
     var currentName = string.IsNullOrWhiteSpace(Model.CurrentCategoryName) ? "全部资源" : Model.CurrentCategoryName;
     var catQuery = Model.CurrentCategoryId > 0 ? "&categoryId=" + Model.CurrentCategoryId : "";
+    // 规范链接：保留下划线规范路由 /category 及其有意义的筛选参数（categoryId/page），丢弃 /UserFrontend/Home/Category 长路由
+    var canonicalParams = "";
+    if (Model.PageNo > 1) canonicalParams += "?page=" + Model.PageNo;
+    if (Model.CurrentCategoryId > 0) canonicalParams += (canonicalParams.Length == 0 ? "?" : "&") + "categoryId=" + Model.CurrentCategoryId;
+    ViewData["CanonicalPath"] = "/category" + canonicalParams;
 
-    // 资源分类导航（_CategoryNav 局部视图）：分类页用竖排列表样式
-    ViewData["CategoryLinkClass"] = "uf-cat-item";
+    // 资源分类导航（_CategoryNav 局部视图）：分类页与首页共用横排标签样式
+    ViewData["CategoryLinkClass"] = "cat-chip";
     // 分类项右侧显示该分类的资源数量标签
     ViewData["CategoryShowCount"] = true;
     ViewData["ActiveCategoryId"] = Model.CurrentCategoryId;
     // 列表局部视图的前 3 名标记按当前页偏移
     ViewData["RankOffset"] = (Model.PageNo - 1) * Model.PageSize;
+
+    // ---- 结构化数据（JSON-LD）：当前分类的资源列表 ItemList ----
+    string catBase = (Config.WebAddress ?? "").Trim();
+    if (catBase.Length == 0)
+    {
+        catBase = Context.Request.Scheme + "://" + Context.Request.Host.Value;
+    }
+    else if (!catBase.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        && !catBase.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    {
+        catBase = "https://" + catBase;
+    }
+    catBase = catBase.TrimEnd('/');
+
+    var listItems = new JArray();
+    var visibleItems = (Model.Items ?? new List<ResourceItem>()).Where(i => i != null).Take(20).ToList();
+    int listPos = 1;
+    foreach (var it in visibleItems)
+    {
+        listItems.Add(new JObject(
+            new JProperty("@type", "ListItem"),
+            new JProperty("position", listPos++),
+            new JProperty("name", it.Title),
+            new JProperty("url", catBase + "/d/" + System.Uri.EscapeDataString(it.Id) + ".html")
+        ));
+    }
+    var catLd = new JObject(
+        new JProperty("@context", "https://schema.org"),
+        new JProperty("@type", "ItemList"),
+        new JProperty("name", currentName),
+        new JProperty("itemListOrder", "http://schema.org/ItemListOrderAscending"),
+        new JProperty("numberOfItems", visibleItems.Count),
+        new JProperty("itemListElement", listItems)
+    );
 }
 @section Head {
-    <link rel="stylesheet" href="/userfrontend/css/category.css?v=20261118b" />
+    <link rel="stylesheet" href="/userfrontend/css/category.css?v=20261129b" />
+    @if (listItems.Count > 0)
+    {
+        <script type="application/ld+json">
+            @Html.Raw(catLd.ToString(Formatting.None))
+        </script>
+    }
 }
 
 <div class="uf-page">
-    <div class="uf-body">
-        <aside class="uf-side">
-            <div class="uf-side-head">资源分类</div>
-            <nav class="uf-cat-list">
-                @await Html.PartialAsync("_CategoryNav", Model.Categories)
-            </nav>
-        </aside>
-
-        <div class="uf-content">
-            <div class="uf-content-head">@currentName</div>
-
-            @if (Model.Items == null || Model.Items.Count == 0)
-            {
-                <div class="uf-empty">暂无数据</div>
-            }
-            else
-            {
-                @await Html.PartialAsync("_ResourceList", Model.Items)
-
-                @if (totalPages > 1)
-                {
-                    <div class="uf-pager">
-                        @if (Model.PageNo > 1)
-                        {
-                            <a href="/category?page=@(Model.PageNo - 1)@catQuery">上一页</a>
-                        }
-                        <span>@Model.PageNo / @totalPages</span>
-                        @if (Model.PageNo < totalPages)
-                        {
-                            <a href="/category?page=@(Model.PageNo + 1)@catQuery">下一页</a>
-                        }
-                    </div>
-                }
-            }
+    <section class="uf-cat-bar">
+        <div class="uf-cat-bar-head">资源分类</div>
+        <div class="category-chips">
+            @await Html.PartialAsync("_CategoryNav", Model.Categories)
         </div>
+    </section>
+
+    <div class="uf-content">
+        <h1 class="uf-content-head">@currentName</h1>
+
+        @if (Model.Items == null || Model.Items.Count == 0)
+        {
+            <div class="uf-empty">暂无数据</div>
+        }
+        else
+        {
+            @await Html.PartialAsync("_ResourceList", Model.Items)
+
+            @* 数字分页：翻页保留 categoryId 筛选，切换分类后由 _CategoryNav 回到第 1 页 *@
+            @await Html.PartialAsync("_Pager", new PagerModel
+            {
+                PageNo = Model.PageNo,
+                PageSize = Model.PageSize,
+                TotalResult = Model.TotalResult,
+                TargetUrl = "/category",
+                ExtraQuery = catQuery
+            })
+        }
     </div>
 </div>

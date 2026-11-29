@@ -13,7 +13,7 @@ namespace AggPanSearch.Model.Param.PanManage
         public string collect_source { get; set; }
 
         /// <summary>
-        /// 分类资源 Id（精确匹配），null 或 0 表示不限分类
+        /// 分类资源 Id（精确匹配），null 表示不限分类，传 0 表示筛选「未分类」（SourceCategoryId 为空或 0）
         /// </summary>
         public long? source_category_id { get; set; }
 
@@ -44,8 +44,8 @@ namespace AggPanSearch.Model.Param.PanManage
         public string file_size_sort { get; set; }
 
         /// <summary>
-        /// 是否已转存到本地网盘：1 已转存 0 未转存，null 表示不限；
-        /// 前端筛选下拉「全部」固定为 -1（会被 queryParams 置空），后端仅当 1 / 0 时过滤
+        /// 转存状态筛选：1 已转存 0 未转存 -2 转存分享失败，null 表示不限；
+        /// 前端筛选下拉「全部」固定为 -1（会被 queryParams 置空），后端仅当 1 / 0 / -2 时过滤
         /// </summary>
         public int? is_save { get; set; }
     }

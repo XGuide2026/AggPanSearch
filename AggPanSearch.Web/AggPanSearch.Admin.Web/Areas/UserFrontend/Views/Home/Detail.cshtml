@@ -1,5 +1,6 @@
 @using AggPanSearch.Admin.Web.Areas.UserFrontend.Models
 @using Newtonsoft.Json
+@using Newtonsoft.Json.Linq
 
 @model DetailPageModel
 @{
@@ -9,12 +10,67 @@
     ViewData["SeoKeywords"] = d.Title;
     ViewData["SeoDescription"] = d.VodContent;
     ViewData["Keyword"] = "";
+    // 规范链接：详情页始终指向 /d/{id}.html（不要带 /UserFrontend/Home/Detail/{id} 长路由）
+    ViewData["CanonicalPath"] = "/d/" + System.Uri.EscapeDataString(d.Id) + ".html";
+    // 社交分享图：优先第一张预览图，缺省回退到布局（站点图标）
+    if (d.VodPics.Count > 0)
+    {
+        ViewData["OgImage"] = d.VodPics[0];
+    }
     string[] panNames = { "夸克", "阿里云", "百度", "UC", "迅雷", "123", "115", "天翼", "移动", "磁力", "光鸭" };
     // 详情页引流（pan_conf：traffic_wxchannel_viewsource=2）：资源地址默认隐藏，点「查看资源」并完成公众号验证后才显示
     var lockSource = Config.TrafficWxchannelViewsource == 2;
+
+    // ---- 结构化数据（JSON-LD）：面包屑 + 网页摘要，URL 必须是绝对地址 ----
+    string detailBase = (Config.WebAddress ?? "").Trim();
+    if (detailBase.Length == 0)
+    {
+        detailBase = Context.Request.Scheme + "://" + Context.Request.Host.Value;
+    }
+    else if (!detailBase.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        && !detailBase.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    {
+        detailBase = "https://" + detailBase;
+    }
+    detailBase = detailBase.TrimEnd('/');
+    string detailCanonical = detailBase + "/d/" + System.Uri.EscapeDataString(d.Id) + ".html";
+
+    var crumbItems = new JArray(
+        new JObject(new JProperty("@type", "ListItem"), new JProperty("position", 1), new JProperty("name", "首页"), new JProperty("item", detailBase + "/")),
+        new JObject(new JProperty("@type", "ListItem"), new JProperty("position", 2), new JProperty("name", "资源分类"), new JProperty("item", detailBase + "/category"))
+    );
+    int crumbPos = 3;
+    if (!string.IsNullOrWhiteSpace(d.CategoryName))
+    {
+        string catItem = (d.SourceCategoryId.HasValue && d.SourceCategoryId.Value > 0)
+            ? detailBase + "/category?categoryId=" + d.SourceCategoryId
+            : detailCanonical;
+        crumbItems.Add(new JObject(new JProperty("@type", "ListItem"), new JProperty("position", crumbPos), new JProperty("name", d.CategoryName), new JProperty("item", catItem)));
+        crumbPos++;
+    }
+    crumbItems.Add(new JObject(new JProperty("@type", "ListItem"), new JProperty("position", crumbPos), new JProperty("name", d.Title), new JProperty("item", detailCanonical)));
+
+    var detailLd = new JObject(
+        new JProperty("@context", "https://schema.org"),
+        new JProperty("@graph", new JArray(
+            new JObject(new JProperty("@type", "BreadcrumbList"), new JProperty("itemListElement", crumbItems)),
+            new JObject(
+                new JProperty("@type", "WebPage"),
+                new JProperty("name", d.Title),
+                new JProperty("url", detailCanonical),
+                new JProperty("description", string.IsNullOrEmpty(d.VodContent) ? d.Title : d.VodContent),
+                new JProperty("inLanguage", "zh-CN"),
+                new JProperty("primaryImageOfPage", d.VodPics.Count > 0 ? new JObject(new JProperty("@type", "ImageObject"), new JProperty("url", d.VodPics[0])) : null),
+                new JProperty("publisher", new JObject(new JProperty("@type", "Organization"), new JProperty("name", Config.AppName)))
+            )
+        ))
+    );
 }
 @section Head {
     <link rel="stylesheet" href="/userfrontend/css/detail.css?v=20261118b" />
+    <script type="application/ld+json">
+        @Html.Raw(detailLd.ToString(Formatting.None))
+    </script>
 }
 
 <div class="home-container">
@@ -43,7 +99,7 @@
     <div class="detail-main">
         <div class="detail-head">
             <div class="detail-info">
-                <div class="detail-title">@d.Title</div>
+                <h1 class="detail-title">@d.Title</h1>
                 <div class="detail-tags">
                     @if (!string.IsNullOrEmpty(d.CategoryName))
                     {

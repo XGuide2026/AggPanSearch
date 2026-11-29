@@ -1,14 +1,11 @@
 @model AggPanSearch.Admin.Web.ViewComponents.SideMenuModel
 <!--左侧导航开始-->
 <nav class="navbar-default navbar-static-side" role="navigation">
-    <div class="nav-close">
-        <i class="fa fa-times-circle"></i>
-    </div>
     <div class="sidebar-collapse">
         <ul class="nav" id="side-menu">
-            <li class="logo">一沙后台管理系统</li>
+            <li class="logo">AggPanSearch</li>
             <li data-type="menu" class="@(Model.IsHome ? "active" : "")">
-                <a href="@Url.Content("~/Home/Index")">
+                <a href="@Url.Content("~/AggPanSearch")">
                     <i class="fa fa-home"></i>
                     <span class="nav-label">首页</span>
                 </a>

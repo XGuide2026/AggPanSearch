@@ -26,7 +26,7 @@
         // 弹层打开的页面有父窗口可以关闭，整页打开（例如菜单直接指向本页）时给出返回后台的入口
         if (window.top === window.self) {
             var backLink = document.createElement('a');
-            backLink.href = '@Url.Content("~/Home/Index")';
+            backLink.href = '@Url.Content("~/AggPanSearch")';
             backLink.innerHTML = '返回后台首页';
             backLink.style.cssText = 'position:fixed;right:20px;top:15px;z-index:99999;padding:6px 14px;background:#1ab394;color:#fff;border-radius:3px;font-size:13px;text-decoration:none;';
             document.body.appendChild(backLink);

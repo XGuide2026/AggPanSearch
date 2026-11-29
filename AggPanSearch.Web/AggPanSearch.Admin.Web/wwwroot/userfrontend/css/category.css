@@ -10,27 +10,21 @@
     box-sizing: border-box;
 }
 
-/* ---- 两列布局：左侧资源分类，右侧资源列表 ---- */
-.uf-body {
-    display: grid;
-    grid-template-columns: 170px minmax(0, 1fr);
-    gap: 16px;
-    align-items: start;
-}
-
-.uf-side {
-    /* 分类数量多时侧栏可能高过视口，sticky 会把底部（后面的分类）固定到可视区外，
-       这里改为静态定位，让侧栏随页面滚动，保证所有分类都能完整看到 */
-    position: static;
-    /* 与 .uf-content 保持相同内边距 */
-    padding: 20px;
+/* ---- 顶部横排分类卡：分类标签横向排列、自动换行，与首页分类块同一套视觉 ---- */
+.uf-cat-bar {
     background: var(--theme-surface, #fff);
     border-radius: 12px;
+    padding: 16px 20px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    margin-bottom: 16px;
 }
 
-/* 侧栏标题与内容区标题共用同一套文字样式，并统一为主题色 5px 装饰线 */
-.uf-side-head,
+.uf-cat-bar .category-chips {
+    margin-top: 10px;
+}
+
+/* 分类卡标题与内容区标题共用同一套文字样式，并统一为主题色 5px 装饰线 */
+.uf-cat-bar-head,
 .uf-content-head {
     display: inline-block;
     font-size: 15px;
@@ -42,70 +36,50 @@
     border-radius: 0 0 3px 3px;
 }
 
-/* 分类列表：高度随分类数量自适应，不做 max-height 限制、不内滚动，
-   保证所有分类都完整可见（之前 60vh + 隐藏滚动条会把后面的分类裁掉） */
-.uf-cat-list {
+/* ---- 横排分类标签：首页分类块与"资源分类"页共用 ---- */
+.category-chips {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin-top: 8px;
-    overflow: visible;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
-/* 分类项：flex + 垂直居中（网格换行时同一行会拉伸等高，块级文字容易偏上）；
-   单行省略号交给内部 span，避免 flex 容器直接裁剪文字丢失省略效果 */
-.uf-cat-item {
-    display: flex;
+.cat-chip {
+    display: inline-flex;
     align-items: center;
-    box-sizing: border-box;
-    /* 最小高度保证点击区域足够 */
-    min-height: 35px;
-    padding: 8px 12px;
-    border-radius: 8px;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 14px;
     font-size: 13px;
-    line-height: 1.4;
-    color: var(--theme-text, #333);
+    color: var(--theme-text-secondary, #999);
     text-decoration: none;
-    overflow: hidden;
-    transition: background 0.2s ease, color 0.2s ease;
+    border: 1px solid var(--theme-border, #f0f0f0);
+    transition: all 0.2s ease;
 }
 
-.uf-cat-item > span:not(.uf-cat-count) {
-    display: block;
-    min-width: 0;
-    flex: 1 1 auto;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-/* 分类资源数量：靠右的小标签（tag），配色跟随主题 */
-.uf-cat-item > .uf-cat-count {
+/* 分类数量徽标：横排标签下的小圆角标签，配色跟随主题 */
+.cat-chip > .uf-cat-count {
     flex: 0 0 auto;
-    margin-left: auto;
-    padding: 0 7px;
+    padding: 0 6px;
     border-radius: 999px;
     font-size: 11px;
-    font-weight: 500;
-    line-height: 18px;
-    text-align: center;
+    line-height: 16px;
     color: var(--theme-primary, #ff6b6b);
     background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 12%, transparent);
 }
 
-.uf-cat-item:hover {
+.cat-chip:hover {
     color: var(--theme-primary, #ff6b6b);
-    background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 8%, transparent);
+    border-color: var(--theme-primary, #ff6b6b);
 }
 
-.uf-cat-item.active {
+.cat-chip.active {
     color: #fff;
-    font-weight: 600;
     background: var(--theme-primary-gradient, linear-gradient(135deg, #ff6b6b, #ff8e53));
+    border-color: transparent;
 }
 
-/* 选中项上的数量标签反白，保证对比度 */
-.uf-cat-item.active > .uf-cat-count {
+/* 选中态徽标反白，保证渐变底上的可读性 */
+.cat-chip.active > .uf-cat-count {
     color: #fff;
     background: rgba(255, 255, 255, 0.28);
 }
@@ -117,10 +91,10 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-/* 内容区标题：样式与 .uf-side-head 共用；
+/* 内容区标题：样式与 .uf-cat-bar-head 共用；
    只额外覆盖圆角（直角）与文字到装饰线的间距（更紧凑） */
 .uf-content-head {
-    margin-bottom: 16px;
+    margin: 0 0 16px;
     padding-bottom: 3px;
     border-radius: 0;
 }
@@ -277,35 +251,59 @@
     opacity: 0.88;
 }
 
-/* 分页 */
+/* 分页：数字页码条（首页与"资源分类"页共用，视图见 Views/Shared/_Pager.cshtml） */
 .uf-pager {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     margin-top: 20px;
     padding-top: 16px;
     border-top: 1px solid var(--theme-border, #eee);
 }
 
-.uf-pager a,
-.uf-pager span {
-    padding: 6px 16px;
+.uf-pager .pg {
+    min-width: 34px;
+    padding: 6px 12px;
+    box-sizing: border-box;
+    text-align: center;
     border: 1px solid var(--theme-border, #eee);
     border-radius: 6px;
+    background: var(--theme-surface, #fff);
     color: var(--theme-text, #222);
     text-decoration: none;
     font-size: 13px;
+    line-height: 1.4;
+    transition: color .2s ease, border-color .2s ease, background .2s ease;
 }
 
-.uf-pager a[disabled] {
-    opacity: 0.5;
+.uf-pager a.pg:hover {
+    color: var(--theme-primary, #ff6b6b);
+    border-color: var(--theme-primary, #ff6b6b);
+}
+
+/* 当前页：主题色实心高亮，不参与跳转 */
+.uf-pager .pg.active {
+    color: #fff;
+    background: var(--theme-primary, #ff6b6b);
+    border-color: var(--theme-primary, #ff6b6b);
+    font-weight: 600;
+    cursor: default;
+}
+
+/* 首页/上一页/下一页/末页在首尾页的禁用态 */
+.uf-pager .pg.disabled {
+    opacity: .45;
+    cursor: not-allowed;
     pointer-events: none;
 }
 
-.uf-pager a:hover {
-    color: var(--theme-primary, #ff6b6b);
-    border-color: var(--theme-primary, #ff6b6b);
+/* 页码过多时的省略号 */
+.uf-pager .pg-dots {
+    padding: 0 2px;
+    color: var(--theme-text-secondary, #999);
+    font-size: 13px;
 }
 
 .uf-empty {
@@ -322,59 +320,38 @@
 }
 
 @media (max-width: 768px) {
-    /* 分类列：不再横向滚动，改为固定在顶部、每行最多 4 个的网格，
-       分类再多也只会往下换行，整页不需要横向滑动 */
-    .uf-body {
-        grid-template-columns: minmax(0, 1fr);
+    /* 手机上收紧分类卡内边距，把宽度让给分类标签 */
+    .uf-cat-bar {
+        padding: 14px;
     }
 
-    .uf-side {
-        position: static;
-        /* 手机上收紧侧栏内边距，把宽度让给分类格子 */
-        padding: 16px 14px;
-    }
-
-    .uf-cat-list {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-        max-height: none;
+    .uf-cat-bar .category-chips {
+        gap: 6px;
         margin-top: 8px;
-        overflow: visible;
     }
 
-    /* 每格宽度由网格均分；分类名左对齐、数量靠右。
-       名称过长时用省略号截断，不再被裁掉半个字 */
-    .uf-cat-item {
-        min-width: 0;
-        min-height: 35px;
-        padding: 8px 10px;
-        border-radius: 6px;
+    /* 分类标签在窄屏下略收紧，标签名过长不换行、不撑破卡片 */
+    .cat-chip {
+        max-width: 100%;
+        padding: 6px 12px;
         font-size: 12px;
-        line-height: 1.3;
-        justify-content: flex-start;
-        text-align: left;
     }
 
-    .uf-cat-item > span:not(.uf-cat-count) {
-        flex: 1 1 auto;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+    .uf-cat-bar-head {
+        font-size: 14px;
     }
 
-    .uf-cat-item > .uf-cat-count {
-        margin-left: 4px;
-        padding: 0 5px;
-        font-size: 10px;
-        line-height: 15px;
+    /* 分页：窄屏收紧按钮间距与内边距，超长时自动换行不溢出 */
+    .uf-pager {
+        gap: 6px;
+        margin-top: 16px;
+        padding-top: 12px;
     }
-}
 
-/* 窄屏手机一行最多 3 个，保证分类名完整可读 */
-@media (max-width: 520px) {
-    .uf-cat-list {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .uf-pager .pg {
+        min-width: 30px;
+        padding: 5px 9px;
+        font-size: 12px;
     }
 }
 

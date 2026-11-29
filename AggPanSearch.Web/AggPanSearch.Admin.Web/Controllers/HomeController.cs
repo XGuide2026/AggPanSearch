@@ -48,8 +48,8 @@ namespace AggPanSearch.Admin.Web.Controllers
         {
             if (GlobalContext.SystemConfig.Demo)
             {
-                ViewBag.UserName = "admin";
-                ViewBag.Password = "123456";
+                ViewBag.UserName = "AggPanSearch";
+                ViewBag.Password = "AggPanSearch";
             }
             return View();
         }

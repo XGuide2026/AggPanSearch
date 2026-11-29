@@ -16,8 +16,101 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="keywords" content="@config.AppName,@config.AppSubname,网盘搜索,夸克网盘,资源搜索" />
-    <title>@(ViewData["Title"] ?? config.AppName)</title>
+    @{
+        // SEO 元数据：标题/关键词/描述统一优先取各页面 ViewData 设置的 Seo 字段，回退站点配置默认值
+        var seoTitle = (string)(ViewData["SeoTitle"] ?? ViewData["Title"] ?? config.AppName);
+        var seoKeywords = ViewData["SeoKeywords"] as string;
+        var seoDescription = ViewData["SeoDescription"] as string;
+
+        // canonical 规范链接的绝对地址前缀：优先后台「网站网址」(web_address)，未配置时回退当前请求协议与域名
+        string canonicalBaseUrl = "";
+        string webAddress = (config.WebAddress ?? "").Trim();
+        if (webAddress.Length > 0)
+        {
+            canonicalBaseUrl = webAddress.TrimEnd('/');
+            if (!canonicalBaseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                && !canonicalBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                canonicalBaseUrl = "https://" + canonicalBaseUrl;
+            }
+        }
+        else
+        {
+            canonicalBaseUrl = Context.Request.Scheme + "://" + Context.Request.Host.Value;
+        }
+        // 各页面通过 ViewData["CanonicalPath"] 显式声明规范路径（首页 /、详情 /d/xxx.html 等）。
+        // 不从当前请求 URL 兜底：首页路由 / 在 Startup.cs 被重写为 /UserFrontend/Home/Index，按请求兜底会生成错误的 canonical
+        var canonicalUrl = (string)ViewData["CanonicalPath"] is string canonicalPath && !string.IsNullOrWhiteSpace(canonicalPath)
+            ? canonicalBaseUrl + canonicalPath
+            : "";
+    }
+    <meta name="keywords" content="@(string.IsNullOrEmpty(seoKeywords) ? config.AppName + "," + config.AppSubname + ",网盘搜索,夸克网盘,资源搜索" : seoKeywords)" />
+    @if (!string.IsNullOrEmpty(seoDescription))
+    {
+        <meta name="description" content="@seoDescription" />
+    }
+    <title>@seoTitle</title>
+    @if (!string.IsNullOrEmpty(canonicalUrl))
+    {
+        <link rel="canonical" href="@canonicalUrl" />
+    }
+    @{
+        // 社交分享 meta：og:image 默认取站点图标/Logo，页面可用 ViewData["OgImage"] 覆盖（如详情页传封面图）；
+        // 相对路径统一补全为绝对地址（og/twitter 要求绝对 URL）
+        var ogImage = ((ViewData["OgImage"] as string) ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(ogImage)) ogImage = (config.AppIcon ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(ogImage)) ogImage = (config.Logo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(ogImage)) ogImage = "/userfrontend/images/favicon.ico";
+        if (!ogImage.StartsWith("/")
+            && !ogImage.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            && !ogImage.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            ogImage = "/" + ogImage;
+        }
+        string ogImageUrl = ogImage.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? ogImage : canonicalBaseUrl + ogImage;
+    }
+    @if (!string.IsNullOrEmpty(canonicalUrl))
+    {
+        <meta property="og:url" content="@canonicalUrl" />
+    }
+    <meta property="og:site_name" content="@config.AppName" />
+    <meta property="og:title" content="@seoTitle" />
+    @if (!string.IsNullOrEmpty(seoDescription))
+    {
+        <meta property="og:description" content="@seoDescription" />
+    }
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:type" content="website" />
+    @if (ogImageUrl.Length > 0)
+    {
+        <meta property="og:image" content="@ogImageUrl" />
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@seoTitle" />
+    @if (!string.IsNullOrEmpty(seoDescription))
+    {
+        <meta name="twitter:description" content="@seoDescription" />
+    }
+    @if (ogImageUrl.Length > 0)
+    {
+        <meta name="twitter:image" content="@ogImageUrl" />
+    }
+    <meta name="theme-color" content="@config.HomeTheme" />
+    @* 站点级结构化数据（WebSite + 站内搜索框 SearchAction），百度/必应站点搜索框富摘要 *@
+    <script type="application/ld+json">
+    {
+        "@@context": "https://schema.org",
+        "@@type": "WebSite",
+        "name": @Html.Raw(JsonConvert.SerializeObject(config.AppName)),
+        "alternateName": @Html.Raw(JsonConvert.SerializeObject(config.AppSubname)),
+        "url": @Html.Raw(JsonConvert.SerializeObject(canonicalBaseUrl + "/")),
+        "potentialAction": {
+            "@@type": "SearchAction",
+            "target": @Html.Raw(JsonConvert.SerializeObject(canonicalBaseUrl + "/search?keyword={search_term_string}")),
+            "query-input": "required name=search_term_string"
+        }
+    }
+    </script>
     <link rel="icon" href="@(!string.IsNullOrEmpty(config.AppIcon) ? config.AppIcon : "/userfrontend/images/favicon.ico")" />
     <script>
         // 首屏预置主题，避免闪烁

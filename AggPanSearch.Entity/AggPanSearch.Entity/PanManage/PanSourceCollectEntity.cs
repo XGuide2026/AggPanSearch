@@ -59,10 +59,8 @@ namespace AggPanSearch.Entity.PanManage
         [Description("资源有效期")]
         public string ShareValidityPeriod { get; set; }
 
-        /// <summary>是否已转存：本地资源表 pan_source 的 OriginalUrl（转存原链接）命中本表 ResourceUrl 时标记 true。
-        /// 仅用于列表展示，[NotMapped] 不写入数据库</summary>
-        [NotMapped]
-        [Description("是否已转存")]
-        public bool IsSave { get; set; }
+        /// <summary>转存状态：0 未转存（默认） 1 已转存 2 转存分享失败…；转存 Runner 按处理结果回写，列表筛选/展示直接读该字段</summary>
+        [Description("转存状态：0 未转存 1 已转存 -2 转存分享失败")]
+        public int IsSave { get; set; }
     }
 }
