@@ -1,7 +1,7 @@
 <div align="center">
 
 # AggPanSearch
-
+![](docs/images/logo.png)
 📦 **网盘资源聚合搜索平台 · 夸克网盘资源整理与一键转存**
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
