@@ -1,10 +1,10 @@
-﻿# AggPanSearchAdmin - Admin-only Release pack script (Windows)
+﻿# AggPanSearch - Admin-only Release pack script (Windows)
 # Run from repo root:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\Document\Deployment\pack-publish-admin.ps1
 # Flow: clean old Admin output -> dotnet publish Admin (frontend + backend, net10.0 Release)
 #     -> keep web.config (IIS hosting REQUIRED) / delete Resource -> slim runtimes to win/win-x64
 #     -> standard zip -> Publish/Publish.Admin.zip
-# Scope: Admin station only (AggPanSearch.Admin.Web). Api is NOT republished.
+# Scope: Admin station only (AggPanSearch.Web). Api is NOT republished.
 $ErrorActionPreference = 'Stop'
 $repo    = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $publish = Join-Path $repo 'Publish'
@@ -17,11 +17,11 @@ Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
 
 # 2) Publish Admin project (net10.0 Release)
 $outDir = Join-Path $publish $top
-$csproj = Join-Path $repo 'AggPanSearch.Web\AggPanSearch.Admin.Web\AggPanSearch.Admin.Web.csproj'
+$csproj = Join-Path $repo 'AggPanSearch.Web\AggPanSearch.Web\AggPanSearch.Web.csproj'
 & dotnet publish $csproj -c Release -o $outDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
-if (-not (Test-Path (Join-Path $outDir 'AggPanSearch.Admin.Web.dll'))) {
-    throw 'dotnet publish did not produce expected output: AggPanSearch.Admin.Web.dll'
+if (-not (Test-Path (Join-Path $outDir 'AggPanSearch.Web.dll'))) {
+    throw 'dotnet publish did not produce expected output: AggPanSearch.Web.dll'
 }
 
 # 3) Keep web.config (IIS hosting config) and Resource (Resource\ModePreview ships with the app and is

@@ -111,7 +111,7 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
    CREATE DATABASE aggpansearch DEFAULT CHARACTER SET utf8mb4;
    ```
 
-2. 修改连接串：`AggPanSearch.Web/AggPanSearch.Admin.Web/appsettings.json` 的 `SystemConfig:DBConnectionString`
+2. 修改连接串：`AggPanSearch.Web/AggPanSearch.Web/appsettings.json` 的 `SystemConfig:DBConnectionString`
 
    ```json
    "DBConnectionString": "server=localhost;database=aggpansearch;user=root;password=123456;port=3306;pooling=true;charset=utf8mb4;"
@@ -121,8 +121,8 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 
 3. 启动两个 Web 项目：
 
-   - `AggPanSearch.Admin.Web`：管理后台 + 用户前台，默认地址 `http://localhost:5000`
-   - `AggPanSearch.Admin.WebApi`：独立 Api（WebApi 登录、跨站），默认地址 `http://localhost:5001`
+   - `AggPanSearch.Web`：管理后台 + 用户前台，默认地址 `http://localhost:5000`
+   - `AggPanSearch.WebApi`：独立 Api（WebApi 登录、跨站），默认地址 `http://localhost:5001`
 
 4. 如需启用 TG 全网搜索，在 `AggPanSearch:Proxy` 填入代理地址（国内直连 t.me 通常不通，会导致 0 结果）：
 
@@ -172,8 +172,8 @@ AggPanSearch.sln
 ├─ AggPanSearch.AI             # AI 能力（资源介绍改写等）
 ├─ AggPanSearch.CollectSite    # 资源站采集引擎
 └─ AggPanSearch.Web
-    ├─ AggPanSearch.Admin.Web  # 管理后台 + 用户前台（MVC/Razor）
-    └─ AggPanSearch.Admin.WebApi
+    ├─ AggPanSearch.Web  # 管理后台 + 用户前台（MVC/Razor）
+    └─ AggPanSearch.WebApi
 ```
 
 ---

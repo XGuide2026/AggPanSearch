@@ -2,7 +2,7 @@ using System.Text.Json;
 using AggPanSearch.AI;
 using MySqlConnector;
 
-string configPath = args.Length > 0 ? args[0] : "AggPanSearch.Web/AggPanSearch.Admin.Web/appsettings.json";
+string configPath = args.Length > 0 ? args[0] : "AggPanSearch.Web/AggPanSearch.Web/appsettings.json";
 if (!File.Exists(configPath))
 {
     Console.WriteLine($"找不到配置文件：{Path.GetFullPath(configPath)}");

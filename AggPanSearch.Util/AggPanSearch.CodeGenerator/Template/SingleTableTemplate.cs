@@ -54,7 +54,7 @@ namespace AggPanSearch.CodeGenerator.Template
             baseConfigModel.OutputConfig.OutputModule = string.Empty;
             baseConfigModel.OutputConfig.OutputEntity = Path.Combine(path, "AggPanSearch.Entity");
             baseConfigModel.OutputConfig.OutputBusiness = Path.Combine(path, "AggPanSearch.Business");
-            baseConfigModel.OutputConfig.OutputWeb = Path.Combine(path, "AggPanSearch.Web", "AggPanSearch.Admin.Web");
+            baseConfigModel.OutputConfig.OutputWeb = Path.Combine(path, "AggPanSearch.Web", "AggPanSearch.Web");
             string areasModule = Path.Combine(baseConfigModel.OutputConfig.OutputWeb, "Areas");
             if (Directory.Exists(areasModule))
             {
@@ -364,13 +364,13 @@ namespace AggPanSearch.CodeGenerator.Template
             sb.AppendLine("using AggPanSearch.Util.Model;");
             sb.AppendLine("using AggPanSearch.Entity;");
             sb.AppendLine("using AggPanSearch.Model;");
-            sb.AppendLine("using AggPanSearch.Admin.Web.Controllers;");
+            sb.AppendLine("using AggPanSearch.Web.Controllers;");
             sb.AppendLine("using AggPanSearch.Entity." + baseConfigModel.OutputConfig.OutputModule + ";");
             sb.AppendLine("using AggPanSearch.Business." + baseConfigModel.OutputConfig.OutputModule + ";");
             sb.AppendLine("using AggPanSearch.Model.Param." + baseConfigModel.OutputConfig.OutputModule + ";");
             sb.AppendLine();
 
-            sb.AppendLine("namespace AggPanSearch.Admin.Web.Areas." + baseConfigModel.OutputConfig.OutputModule + ".Controllers");
+            sb.AppendLine("namespace AggPanSearch.Web.Areas." + baseConfigModel.OutputConfig.OutputModule + ".Controllers");
             sb.AppendLine("{");
 
             SetClassDescription("控制器类", baseConfigModel, sb);

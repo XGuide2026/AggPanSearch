@@ -1,5 +1,5 @@
 ## Cross-Site Request Forgery (CSRF)
-One of our security researchers recently found a potential security issue in aggpansearchadmin.
+One of our security researchers recently found a potential security issue in AggPanSearch.
 
 To ensure the responsible disclosure of this information, the content can be accessed via this magic link, or by copy and pasting the URL below. Once on the site, you will be able to review the report and collaborate with the security researcher.
 

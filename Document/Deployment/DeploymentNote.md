@@ -1,4 +1,4 @@
-# AggPanSearchAdmin 线上部署说明（Windows + IIS，环境文件机制）
+# AggPanSearch 线上部署说明（Windows + IIS，环境文件机制）
 
 本文档描述 Release 版本的出包、上传、数据库配置与启动验证全流程。**核心机制：同一份发布包通过 `ASPNETCORE_ENVIRONMENT` 自动区分本地/线上配置，线上零手工配置。**
 
@@ -7,7 +7,7 @@
 | 项 | 值 |
 | --- | --- |
 | 线上服务器 | Windows + IIS |
-| IIS 应用池 | `AggPanSearchAdmin`（Admin）、`AggPanSearchApi`（Api） |
+| IIS 应用池 | `AggPanSearch`（Admin）、`AggPanSearchApi`（Api） |
 | 数据库 | MySQL，库名 `aggpansearch`，用户名 `aggpansearch`，密码 `aggpansearch`，端口 3306 |
 | 目标框架 | net10.0 |
 | 发布源目录 | `Publish/Admin`、`Publish/Api`（Release 编译产物，**含 appsettings.json / appsettings.Development.json / appsettings.Production.json 全套配置**） |
@@ -50,7 +50,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Document\Deployment\pack-p
 - 将 `Admin` 内文件整体覆盖到线上 Admin 站点根目录，`Api` 内文件整体覆盖到线上 Api 站点根目录。
 - **不要覆盖**线上已有的 `web.config`（IIS 托管配置由线上维护）；本包本身就不含 web.config。
 - 确认包内 `appsettings.Production.json` 已随覆盖进入站点目录（核验项）。
-- 在 IIS 管理器中回收/重启 `AggPanSearchAdmin`、`AggPanSearchApi` 应用池。
+- 在 IIS 管理器中回收/重启 `AggPanSearch`、`AggPanSearchApi` 应用池。
 
 ## 5. 启动与验证
 

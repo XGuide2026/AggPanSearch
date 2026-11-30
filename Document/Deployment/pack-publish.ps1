@@ -1,4 +1,4 @@
-﻿# AggPanSearchAdmin Release 出包脚本（Windows）
+﻿# AggPanSearch Release 出包脚本（Windows）
 # 在仓库根目录执行：powershell -NoProfile -ExecutionPolicy Bypass -File .\Document\Deployment\pack-publish.ps1
 # 流程：清理旧产物 -> dotnet publish 两个 net10.0 项目 -> 保留 web.config（IIS 托管必需）/ 删除 Resource -> 标准 zip 打包
 $ErrorActionPreference = 'Stop'
@@ -13,8 +13,8 @@ foreach ($dir in 'Admin','Api') {
 Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
 
 # 2) 编译两个项目（net10.0 Release）
-dotnet publish (Join-Path $repo 'AggPanSearch.Web\AggPanSearch.Admin.Web\AggPanSearch.Admin.Web.csproj')   -c Release -o (Join-Path $publish 'Admin')
-dotnet publish (Join-Path $repo 'AggPanSearch.Web\AggPanSearch.Admin.WebApi\AggPanSearch.Admin.WebApi.csproj') -c Release -o (Join-Path $publish 'Api')
+dotnet publish (Join-Path $repo 'AggPanSearch.Web\AggPanSearch.Web\AggPanSearch.Web.csproj')   -c Release -o (Join-Path $publish 'Admin')
+dotnet publish (Join-Path $repo 'AggPanSearch.Web\AggPanSearch.WebApi\AggPanSearch.WebApi.csproj') -c Release -o (Join-Path $publish 'Api')
 
 # 3) 保留 web.config（IIS 托管必需）与 Resource（Admin 的 Resource\ModePreview 预览图必须随包发布，
 #    前端以 Resource/ModePreview/{模式编号}.png 引用）；仅清理运行时生成目录

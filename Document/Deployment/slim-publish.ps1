@@ -1,4 +1,4 @@
-# AggPanSearchAdmin Release slimming + standard zip pack script (Windows)
+# AggPanSearch Release slimming + standard zip pack script (Windows)
 # Reuses verified Win-only slimming and zip-packing logic from pack-publish.ps1.
 # Idempotent: safe to run repeatedly on already-published Admin output.
 # Usage:

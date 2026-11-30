@@ -77,7 +77,7 @@ namespace AggPanSearch.Service.SystemManage
         }
 
         /// <summary>
-        /// 仅用在AggPanSearchAdmin框架里面，同步不同数据库之间的数据，以 MySql 为主库，同步 MySql 的数据到SqlServer和Oracle，保证各个数据库的数据是一样的
+        /// 仅用在AggPanSearch框架里面，同步不同数据库之间的数据，以 MySql 为主库，同步 MySql 的数据到SqlServer和Oracle，保证各个数据库的数据是一样的
         /// </summary>
         /// <returns></returns>
         public async Task SyncDatabase()
@@ -101,7 +101,7 @@ namespace AggPanSearch.Service.SystemManage
         }
         private async Task SyncSqlServerTable<T>() where T : class, new()
         {
-            string sqlServerConnectionString = "Server=localhost;Database=AggPanSearchAdmin;User Id=sa;Password=123456;";
+            string sqlServerConnectionString = "Server=localhost;Database=AggPanSearch;User Id=sa;Password=123456;";
             IEnumerable<T> list = await this.BaseRepository().FindList<T>();
 
             await new SqlServerDatabase(sqlServerConnectionString).Delete<T>(p => true);
