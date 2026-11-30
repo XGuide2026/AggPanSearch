@@ -22,7 +22,7 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 
 > 技术栈：.NET 10 / ASP.NET Core MVC + Razor /Bootstrap/ MySQL（兼容 SQLServer、Oracle）/ Memory 或 Redis 缓存 / Quartz 定时任务
 
-![](https://files.mdnice.com/user/4562/b51ac166-7ac1-4a47-a507-643989aa4126.png)
+![](docs/images/home.png)
 
 ---
 
@@ -34,17 +34,18 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 
 站点采集资源：
 
-![](https://files.mdnice.com/user/4562/e6b3be6a-616e-4cc4-85c6-893411f5aa3f.png)
+![](docs/images/collect.png)
 
 本地资源，分类查看：
 
-![](https://files.mdnice.com/user/4562/007d9348-cfa6-4d6f-bc60-d2e1f9ef1310.png)
+![](docs/images/category.png)
+
 
 如有想参与夸克网盘（百度、UC、迅雷、光鸭）的，或者想提升网盘拉新收益的，可参考教程文档：
 
 [《2026年最新：网盘拉新教程文档+资源合集+资源社群》](https://www.kdocs.cn/l/caABN0YkNNzz)
 
-![](https://files.mdnice.com/user/4562/95225a91-fa24-4e70-a33b-ba4f0e1807bb.png)
+![](docs/images/tutorial.png)
 
 教程目录：
 
@@ -70,12 +71,10 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 
 ### 管理后台（网盘管理）
 
-- :tv: **Telegram频道管理**：每个频道一条记录，可单独**启停 / 分组 / 排序**；**频道检测**（是否可访问 + 最近一次发布网盘资源的时间）；
+- :tv: **Telegram频道管理**：每个频道可单独**启停/排序**，支持**频道检测**（是否可访问 + 记录最近发布网盘资源时间）；
 - :package: **采集网盘资源**：从网盘资源站采集资源到本地资源，支持详情页 / 单个列表 / 分页列表三种模式，一键转存并分享到自己的夸克网盘。
-- :open_file_folder: **本地资源管理**：前端分类显示采集的夸克网盘资源，适合做网盘拉新。**AI 改写资源介绍**、**自动生成资源封面图**。
-- :label: **资源分类管理**：自定义分类，采集的资源将会自动归类到对应分类下，前台可按分类浏览。
-- :scroll: **搜索日志**：关键词、来源 IP、是否缓存、结果数、各网盘结果分布、耗时；今日/总量统计与清空。
-- :balance_scale: **版权投诉审核**：查看前台投诉（含证明材料），批量**通过 / 驳回**（必填备注）；审核通过后作品名自动写入版权关键词，前台搜索即时过滤。
+- :open_file_folder: **本地资源管理**：前端分类显示采集的高质量夸克网盘资源，可**AI 改写资源介绍**、**自动生成资源封面图**。
+- :label: **资源分类管理**：自定义分类，采集的资源将会自动归类到对应分类下，实现网盘资源分类管理。
 - :art: **参数配置 / 主题**：全站 `pan_conf` 参数维护、开启各项设置、站点主题一键切换。
 
 
