@@ -7,8 +7,37 @@
 @model IndexPageModel
 @{
     var Config = (SiteConfig)(ViewData["Config"] ?? new SiteConfig());
-    ViewData["SeoTitle"] = Config.AppName;
-    ViewData["SeoDescription"] = Config.AppSubname;
+    // 首页 title：优先后台「SEO设置」站点标题（pan_conf.app_title），留空回退「品牌 + 副标语」自动拼接
+    string homeTitle = Config.AppName;
+    if (!string.IsNullOrWhiteSpace(Config.AppSubname))
+    {
+        homeTitle += " - " + Config.AppSubname.Trim();
+    }
+    if (!string.IsNullOrWhiteSpace(Config.AppTitle))
+    {
+        homeTitle = Config.AppTitle.Trim();
+    }
+    ViewData["SeoTitle"] = homeTitle;
+    // 首页 description：优先后台「SEO设置」站点描述（pan_conf.app_description）；
+    // 留空才走原逻辑：优先副标语，为空时给出一句自然语意的站点介绍，不足 50 字时补全资源类型描述
+    string homeDesc;
+    if (string.IsNullOrWhiteSpace(Config.AppDescription))
+    {
+        homeDesc = (Config.AppSubname ?? "").Trim();
+        if (homeDesc.Length == 0)
+        {
+            homeDesc = Config.AppName + "提供一站式网盘资源聚合搜索，覆盖夸克、阿里云、百度、迅雷等多网盘资源。";
+        }
+        else if (homeDesc.Length < 50)
+        {
+            homeDesc = homeDesc.TrimEnd('。', '.') + "，聚合搜索夸克、阿里云、百度、迅雷等多网盘资源，一键直达资源详情。";
+        }
+    }
+    else
+    {
+        homeDesc = Config.AppDescription.Trim();
+    }
+    ViewData["SeoDescription"] = homeDesc;
     // 规范链接：首页始终指向 /（不要带 /UserFrontend/Home/Index 等长路由）
     ViewData["CanonicalPath"] = "/";
 
@@ -68,7 +97,7 @@
         .ToList();
 }
 @section Head {
-    <link rel="stylesheet" href="/userfrontend/css/home-index.css?v=20261129a" />
+    <link rel="stylesheet" href="/userfrontend/css/home-index.css?v=20261129k" />
     <!-- 资源卡片列表样式：与"资源分类"页完全一致 -->
     <link rel="stylesheet" href="/userfrontend/css/category.css?v=20261129b" />
     <style>
@@ -253,11 +282,10 @@
 
                 @{
                     // 今日概览统计三项的显示开关（后台「参数配置 - 前端设置」）：
-                    // stat_show_panel 为总开关，为 0 时三项一律隐藏；否则再分别看 stat_show_today / stat_show_total / stat_show_avgcost
-                    bool statPanel = Config.StatShowPanel != 0;
-                    bool showStatToday = statPanel && Config.StatShowToday != 0;
-                    bool showStatTotal = statPanel && Config.StatShowTotal != 0;
-                    bool showStatCost = statPanel && Config.StatShowAvgcost != 0;
+                    // stat_show_panel 总开关已废弃（统计面板常显，后台 key 由管理员自行删除），仅保留三个单项开关
+                    bool showStatToday = Config.StatShowToday != 0;
+                    bool showStatTotal = Config.StatShowTotal != 0;
+                    bool showStatCost = Config.StatShowAvgcost != 0;
                     bool showStats = showStatToday || showStatTotal || showStatCost;
                 }
                 <!-- 今日概览统计（已并入搜索卡片末位，数值由 get_search_stats 接口刷新） -->
@@ -266,26 +294,40 @@
                     <div class="stats-grid">
                         @if (showStatToday)
                         {
+                            <!-- 数值在上、标签在下（对齐参考站 .facts 结构），id 保留供 get_search_stats 刷新 -->
                             <div class="stat-item">
-                                <div class="stat-label">今日搜索</div>
                                 <div class="stat-value" id="statToday">@Config.TodayFormatted</div>
+                                <div class="stat-label">今日搜索</div>
                             </div>
                         }
                         @if (showStatTotal)
                         {
                             <div class="stat-item">
-                                <div class="stat-label">总搜索量</div>
                                 <div class="stat-value" id="statTotal">@Config.TotalFormatted</div>
+                                <div class="stat-label">总搜索量</div>
                             </div>
                         }
                         @if (showStatCost)
                         {
+                            <!-- 平均搜索耗时：pan_search_log.cost_ms 平均值，由 get_search_stats 接口刷新 -->
                             <div class="stat-item">
-                                <div class="stat-label">搜索耗时</div>
-                                <!-- 平均搜索耗时：pan_search_log.cost_ms 平均值，由 get_search_stats 接口刷新 -->
                                 <div class="stat-value" id="statAvgCost">@Config.LoadTime</div>
+                                <div class="stat-label">搜索耗时</div>
                             </div>
                         }
+                        <!-- 平台能力静态展示（不依赖后台配置，恒显） -->
+                        <div class="stat-item">
+                            <div class="stat-value">11种</div>
+                            <div class="stat-label">覆盖网盘类型</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">自动验链</div>
+                            <div class="stat-label">可忽略无效链接</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">全网搜索</div>
+                            <div class="stat-label">100+频道和插件</div>
+                        </div>
                     </div>
                 }
             </div>

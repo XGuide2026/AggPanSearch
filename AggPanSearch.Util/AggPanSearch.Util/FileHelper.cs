@@ -84,6 +84,23 @@ namespace AggPanSearch.Util
                     dirModule = UploadFileType.News.ToString();
                     break;
 
+                case (int)UploadFileType.Logo:
+                    // 网站 Logo / 站点图标：与新闻图分离，统一保存到独立的 Resource/Logo 文件夹
+                    // （Logo/icon 常用 ico/svg，故格式范围比新闻图片更宽）
+                    if (file.Length > 5 * 1024 * 1024)
+                    {
+                        obj.Message = "Logo 文件最大限制为 5MB";
+                        return obj;
+                    }
+                    objCheck = CheckFileExtension(Path.GetExtension(file.FileName), ".jpg|.jpeg|.gif|.png|.ico|.svg|.webp");
+                    if (objCheck.Tag != 1)
+                    {
+                        obj.Message = objCheck.Message;
+                        return obj;
+                    }
+                    dirModule = UploadFileType.Logo.ToString();
+                    break;
+
                 case (int)UploadFileType.Import:
                     objCheck = CheckFileExtension(Path.GetExtension(file.FileName), ".xls|.xlsx");
                     if (objCheck.Tag != 1)

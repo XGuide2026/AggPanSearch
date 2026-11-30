@@ -8,7 +8,14 @@
     var d = Model.Detail;
     ViewData["SeoTitle"] = d.Title + " - " + Config.AppName;
     ViewData["SeoKeywords"] = d.Title;
-    ViewData["SeoDescription"] = d.VodContent;
+    // meta description：压缩空白并截断，避免整段简介（含换行、超长）撑爆搜索结果摘要
+    string seoDescText = d.VodContent ?? "";
+    seoDescText = System.Text.RegularExpressions.Regex.Replace(seoDescText, @"\s+", " ").Trim();
+    if (seoDescText.Length > 100)
+    {
+        seoDescText = seoDescText.Substring(0, 100).TrimEnd() + "...";
+    }
+    ViewData["SeoDescription"] = seoDescText;
     ViewData["Keyword"] = "";
     // 规范链接：详情页始终指向 /d/{id}.html（不要带 /UserFrontend/Home/Detail/{id} 长路由）
     ViewData["CanonicalPath"] = "/d/" + System.Uri.EscapeDataString(d.Id) + ".html";
@@ -76,7 +83,7 @@
 <div class="home-container">
     <!-- 面包屑导航 -->
     <nav class="detail-crumb" aria-label="面包屑导航">
-        <a href="/UserFrontend">首页</a>
+        <a href="/">首页</a>
         <span class="detail-crumb-sep">/</span>
         <a href="/category">资源分类</a>
         @if (!string.IsNullOrWhiteSpace(d.CategoryName))

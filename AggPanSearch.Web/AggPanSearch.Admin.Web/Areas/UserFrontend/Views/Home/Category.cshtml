@@ -17,6 +17,12 @@
     if (Model.PageNo > 1) canonicalParams += "?page=" + Model.PageNo;
     if (Model.CurrentCategoryId > 0) canonicalParams += (canonicalParams.Length == 0 ? "?" : "&") + "categoryId=" + Model.CurrentCategoryId;
     ViewData["CanonicalPath"] = "/category" + canonicalParams;
+    // 翻页页（第 2 页起）与首页内容重叠且为组合参数 URL，noindex,follow 防止重复收录稀释分类页权重；
+    // canonical 仍自指，与 noindex 配套（不指向无 page 的第一页，避免信号冲突）
+    if (Model.PageNo > 1)
+    {
+        ViewData["RobotsMeta"] = "noindex, follow";
+    }
 
     // 资源分类导航（_CategoryNav 局部视图）：分类页与首页共用横排标签样式
     ViewData["CategoryLinkClass"] = "cat-chip";

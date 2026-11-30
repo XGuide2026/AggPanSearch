@@ -596,8 +596,11 @@
                 return;
             }
             $box.attr('data-inited', '1');
+            // 网站logo / 网站icon 等站点标识图片独立存放到 Resource/Logo 文件夹，
+            // 其它配置项图片仍沿用原模块上传，两者互不影响
+            var confKey = $box.closest('.form-group').find('label.control-label').first().attr('title') || '';
             $box.imageUpload({
-                uploadImage: 'uploadPanConfImage',
+                uploadImage: isLogoConfKey(confKey) ? 'uploadPanConfLogoImage' : 'uploadPanConfImage',
                 limit: 1,
                 context: ctx
             });
@@ -606,6 +609,32 @@
                 $box.imageUpload('setImageUrl', val);
             }
         });
+    }
+
+    // 基础设置中与站点标识相关的配置键：网站logo（logo）、网站icon（app_icon）
+    // SiteConfig 按 conf_key 下划线转帕斯卡映射：logo→Logo、app_icon→AppIcon
+    function isLogoConfKey(confKey) {
+        return ['logo', 'app_icon', 'web_logo', 'web_icon', 'favicon'].indexOf(String(confKey || '').toLowerCase()) > -1;
+    }
+
+    // conf_spec=4 上传图片回调：网站 Logo / 站点图标使用独立 Logo 模块（fileModule=UploadFileType.Logo），文件落到 Resource/Logo
+    function uploadPanConfLogoImage(file, callback) {
+        var formdata = new FormData();
+        formdata.append("fileList", file);
+        ys.ajaxUploadFile({
+            url: '@Url.Content("~/File/UploadFile")?fileModule=@((int)AggPanSearch.Enum.UploadFileType.Logo)',
+            data: formdata,
+            success: function (obj) {
+                if (obj.Tag == 1) {
+                    if (callback) {
+                        callback(ctx + ys.trimStart(obj.Data, '/'));
+                    }
+                }
+                else {
+                    ys.msgError(obj.Message);
+                }
+            }
+        })
     }
 
     // conf_spec=4 上传图片回调：走本站 File/UploadFile 接口

@@ -8,6 +8,9 @@
     ViewData["SeoTitle"] = (string.IsNullOrEmpty(Model.Keyword) ? "" : Model.Keyword + " - ") + Config.AppName;
     ViewData["SeoKeywords"] = Model.Keyword;
     ViewData["SeoDescription"] = $"搜索 {Model.Keyword} 的网盘资源 - " + Config.AppName;
+    // 搜索结果页属无限 URL 空间，配合 robots.txt 的 Disallow 双保险：
+    // 页面级 noindex 防止站外链接/蜘蛛试探性跟进导致的软收录
+    ViewData["RobotsMeta"] = "noindex, follow";
     ViewData["Keyword"] = Model.Keyword;
     ViewData["CategoryId"] = Model.CategoryId > 0 ? Model.CategoryId.ToString() : "";
     ViewData["FirstKey"] = Model.FirstKey;

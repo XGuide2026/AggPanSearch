@@ -1685,13 +1685,12 @@
         // 路由别名归一化：短链与菜单里的规范地址不同，不归一这些页面会一个 active 都没有
         function canonicalPath(path) {
             var p = normalizePath(path);
-            // 首页与搜索页统一归到 /search：后台配置里"搜索"有的写 / 、有的写 /search、/UserFrontend/Home/Search，
-            // 归一后表现一致（与服务端 _Header.cshtml 的 activeHref 规则相同）
-            if (p === '/' || p === '/search' || p === '/uf' || p === '/userfrontend'
-                || p === '/userfrontend/home' || p === '/userfrontend/home/index'
-                || p === '/userfrontend/home/search') { return '/search'; }
-            if (p === '/category' || p === '/userfrontend/home/category') { return '/category'; }
-            if (p.indexOf('/s/') === 0) { return '/search'; }
+            // 首页/搜索/分类分别归位到各自菜单的规范路径（"/"、"/search"、"/category"），
+            // 顶部导航已有固定"首页"菜单，首页别名不再并入 /search（与服务端 _Header.cshtml 的 activeHref 规则一致）
+            if (p === '/' || p === '/uf' || p === '/userfrontend'
+                || p === '/userfrontend/home' || p === '/userfrontend/home/index') { return '/'; }
+            if (p === '/search' || p === '/userfrontend/home/search' || p.indexOf('/s/') === 0) { return '/search'; }
+            if (p === '/category' || p === '/userfrontend/home/category' || p.indexOf('/category/') === 0) { return '/category'; }
             return p;
         }
 

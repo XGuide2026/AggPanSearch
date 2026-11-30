@@ -15,6 +15,11 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Models
         public string AppName { get; set; } = "妙搜云";
         public int AppNameHide { get; set; }
         public string AppSubname { get; set; } = "专业网盘资源搜索分享平台";
+        // 后台「SEO设置」（pan_conf：app_title/app_keywords/app_description）：
+        // 前台按「页面级 ViewData → 后台配置 → 自动生成」三级回退；留空表示不覆盖自动生成逻辑
+        public string AppTitle { get; set; } = "";
+        public string AppKeywords { get; set; } = "";
+        public string AppDescription { get; set; } = "";
         // 网站网址（pan_conf.web_address），前台页脚展示
         public string WebAddress { get; set; } = "";
         public string AppIcon { get; set; } = "";
@@ -83,15 +88,19 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Models
         public string PanTypeKeysJson { get; set; } = "[]";
         // 搜索统计（今日概览）
         public string TodayFormatted { get; set; } = "0";
-        public string TotalFormatted { get; set; } = "3.6K";
+        public string TotalFormatted { get; set; } = "3600";
         // 首页统计卡片"搜索耗时"：pan_search_log.cost_ms 平均耗时（无数据时为兜底值）
-        public string LoadTime { get; set; } = "0.26s";
-        // 首页统计三项的显示开关（pan_conf.conf_type=3「前端设置」）：1 显示 / 0 隐藏，其它脏值按显示处理
-        // stat_show_panel 为总开关：为 0 时三项一律隐藏；为 1 时再分别看下面三个单项开关
-        public int StatShowPanel { get; set; } = 1;      // stat_show_panel  显示今日统计面板（总开关）
+        public string LoadTime { get; set; } = "0.26秒";
+        // 首页统计卡片显示开关（pan_conf.conf_type=3「前端设置」）：1 显示 / 0 隐藏，其它脏值按显示处理。
+        // 面板总开关 stat_show_panel 已废弃（统计面板常显），仅保留下面三个单项开关
         public int StatShowToday { get; set; } = 1;      // stat_show_today  今日搜索
         public int StatShowTotal { get; set; } = 1;      // stat_show_total  总搜索量
         public int StatShowAvgcost { get; set; } = 1;    // stat_show_avgcost 搜索耗时（注意属性名是 Avgcost，与下划线转帕斯卡的规则一致）
+        // 统计默认基数（pan_conf：stat_show_today_default / stat_show_total_default）：
+        // 展示值 = 数据库实际统计数 + 默认基数，用于站点初期数据量少时补足展示数字。
+        // 非负整数，非法/空/负数一律按 0 处理（int.TryParse 失败时保持默认 0，行为与未配置一致）。
+        public int StatShowTodayDefault { get; set; }    // stat_show_today_default 今日搜索默认基数
+        public int StatShowTotalDefault { get; set; }    // stat_show_total_default 总搜索量默认基数
         // 搜索结果是否显示"来源"标签（pan_conf：is_show_source）：1 显示 / 0 隐藏
         public int IsShowSource { get; set; } = 1;
     }

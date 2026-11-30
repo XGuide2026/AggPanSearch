@@ -20,7 +20,7 @@
     max-width: calc(100% - 32px) !important;
     margin: 0 auto !important;
     /* 只保留上下内边距抬升导航栏高度（约 64px），左右不做留白 */
-    padding: 12px 0 !important;
+    padding: 5px 0 !important;
     min-height: 64px !important;
     box-sizing: border-box !important;
     display: flex !important;
@@ -40,12 +40,11 @@
     text-decoration: none !important;
 }
 
-/* 站点 logo 图片：比占位符略大，在 64px 高的导航栏内上下各留 8px */
+/* 站点 logo 图片：不固定宽高，随图片本身原始尺寸显示 */
 #app > .top-nav .top-nav-logo .logo-img {
-    width: 48px !important;
-    height: 48px !important;
+    width: auto !important;
+    height: auto !important;
     border-radius: 10px !important;
-    object-fit: contain !important;
     flex-shrink: 0 !important;
 }
 
@@ -79,7 +78,7 @@
     align-self: center !important;
     justify-content: center !important;
     align-items: flex-start !important;
-    gap: 2px !important;
+    gap: 3px !important;
     line-height: 1.2 !important;
 }
 
@@ -97,8 +96,8 @@
 
 /* 网站网址（pan_conf.web_address），显示在站点名称下方 */
 #app > .top-nav .top-nav-logo .logo-web-address {
-    font-size: 11px !important;
-    color: var(--theme-text-secondary) !important;
+    font-size: 14px !important;
+    color: var(--theme-primary) !important;
     max-width: 240px !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -249,11 +248,19 @@
         top: 50% !important;
         transform: translateY(-50%) !important;
     }
-    #app > .top-nav .top-nav-logo .logo-web-address { display: none !important; }
+    /* 手机端保留显示网站网址：压缩字号并限制宽度（右侧操作区约占 40px），
+       避免把导航栏撑得过高；超长仍单行省略 */
+    #app > .top-nav .top-nav-logo .logo-web-address {
+        display: block !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        max-width: calc(100vw - 130px) !important;
+        margin-top: 1px !important;
+    }
     /* 手机端同步压缩 logo 与右侧操作按钮，避免它们把导航栏重新撑高 */
     #app > .top-nav .top-nav-logo .logo-img {
-        width: 34px !important;
-        height: 34px !important;
+        width: auto !important;
+        height: auto !important;
         border-radius: 8px !important;
     }
     #app > .top-nav .top-nav-logo .logo-placeholder {

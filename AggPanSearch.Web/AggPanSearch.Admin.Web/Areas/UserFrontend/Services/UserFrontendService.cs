@@ -85,8 +85,9 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
             try
             {
                 PanSearchStatsSnapshot stats = StatsService.GetStats();
-                config.TodayFormatted = PanSearchStatsService.FormatCount(stats.Today);
-                config.TotalFormatted = PanSearchStatsService.FormatCount(stats.Total);
+                // 展示值 = 数据库实际统计数 + 后台配置的默认基数（pan_conf：stat_show_today_default / stat_show_total_default，未配置按 0）
+                config.TodayFormatted = PanSearchStatsService.FormatCount(AddClamped(stats.Today, config.StatShowTodayDefault));
+                config.TotalFormatted = PanSearchStatsService.FormatCount(AddClamped(stats.Total, config.StatShowTotalDefault));
                 // 搜索耗时 = pan_search_log.cost_ms 的平均值（含缓存命中）；无数据时保留配置/默认值
                 string avgCost = PanSearchStatsService.FormatCost(stats.AvgCostMs);
                 if (!string.IsNullOrEmpty(avgCost))
@@ -99,6 +100,38 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
                 // 统计不可用不影响页面渲染
             }
             return config;
+        }
+
+        /// <summary>
+        /// 读取「今日搜索 / 总搜索量」的默认基数（pan_conf：stat_show_today_default / stat_show_total_default）。
+        /// 供 /api/other/get_search_stats 复用：运行时刷新与服务端首屏必须同口径（实际统计数 + 默认基数），
+        /// 否则 JS 用接口值覆盖首屏数字后会跳回真实统计数。内部走 LoadConfRowsCached 的 30s 行缓存，无额外数据库压力。
+        /// </summary>
+        public static (int TodayDefault, int TotalDefault) GetStatDefaults()
+        {
+            var cfg = new SiteConfig();
+            try
+            {
+                var rows = LoadConfRowsCached();
+                if (rows != null)
+                {
+                    ApplyConfig(rows, cfg);
+                }
+            }
+            catch
+            {
+                // pan_conf 不可用：默认基数按 0 处理，展示值等于真实统计数
+            }
+            return (Math.Max(0, cfg.StatShowTodayDefault), Math.Max(0, cfg.StatShowTotalDefault));
+        }
+
+        /// <summary>
+        /// 统计数加默认基数：负数一律按 0，用 long 求和后钳回 int，避免极端配置溢出成负数。
+        /// </summary>
+        public static int AddClamped(int value, int delta)
+        {
+            long sum = Math.Max(0L, (long)value) + Math.Max(0L, (long)delta);
+            return (int)Math.Min(int.MaxValue, sum);
         }
 
         /// <summary>pan_conf 行缓存：TTL 内直接返回快照，过期后查库重建（锁外重建，锁内双检写入）。</summary>
@@ -625,7 +658,7 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
                 TodayFormatted = "0",
                 TotalFormatted = "0",
                 // 兜底值：有搜索日志时会被 pan_search_log.cost_ms 的平均耗时覆盖
-                LoadTime = "0.26s"
+                LoadTime = "0.26秒"
             };
         }
 

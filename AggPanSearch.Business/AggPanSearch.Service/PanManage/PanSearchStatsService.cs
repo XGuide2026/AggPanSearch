@@ -266,7 +266,8 @@ namespace AggPanSearch.Service.PanManage
         }
 
         /// <summary>
-        /// 搜索量格式化：1万以上用 W，1千以上用 K（保留 1 位小数，向下取整）
+        /// 搜索量格式化（中文单位）：1万以上用「万」、1亿以上用「亿」（保留 1 位小数，向下取整）；
+        /// 不足 1 万直接显示原数字（如 3600），避免「3.6千」这类生硬表达。
         /// </summary>
         public static string FormatCount(int value)
         {
@@ -276,17 +277,13 @@ namespace AggPanSearch.Service.PanManage
             }
             if (value >= 10000)
             {
-                return (Math.Floor(value / 1000.0) / 10.0).ToString("0.#") + "W";
-            }
-            if (value >= 1000)
-            {
-                return (Math.Floor(value / 100.0) / 10.0).ToString("0.#") + "K";
+                return (Math.Floor(value / 1000.0) / 10.0).ToString("0.#") + "万";
             }
             return value.ToString();
         }
 
         /// <summary>
-        /// 平均搜索耗时格式化：毫秒 -> "0.86s"（保留 2 位小数）。
+        /// 平均搜索耗时格式化：毫秒 -> "0.86秒"（保留 2 位小数）。
         /// 无有效数据（0 或负数）时返回空串，由调用方保留原有默认展示值。
         /// </summary>
         public static string FormatCost(int avgCostMs)
@@ -295,7 +292,7 @@ namespace AggPanSearch.Service.PanManage
             {
                 return "";
             }
-            return (avgCostMs / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + "s";
+            return (avgCostMs / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + "秒";
         }
 
         #endregion

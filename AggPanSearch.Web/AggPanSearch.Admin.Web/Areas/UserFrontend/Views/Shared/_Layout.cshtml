@@ -17,10 +17,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     @{
-        // SEO 元数据：标题/关键词/描述统一优先取各页面 ViewData 设置的 Seo 字段，回退站点配置默认值
-        var seoTitle = (string)(ViewData["SeoTitle"] ?? ViewData["Title"] ?? config.AppName);
-        var seoKeywords = ViewData["SeoKeywords"] as string;
-        var seoDescription = ViewData["SeoDescription"] as string;
+        // SEO 元数据三级回退：页面级 ViewData（详情/分类/搜索等页面各自的值）→ 后台「SEO设置」
+        // （pan_conf：app_title/app_keywords/app_description）→ 站点默认标题/自动组合
+        var seoTitle = (string)(ViewData["SeoTitle"] ?? ViewData["Title"]
+            ?? (string.IsNullOrWhiteSpace(config.AppTitle) ? config.AppName : config.AppTitle.Trim()));
+        string seoKeywords = ViewData["SeoKeywords"] as string
+            ?? (string.IsNullOrWhiteSpace(config.AppKeywords) ? null : config.AppKeywords.Trim());
+        string seoDescription = ViewData["SeoDescription"] as string
+            ?? (string.IsNullOrWhiteSpace(config.AppDescription) ? null : config.AppDescription.Trim());
 
         // canonical 规范链接的绝对地址前缀：优先后台「网站网址」(web_address)，未配置时回退当前请求协议与域名
         string canonicalBaseUrl = "";
@@ -50,15 +54,25 @@
         <meta name="description" content="@seoDescription" />
     }
     <title>@seoTitle</title>
+    @if (ViewData["RobotsMeta"] is string robotsMeta && !string.IsNullOrWhiteSpace(robotsMeta))
+    {
+        <meta name="robots" content="@robotsMeta" />
+    }
     @if (!string.IsNullOrEmpty(canonicalUrl))
     {
         <link rel="canonical" href="@canonicalUrl" />
     }
     @{
+        // 网站 icon（pan_conf.app_icon）兼容两种形态：
+        // 1) 多行文本框存 HTML 片段（含 "<"）→ 前台 <head> 原样输出全部 link 标签
+        // 2) 纯图片地址（旧数据）→ 单行 favicon 输出，空值回退默认
+        string appIconRaw = (config.AppIcon ?? "").Trim();
+        var appIconIsHtml = appIconRaw.Contains("<");
         // 社交分享 meta：og:image 默认取站点图标/Logo，页面可用 ViewData["OgImage"] 覆盖（如详情页传封面图）；
         // 相对路径统一补全为绝对地址（og/twitter 要求绝对 URL）
         var ogImage = ((ViewData["OgImage"] as string) ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(ogImage)) ogImage = (config.AppIcon ?? "").Trim();
+        // app_icon 为 HTML 片段（非纯 URL）时不参与 og:image 兜底，避免污染社交分享图
+        if (string.IsNullOrWhiteSpace(ogImage) && !appIconIsHtml) ogImage = appIconRaw;
         if (string.IsNullOrWhiteSpace(ogImage)) ogImage = (config.Logo ?? "").Trim();
         if (string.IsNullOrWhiteSpace(ogImage)) ogImage = "/userfrontend/images/favicon.ico";
         if (!ogImage.StartsWith("/")
@@ -111,7 +125,14 @@
         }
     }
     </script>
-    <link rel="icon" href="@(!string.IsNullOrEmpty(config.AppIcon) ? config.AppIcon : "/userfrontend/images/favicon.ico")" />
+    @if (appIconIsHtml)
+    {
+        @Html.Raw(appIconRaw)
+    }
+    else
+    {
+        <link rel="icon" href="@(string.IsNullOrEmpty(appIconRaw) ? "/userfrontend/images/favicon.ico" : appIconRaw)" />
+    }
     <script>
         // 首屏预置主题，避免闪烁
         // 主题以后台"切换主题"设置为准；仅当后台允许访客切换时，才读取本地缓存
@@ -224,7 +245,7 @@
             @Html.Raw(config.HomeCss)
         }
     </style>
-    <link rel="stylesheet" href="/userfrontend/css/header.css?v=20261107f" />
+    <link rel="stylesheet" href="/userfrontend/css/header.css?v=20261130a" />
     @RenderSection("Head", required: false)
     @{
         // 进站弹窗广告（后台"网盘管理-配置-登录弹窗广告"里的 ad_popup_*）：

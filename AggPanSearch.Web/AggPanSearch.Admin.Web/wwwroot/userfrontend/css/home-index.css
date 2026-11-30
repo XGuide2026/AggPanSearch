@@ -138,7 +138,7 @@
     display: flex;
     align-items: center;
     width: 100%;
-    max-width: 780px;
+    max-width: 840px;
     margin: 0 auto;
     box-sizing: border-box;
     background: var(--theme-surface);
@@ -263,41 +263,65 @@
     .category-head { gap: 8px; }
 }
 
-/* 今日概览统计：并入搜索卡末位，仅靠间距分隔 */
+/* 今日概览统计：facts 风格数据网格
+   整块为单一描边容器，用 1px gap 露出容器底色形成格间分隔线；
+   格内「大号数值在上、小号标签在下」，去掉原有胶囊底色 */
 .search-section > .stats-grid {
-    margin-top: 30px;
+    /* 收窄至 780px 并居中：与 .search-input-box 左右边界对齐，卡片内留白对称 */
+    margin: 30px auto 0;
+    max-width: 780px;
     padding: 0;
 }
 
 .stats-grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px 12px;
+    display: grid;
+    /* auto-fit + 最小列宽：列数随实际项数（3~6 项，受后台统计开关与恒显静态项影响）自适应，
+       auto-fit 会折叠没有项目的空轨道，剩余项自动拉伸均分整行，避免末尾多出一格灰色容器底色；
+       112px 保证收窄到 780px（内部约 778px）后 6 项仍排得下 6 列，不会出现 5+1 折行 */
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 1px;
+    background: var(--theme-border, #e5e7eb);
+    border: 1px solid var(--theme-border, #e5e7eb);
+    border-radius: 14px;
+    overflow: hidden;
 }
 
-/* 统计块按内容自适应宽度（胶囊感），不再等分铺满整行 */
 .stat-item {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    box-sizing: border-box;
-    min-width: 96px;
-    padding: 8px 20px;
-    background: color-mix(in srgb, var(--theme-primary) 6%, transparent);
-    border-radius: 10px;
+    /* minmax(0,1fr) + min-width:0 防止长数字/长文案撑破网格 */
+    min-width: 0;
+    padding: 10px clamp(10px, 1.6vw, 15px);
+    background: var(--theme-surface);
+    transition: background-color 0.2s ease;
 }
 
+/* 数值：主题色大号数字，等宽数字避免接口刷新时宽度跳动 */
+.stat-value {
+    font-size: clamp(16px, 1.5vw, 20px);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--theme-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 标签：小号次要灰字，位于数值下方 */
 .stat-label {
-    font-size: 12px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.4;
     color: var(--theme-text-secondary);
 }
 
-.stat-value {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--theme-primary);
-    margin-top: 4px;
+/* 响应式：按容器宽度自适应列数（900px 以下约 3 列，420~640px 自然收敛为 2 列），末行项目自动拉伸不留空槽 */
+@media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+
+@media (max-width: 420px) {
+    .stats-grid { grid-template-columns: minmax(0, 1fr); }
+    .stat-item { padding: 14px 16px; }
 }
 
 /* 搜索结果区域 */

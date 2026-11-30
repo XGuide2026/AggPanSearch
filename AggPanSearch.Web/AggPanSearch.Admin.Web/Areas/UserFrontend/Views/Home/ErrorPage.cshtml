@@ -1,6 +1,8 @@
 @using AggPanSearch.Admin.Web.Areas.UserFrontend.Models
 @{
     var Config = (SiteConfig)(ViewData["Config"] ?? new SiteConfig());
+    // 错误页不应进入索引：与真实 404 状态码配合，防止软 404 页面被收录
+    ViewData["RobotsMeta"] = "noindex, follow";
 }
 <style>
     .uf-err { text-align: center; padding: 120px 20px; max-width: 600px; margin: 0 auto; }
@@ -13,5 +15,5 @@
     <div class="code">404</div>
     <div class="msg">页面不存在或已失效</div>
     <div class="tip">您访问的页面可能已被删除、更名或暂时不可用</div>
-    <a href="/UserFrontend">返回首页</a>
+    <a href="/">返回首页</a>
 </div>

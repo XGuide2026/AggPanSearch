@@ -1,6 +1,6 @@
-# AggPanSearchAdmin Release 出包脚本（Windows）
+﻿# AggPanSearchAdmin Release 出包脚本（Windows）
 # 在仓库根目录执行：powershell -NoProfile -ExecutionPolicy Bypass -File .\Document\Deployment\pack-publish.ps1
-# 流程：清理旧产物 -> dotnet publish 两个 net10.0 项目 -> 删除 web.config/Resource -> 标准 zip 打包
+# 流程：清理旧产物 -> dotnet publish 两个 net10.0 项目 -> 保留 web.config（IIS 托管必需）/ 删除 Resource -> 标准 zip 打包
 $ErrorActionPreference = 'Stop'
 $repo    = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $publish = Join-Path $repo 'Publish'
@@ -16,11 +16,25 @@ Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
 dotnet publish (Join-Path $repo 'AggPanSearch.Web\AggPanSearch.Admin.Web\AggPanSearch.Admin.Web.csproj')   -c Release -o (Join-Path $publish 'Admin')
 dotnet publish (Join-Path $repo 'AggPanSearch.Web\AggPanSearch.Admin.WebApi\AggPanSearch.Admin.WebApi.csproj') -c Release -o (Join-Path $publish 'Api')
 
-# 3) 仅删除 web.config / Resource（IIS 托管配置线上保留；Resource 程序启动自动重建）
+# 3) 保留 web.config（IIS 托管必需）与 Resource（Admin 的 Resource\ModePreview 预览图必须随包发布，
+#    前端以 Resource/ModePreview/{模式编号}.png 引用）；仅清理运行时生成目录
 foreach ($dir in 'Admin','Api') {
-    Remove-Item (Join-Path $publish "$dir\web.config") -Force -ErrorAction SilentlyContinue
-    Remove-Item (Join-Path $publish "$dir\Resource")   -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($sub in 'Collect','Complaint','Export') {
+        $runtimeDir = Join-Path $publish "$dir\Resource\$sub"
+        if (Test-Path $runtimeDir) {
+            Remove-Item $runtimeDir -Recurse -Force -ErrorAction SilentlyContinue
+            Write-Host "  [clean] $dir\Resource\$sub"
+        }
+    }
+    if (-not (Test-Path (Join-Path $publish "$dir\web.config"))) {
+        throw "dotnet publish did not produce $dir\web.config (required for IIS hosting)"
+    }
+    Write-Host "  [keep] $dir\web.config"
 }
+if (-not (Test-Path (Join-Path $publish 'Admin\Resource\ModePreview'))) {
+    throw 'dotnet publish did not copy Admin\Resource\ModePreview (mode preview images are required)'
+}
+Write-Host "  [keep] Admin\Resource\ModePreview"
 
 # 3.5) runtimes 仅保留 Windows x64 原生资产（Windows-only 瘦身）
 # 全平台 FDD 发布会带 android/linux/osx/unix/win-x86/win-arm64 等 RID 目录，
@@ -38,6 +52,7 @@ foreach ($dir in 'Admin','Api') {
 }
 
 # 4) 标准 zip 打包（条目使用正斜杠路径，Windows 资源管理器 / WinRAR / 7-Zip 均可直接解压）
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {

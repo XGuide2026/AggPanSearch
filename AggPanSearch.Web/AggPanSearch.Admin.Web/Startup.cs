@@ -155,6 +155,9 @@ namespace AggPanSearch.Admin.Web
                 OnPrepareResponse = GlobalContext.SetCacheControl
             });
             app.UseSession();
+            // 404 等状态码统一交给前台错误页渲染：保留原始状态码，避免无 body 的默认 404
+            // 或后台风格错误页造成「软 404」，并保证错误页与前台皮肤、布局一致
+            app.UseStatusCodePagesWithReExecute("/UserFrontend/Home/ErrorPage");
             // 站点根路径默认展示前台首页（UserFrontend/Home/Index），后台首页仍走 /Home/Index
             app.Use(async (context, next) =>
             {

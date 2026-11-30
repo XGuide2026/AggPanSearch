@@ -22,8 +22,17 @@
         currentPath = "/";
     }
     // 路由别名归一化：短链（/search、/category、/s/xx.html、/uf、/UserFrontend/Home/Index）与菜单的规范地址不同，
-    // 不归一会导致这些页面一个 active 都没有
-    if (string.Equals(currentPath, "/category", StringComparison.OrdinalIgnoreCase)
+    // 不归一会导致这些页面一个 active 都没有。
+    // 首页别名（/uf、/UserFrontend/Home/Index 等）归到 "/" 命中"首页"菜单；搜索/分类别名归到各自的规范路径
+    if (string.Equals(currentPath, "/", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentPath, "/uf", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentPath, "/UserFrontend", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentPath, "/UserFrontend/Home", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentPath, "/UserFrontend/Home/Index", StringComparison.OrdinalIgnoreCase))
+    {
+        currentPath = "/";
+    }
+    else if (string.Equals(currentPath, "/category", StringComparison.OrdinalIgnoreCase)
         || string.Equals(currentPath, "/UserFrontend/Home/Category", StringComparison.OrdinalIgnoreCase)
         || currentPath.StartsWith("/category/", StringComparison.OrdinalIgnoreCase))
     {
@@ -31,19 +40,16 @@
     }
     else if (string.Equals(currentPath, "/search", StringComparison.OrdinalIgnoreCase)
         || string.Equals(currentPath, "/UserFrontend/Home/Search", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(currentPath, "/uf", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(currentPath, "/UserFrontend", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(currentPath, "/UserFrontend/Home", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(currentPath, "/UserFrontend/Home/Index", StringComparison.OrdinalIgnoreCase)
         || currentPath.StartsWith("/s/", StringComparison.OrdinalIgnoreCase))
     {
-        // 首页本身没有独立菜单项，统一归到"搜索"菜单（首页即搜索入口）
         currentPath = "/search";
     }
+    // 顶部导航固定菜单：前三个（首页/搜索/资源分类）始终展示，不从后台读取
     var navItems = new[]
     {
-        new { Href = "/search", Text = "搜索" },
-        new { Href = "/category", Text = "资源分类" }
+        new { Href = "/",     Text = "首页" },
+        new { Href = "/search",     Text = "搜索" },
+        new { Href = "/category",   Text = "资源分类" }
     };
     string activeHref = null;
     foreach (var navItem in navItems)
@@ -103,6 +109,81 @@
     {
         bottomNavItems = bottomNavItems.Take(5).ToList();
     }
+
+    // ---- 顶部导航外链：后台"前端设置-顶部其他外链"（AppLinks）中的链接项，追加在固定三项菜单之后 ----
+    // 仅保留 <a href> 形式的可跳转链接（带 @click/onclick 的交互元素不属于"外链"，顶部不再输出）；
+    // 与固定三项（首页/搜索/资源分类）同文本或同规范化 href 的项目跳过，避免菜单重复。
+    var externalMenuItems = new List<System.Tuple<string, string, string>>(); // Href, InnerHtml, Text
+    if (!string.IsNullOrWhiteSpace(config.AppLinks))
+    {
+        // 与底部导航同款链接解析正则：<a href> 项 + div/span/li 带 nav-menu-item/@click/onclick 的项
+        var externalMatches = System.Text.RegularExpressions.Regex.Matches(
+            config.AppLinks,
+            @"<a\b[^>]*?href\s*=\s*[""'](?<href>[^""']*)[""'][^>]*>(?<atext>.*?)</a>"
+                + @"|<(?<tag>div|span|li)\b[^>]*?(?:class\s*=\s*[""'][^""']*nav-menu-item[^""']*[""']|@click\s*=|onclick\s*=)[^>]*>(?<dtext>.*?)</\k<tag>>",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+        // 链接 href 归一化：首页/搜索/分类的别名统一成规范路径，便于与固定菜单去重
+        Func<string, string> normalizeExternalHref = h =>
+        {
+            h = (h ?? "").Trim();
+            if (h.Length == 0) return h;
+            var lower = h.ToLowerInvariant();
+            if (lower == "/uf" || lower == "/userfrontend" || lower == "/userfrontend/home" || lower == "/userfrontend/home/index") return "/";
+            if (lower == "/userfrontend/home/search" || lower.StartsWith("/s/", StringComparison.Ordinal)) return "/search";
+            if (lower == "/userfrontend/home/category") return "/category";
+            return h.TrimEnd('/');
+        };
+        var fixedNormHrefs = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
+        {
+            "/", "/search", "/category"
+        };
+        foreach (System.Text.RegularExpressions.Match extMatch in externalMatches)
+        {
+            var extIsLink = extMatch.Groups["href"].Success;
+            var extHref = extIsLink ? extMatch.Groups["href"].Value.Trim() : "";
+            // 空链接 / # / javascript:; 没有实际跳转目标，顶部菜单不展示
+            if (extHref == "#" || extHref.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (extHref.Length == 0)
+            {
+                continue;
+            }
+            // 与固定三项同 href（含别名写法）去重
+            if (fixedNormHrefs.Contains(normalizeExternalHref(extHref)))
+            {
+                continue;
+            }
+            var extText = System.Text.RegularExpressions.Regex.Replace(
+                extIsLink ? extMatch.Groups["atext"].Value : extMatch.Groups["dtext"].Value,
+                "<[^>]+>", " ");
+            extText = System.Net.WebUtility.HtmlDecode(extText).Trim();
+            extText = System.Text.RegularExpressions.Regex.Replace(extText, @"\s+", " ");
+            if (extText.Length == 0)
+            {
+                continue;
+            }
+            // 与固定三项同文本去重
+            if (extText == "首页" || extText == "搜索" || extText == "资源分类")
+            {
+                continue;
+            }
+            // 已添加的外链中同 href 或同文本的也跳过（保留首次出现的项）
+            var isDuplicate = externalMenuItems.Any(e =>
+                string.Equals(e.Item1, extHref, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(e.Item3, extText, StringComparison.Ordinal));
+            if (isDuplicate)
+            {
+                continue;
+            }
+            // 保留配置里的内部 HTML（图标不丢失），底部导航用的是纯文本，此处独立维护 InnerHtml
+            var extInnerHtml = extIsLink
+                ? extMatch.Groups["atext"].Value.Trim()
+                : extMatch.Groups["dtext"].Value.Trim();
+            externalMenuItems.Add(System.Tuple.Create(extHref, extInnerHtml, extText));
+        }
+    }
     // 图标按文字关键字匹配，匹配不到则按位置兜底，保证每项都有图标
     var bottomNavIcons = new[] { "icon-sousuo", "icon-fenlei", "icon-laiyuan", "icon-fangwen", "icon-tiaozhuan" };
     Func<string, int, string> pickBottomIcon = (text, index) =>
@@ -134,7 +215,7 @@
 <!-- 顶部导航栏（卡片式） -->
 <div class="top-nav">
     <div class="top-nav-box">
-        <a href="/UserFrontend" class="top-nav-logo">
+        <a href="/" class="top-nav-logo">
             @if (hasLogo)
             {
                 <img class="logo-img" src="@logoUrl" alt="@config.AppName"
@@ -150,16 +231,16 @@
         </a>
 
         <div class="top-nav-menu">
-            @if (!string.IsNullOrEmpty(config.AppLinks))
+            @* 固定三项：首页 / 搜索 / 资源分类，始终展示，不依赖后台配置 *@
+            @foreach (var navItem in navItems)
             {
-                @Html.Raw(config.AppLinks)
+                <a href="@navItem.Href" class="nav-menu-item @(navItem.Href == activeHref ? "active" : "")">@navItem.Text</a>
             }
-            else
+            @* 后台"前端设置-顶部其他外链"配置的外链，追加在固定菜单之后 *@
+            @foreach (var ext in externalMenuItems)
             {
-                foreach (var navItem in navItems)
-                {
-                    <a href="@navItem.Href" class="nav-menu-item @(navItem.Href == activeHref ? "active" : "")">@navItem.Text</a>
-                }
+                var extTarget = ext.Item1.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? " target=\"_blank\" rel=\"noopener nofollow\"" : "";
+                <a href="@ext.Item1" class="nav-menu-item @(ext.Item1 == activeHref ? "active" : "")"@Html.Raw(extTarget)>@Html.Raw(ext.Item2)</a>
             }
         </div>
 

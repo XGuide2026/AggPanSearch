@@ -115,7 +115,6 @@ namespace AggPanSearch.Admin.Web.Areas.UserFrontend.Services
             {
                 sb.AppendLine("Disallow: " + path);
             }
-            sb.AppendLine("Allow: /");
             sb.AppendLine();
             sb.AppendLine("Sitemap: " + root + "/sitemap.xml");
             return sb.ToString();

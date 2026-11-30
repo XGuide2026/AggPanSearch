@@ -51,6 +51,9 @@ namespace AggPanSearch.Enum
         [Description("新闻图片")]
         News = 2,
 
+        [Description("网站Logo/图标")]
+        Logo = 3,
+
         [Description("导入的文件")]
         Import = 10,
 

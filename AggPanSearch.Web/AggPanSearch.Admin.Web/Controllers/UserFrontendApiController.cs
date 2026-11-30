@@ -80,15 +80,31 @@ namespace AggPanSearch.Admin.Web.Controllers
                 // 统计失败降级为 0，不影响前台展示
             }
 
+            // 展示值 = 真实统计数 + 后台默认基数（stat_show_today_default / stat_show_total_default），
+            // 与服务端首屏 GetConfig 同口径，否则前端 JS 用接口值覆盖首屏数字后会跳回真实统计数。
+            // 原始 today / total 仍返回真实值，默认基数只作用于 *_formatted 展示字段。
+            int todayDefault = 0;
+            int totalDefault = 0;
+            try
+            {
+                (todayDefault, totalDefault) = UserFrontendService.GetStatDefaults();
+            }
+            catch
+            {
+                // 配置不可用：按 0 处理，展示值等于真实统计数
+            }
+            int todayDisplay = UserFrontendService.AddClamped(today, todayDefault);
+            int totalDisplay = UserFrontendService.AddClamped(total, totalDefault);
+
             // 服务端已有缓存，这里再让浏览器缓存 10s，减少刷新/多标签页产生的重复请求
             Response.Headers["Cache-Control"] = "public, max-age=10";
 
             return Json(Success(new
             {
                 today,
-                today_formatted = PanSearchStatsService.FormatCount(today),
+                today_formatted = PanSearchStatsService.FormatCount(todayDisplay),
                 total,
-                total_formatted = PanSearchStatsService.FormatCount(total),
+                total_formatted = PanSearchStatsService.FormatCount(totalDisplay),
                 // 平均搜索耗时：pan_search_log.cost_ms 平均值（含缓存命中），无数据时为空串
                 avg_cost_ms = avgCostMs,
                 avg_cost_formatted = PanSearchStatsService.FormatCost(avgCostMs)
