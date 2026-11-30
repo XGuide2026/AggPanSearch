@@ -12,8 +12,10 @@
 </div>
 
 AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜索平台**+**网盘资源分类整理系统**。
+
 搜索资源来源，以Telegram频道搜索核心（C# 版），并扩展了插件化全网搜索、并发调度、结果归并、网盘类型识别与二级缓存。
-提供面向普通访客的网盘资源搜索+分类查看优质的夸克网盘资源。
+
+
 除了支持最基本的网盘资源搜索，如有做网盘拉新、网盘资源采集的开发者，强烈推荐尝试一下，已有1000+优质夸克网盘资源、分类全面、图文并茂可直接使用，配置好的你夸克网盘Cookie即可一键转存并分享成自己的。
 
 > 技术栈：.NET 10 / ASP.NET Core MVC + Razor /Bootstrap/ MySQL（兼容 SQLServer、Oracle）/ Memory 或 Redis 缓存 / Quartz 定时任务
