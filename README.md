@@ -30,7 +30,7 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 
 ## 快速体验
 
-在线体验： [https://52pansou.com](https://52pansou.com)
+在线体验： [https://www.52pansou.com](https://www.52pansou.com)
 
 部署教程：[https://www.kdocs.cn/l/cl0XkhAsiPFz](https://www.kdocs.cn/l/cl0XkhAsiPFz)
 
