@@ -43,8 +43,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AggPanSearch.Model", "AggPa
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "05 Web前端", "05 Web前端", "{733D2669-1EC3-4570-A2AA-655C5250E103}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "07 插件", "07 插件", "{E3C7D56C-B89F-4360-8DD8-DCFF34443263}"
-EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AggPanSearch.Web", "AggPanSearch.Web\AggPanSearch.Web\AggPanSearch.Web.csproj", "{06F9BBCA-932B-4AB1-940C-E604AC82FA0F}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AggPanSearch.WebApi", "AggPanSearch.Web\AggPanSearch.WebApi\AggPanSearch.WebApi.csproj", "{984AE6BE-0519-4BAA-A133-7DCB4050DF15}"
