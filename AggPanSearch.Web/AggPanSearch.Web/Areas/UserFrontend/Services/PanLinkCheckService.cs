@@ -33,7 +33,7 @@ namespace AggPanSearch.Web.Areas.UserFrontend.Services
     }
 
     /// <summary>
-    /// 网盘分享链接有效性检测服务（移植自 fish2018/pansou 的 service/check_service.go）。
+    /// 网盘分享链接有效性检测服务
     /// 按网盘类型逐平台探测（夸克/百度/阿里/UC/天翼/123/迅雷/115），
     /// 有效标准：能从官方公开接口或页面拿到具体资源元数据（分享名非空 / 文件数 &gt; 0 / 文件列表非空）。
     /// 注册为单例，内置进程内 TTL 缓存、在途请求合并（inflight dedup）与信号量并发限流。

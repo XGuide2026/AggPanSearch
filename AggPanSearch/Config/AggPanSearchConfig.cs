@@ -6,7 +6,7 @@ namespace AggPanSearch.Config;
 /// </summary>
 public sealed class AggPanSearchConfig
 {
-    /// <summary>默认搜索的 TG 频道（多个用英文逗号分隔）。来自原版 PanSou 官方维护列表，并经可用性探测过滤。</summary>
+    /// <summary>默认搜索的 TG 频道（多个用英文逗号分隔），并经可用性探测过滤。</summary>
     public string Channels { get; set; } = DefaultChannels;
 
     /// <summary>SOCKS5/HTTP 代理地址（如 socks5://127.0.0.1:1080 或 http://127.0.0.1:7890）。</summary>
@@ -64,8 +64,7 @@ public sealed class AggPanSearchConfig
             .ToList();
 
     /// <summary>
-    /// 默认 TG 频道列表：取自原版 PanSou 官方维护列表（GitHub issue#4），
-    /// 并用多关键词（影视/电影/2024/夸克/百度/电视剧）对 t.me/s/{channel}?q= 做真实搜索探测过滤。
+    /// 默认 TG 频道列表：并用多关键词（影视/电影/2024/夸克/百度/电视剧）对 t.me/s/{channel}?q= 做真实搜索探测过滤。
     /// 剔除搜索不到任何网盘链接的失效/停更/无关频道（2026-10-31 探测，共 108 进 90 出）。
     /// </summary>
     private const string DefaultChannels =

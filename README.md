@@ -160,7 +160,7 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 
 ```
 AggPanSearch.sln
-├─ AggPanSearch                # 核心搜索库（pansou C# 移植）
+├─ AggPanSearch                # 核心搜索库
 │   ├─ Sources/                #   TG 频道源、解析器、频道探测、插件源
 │   ├─ Engine/                 #   搜索引擎：并发调度、归并去重、排序、缓存
 │   ├─ Detection/              #   网盘类型识别、链接规范化、提取码抽取
