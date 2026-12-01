@@ -18,9 +18,9 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 搜索资源来源，以Telegram频道搜索核心（C# 版），并扩展了插件化全网搜索、并发调度、结果归并、网盘类型识别与二级缓存。
 
 
-除了支持最基本的网盘资源搜索，如有做网盘拉新、网盘资源采集的开发者，强烈推荐该开源项目。
+除了支持最基本的网盘资源搜索，还支持采集各种站点的网盘资源。
 
-已整理好1000+优质夸克网盘资源，分类全面、图文并茂，配置好的你夸克网盘Cookie，即可一键转存并分享到你自己的夸克网盘中。
+已采集好1000+优质夸克网盘资源，分类全面、图文并茂、分类清晰，配置好的你夸克网盘Cookie，即可一键[转存并分享]到你自己的夸克网盘中。
 
 > 技术栈：.NET 10 / ASP.NET Core MVC + Razor /Bootstrap/ MySQL（兼容 SQLServer、Oracle）/ Memory 或 Redis 缓存 / Quartz 定时任务
 
@@ -31,6 +31,8 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 ## 快速体验
 
 在线体验： [https://52pansou.com](https://52pansou.com)
+
+部署教程：[https://www.kdocs.cn/l/cl0XkhAsiPFz](https://www.kdocs.cn/l/cl0XkhAsiPFz)
 
 后台提供1000+优质夸克网盘资源（存储空间刚好1T以内适合新用户），后台配置自己的夸克网盘Cookie,即可直接转存到自己的夸克网盘。
 
@@ -74,7 +76,7 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
 ### 管理后台（网盘管理）
 
 - :tv: **Telegram频道管理**：每个频道可单独**启停/排序**，支持**频道检测**（是否可访问 + 记录最近发布网盘资源时间）；
-- :package: **采集网盘资源**：从网盘资源站采集资源到本地资源，支持详情页 / 单个列表 / 分页列表三种模式，一键转存并分享到自己的夸克网盘。
+- :package: **采集网盘资源**：从网盘资源站采集资源到本地资源，支持详情页 / 单个列表 / 分页列表三种采集数据的模式，一键转存并分享到自己的夸克网盘。
 - :open_file_folder: **本地资源管理**：前端分类显示采集的高质量夸克网盘资源，可**AI 改写资源介绍**、**自动生成资源封面图**。
 - :label: **资源分类管理**：自定义分类，采集的资源将会自动归类到对应分类下，实现网盘资源分类管理。
 - :art: **参数配置 / 主题**：全站 `pan_conf` 参数维护、开启各项设置、站点主题一键切换。
@@ -117,7 +119,7 @@ AggPanSearch全称“AggregationPanSearch”, 是一个**网盘资源聚合搜�
    "DBConnectionString": "server=localhost;database=aggpansearch;user=root;password=123456;port=3306;pooling=true;charset=utf8mb4;"
    ```
  
-   - 线上环境可编辑 `appsettings.Production.json` 仅覆盖连接串（该文件已被 `.gitignore` 忽略，不提交敏感信息）
+   - 线上环境可编辑 `appsettings.Production.json` 
 
 3. 启动两个 Web 项目：
 

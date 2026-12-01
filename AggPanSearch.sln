@@ -75,6 +75,15 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AggPanSearch.CollectTest", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AggPanSearch.AI", "AggPanSearch.AI\AggPanSearch.AI.csproj", "{3478AD42-9644-49F7-8DB8-4D4A134952AE}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "doc", "docs", "{D5AFE587-A787-438C-8B59-6743AD4CFF40}"
+	ProjectSection(SolutionItems) = preProject
+		docs\images\category.png = docs\images\category.png
+		docs\images\collect.png = docs\images\collect.png
+		docs\images\home.png = docs\images\home.png
+		docs\images\logo.png = docs\images\logo.png
+		docs\images\tutorial.png = docs\images\tutorial.png
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
