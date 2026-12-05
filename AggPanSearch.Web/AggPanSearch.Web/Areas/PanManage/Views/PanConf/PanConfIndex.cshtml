@@ -27,6 +27,216 @@
             background-color: #f5f5f5;
             cursor: not-allowed;
         }
+
+        /* ===== 联系方式面板（conf_type=13）：结构参考前台首页 uf-contact-float 悬浮卡片 ===== */
+        .contact-panel {
+            padding: 4px 2px 8px;
+        }
+
+        .contact-panel-hint {
+            margin: 2px 0 14px;
+            padding: 9px 12px;
+            background: #f5f7fa;
+            border: 1px dashed #e0e3e8;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #888;
+        }
+
+        .contact-panel-hint i {
+            margin-right: 4px;
+            color: #1ab394;
+        }
+
+        /* 二维码卡片并排，窄屏自动堆叠 */
+        .contact-panel-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .contact-panel-grid > .contact-panel-card {
+            flex: 1 1 320px;
+            min-width: 0;
+        }
+
+        .contact-panel-card {
+            margin-bottom: 16px;
+            background: #fff;
+            border: 1px solid #e7eaec;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+            transition: box-shadow .2s ease;
+        }
+
+        .contact-panel-card:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .10);
+        }
+
+        .contact-panel-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px dashed #e7eaec;
+        }
+
+        .contact-panel-card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .contact-panel-card-tip {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .contact-panel-card-body {
+            padding: 14px 16px 4px;
+        }
+
+        /* 卡片内字段：标签在上、控件在下（覆盖 Bootstrap 左右分栏） */
+        .contact-panel .contact-field {
+            margin-bottom: 12px;
+            padding: 0;
+        }
+
+        .contact-panel .contact-field-label,
+        .contact-panel .contact-field-control {
+            display: block;
+            float: none;
+            width: auto;
+            min-width: 0;
+            padding: 0;
+            text-align: left;
+        }
+
+        .contact-panel .contact-field-label {
+            margin: 0 0 6px;
+            overflow: hidden;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.4;
+            color: #999;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .contact-panel .contact-field-control .form-control {
+            border-radius: 6px;
+        }
+
+        .contact-panel .contact-field-desc {
+            margin: 5px 0 0;
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* 卡片头部的启用开关：文字标签隐藏（title 属性仍保留给取值逻辑），单选项做成紧凑样式 */
+        .contact-panel .contact-switch-field {
+            margin-bottom: 0;
+        }
+
+        .contact-panel .contact-switch-field .contact-field-label {
+            display: none;
+        }
+
+        .contact-panel .contact-switch-field .radio-inline {
+            margin: 0 0 0 6px !important;
+            padding: 0 !important;
+            font-size: 13px;
+            color: #666;
+            cursor: pointer;
+        }
+
+        .contact-panel .contact-switch-field .radio-inline input {
+            position: relative;
+            margin: 0 2px 0 0;
+            cursor: pointer;
+        }
+
+        /* 二维码：下拉与预览纵向排列，预览图放大居中，贴近前台悬浮块的展示效果 */
+        .contact-qr-field .qrcode-select-wrap {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 10px !important;
+        }
+
+        .contact-qr-field .qrcode-select-wrap > .conf-select {
+            flex: none;
+            width: 100%;
+        }
+
+        .contact-qr-field .qrcode-preview {
+            width: 110px !important;
+            height: 110px !important;
+            margin: 0 auto;
+            border-radius: 8px !important;
+            background: #fafbfc !important;
+        }
+
+        /* 链接区块：第二条起虚线分隔 */
+        .contact-link-block + .contact-link-block {
+            margin-top: 6px;
+            padding-top: 12px;
+            border-top: 1px dashed #e7eaec;
+        }
+
+        .contact-link-block-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .contact-link-block-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #666;
+        }
+
+        /* 链接图标预览：30px 圆角小方块，与前台 .uf-contact-float-link 观感一致 */
+        .contact-icon-field .contact-icon-preview {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            height: 34px;
+            margin-top: 8px;
+            padding: 0 8px;
+            background: #fafbfc;
+            border: 1px dashed #e7eaec;
+            border-radius: 8px;
+        }
+
+        .contact-icon-preview-img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+            transition: transform .2s ease;
+        }
+
+        .contact-icon-preview-img:hover {
+            transform: translateY(-2px) scale(1.06);
+        }
+
+        .contact-icon-preview-empty {
+            font-size: 12px;
+            color: #bbb;
+        }
+
+        @@media (max-width: 768px) {
+            .contact-panel-grid {
+                display: block;
+            }
+
+            .contact-panel-card-head {
+                flex-wrap: wrap;
+            }
+        }
     </style>
 }
 <div class="container-div">
@@ -263,9 +473,17 @@
                 '<a href="javascript:;" data-type="' + escHtml(key) + '" onclick="switchConfType(this)">' + escHtml(displayName) + '</a></li>');
 
             var items = reorderConfItems(groupMap[key]);
-            var panelHtml = items.length > 0
-                ? renderConfForm(items)
-                : '<div class="form-group"><div class="text-muted" style="padding:20px;">该分类暂无配置项</div></div>';
+            var panelHtml;
+            if (items.length === 0) {
+                panelHtml = '<div class="form-group"><div class="text-muted" style="padding:20px;">该分类暂无配置项</div></div>';
+            }
+            else if (key === '13') {
+                // 联系方式：改为分组卡片面板（二维码1 / 二维码2 / 联系链接），结构参考前台 uf-contact-float
+                panelHtml = renderContactPanel(items);
+            }
+            else {
+                panelHtml = renderConfForm(items);
+            }
             // 引流设置：配置项之后提供「预览公众号弹窗」，按面板当前值渲染（未保存也能看效果）
             if (key === '11') {
                 panelHtml = panelHtml + renderWxTrafficPreviewBar();
@@ -276,6 +494,8 @@
         // 渲染完成后初始化 conf_spec=3 下拉（ysComboBox）与 conf_spec=4 上传图片控件
         initConfSelects('#confTabContent');
         initImageUploadControls();
+        // 联系方式面板：链接图标（SVG 源码 / 图片地址）实时预览
+        initContactPanels();
     }
 
     // 切换配置分类 Tab（纯前端显示切换，不再向后端请求）
@@ -310,6 +530,187 @@
             html += '</div>';
         }
         return html + '</form>';
+    }
+
+    // ===== 联系方式（conf_type=13）：分组卡片面板 =====
+    // 结构与视觉参考前台首页右侧「联系方式」悬浮块 uf-contact-float：
+    // 二维码1 / 二维码2 两张卡片并排，联系链接整行卡片，卡片内字段「标签在上、控件在下」
+    // 关键：每个配置项仍输出 form-group[data-conf-id][data-conf-spec] + label.control-label[title]，
+    // 因此 saveCurrentTab / readPanelConfValue / initImageUploadControls / refreshQrcodeOptions 全部无需改动
+    var CONTACT_QRCODE_KEY_RE = /^contact_qrcode(\d+)(?:_(enable|title|desc))?$/i;
+    var CONTACT_LINK_KEY_RE = /^contact_link(\d+)_(enable|url|icon)$/i;
+
+    function renderContactPanel(items) {
+        var map = {};
+        var qrIndexes = [];
+        var linkIndexes = [];
+        var others = [];
+        (items || []).forEach(function (item) {
+            var key = String(item.ConfKey || '').toLowerCase();
+            if (key === '') {
+                others.push(item);
+                return;
+            }
+            map[key] = item;
+            var qr = CONTACT_QRCODE_KEY_RE.exec(key);
+            if (qr) {
+                var qrIndex = parseInt(qr[1], 10);
+                if (qrIndexes.indexOf(qrIndex) === -1) {
+                    qrIndexes.push(qrIndex);
+                }
+                return;
+            }
+            var link = CONTACT_LINK_KEY_RE.exec(key);
+            if (link) {
+                var linkIndex = parseInt(link[1], 10);
+                if (linkIndexes.indexOf(linkIndex) === -1) {
+                    linkIndexes.push(linkIndex);
+                }
+                return;
+            }
+            others.push(item);
+        });
+        qrIndexes.sort(function (a, b) { return a - b; });
+        linkIndexes.sort(function (a, b) { return a - b; });
+
+        var html = '<div class="contact-panel">';
+        html += '<div class="contact-panel-hint"><i class="fa fa-info-circle"></i> 以下内容对应前台首页右侧「联系方式」悬浮块，卡片结构与之保持一致，保存后前台刷新即可生效。</div>';
+
+        if (qrIndexes.length > 0) {
+            html += '<div class="contact-panel-grid">';
+            qrIndexes.forEach(function (n) {
+                html += renderContactQrcodeCard(n, map);
+            });
+            html += '</div>';
+        }
+        if (linkIndexes.length > 0) {
+            html += renderContactLinkCard(linkIndexes, map);
+        }
+        if (others.length > 0) {
+            html += '<div class="contact-panel-card">';
+            html += '<div class="contact-panel-card-head"><span class="contact-panel-card-title">其它联系方式配置</span></div>';
+            html += '<div class="contact-panel-card-body">';
+            others.forEach(function (item) {
+                html += renderContactField(item);
+            });
+            html += '</div></div>';
+        }
+        return html + '</div>';
+    }
+
+    // 二维码卡片：头部标题 + 启用开关，主体为二维码选择（放大预览）、标题、简介
+    function renderContactQrcodeCard(n, map) {
+        var prefix = 'contact_qrcode' + n;
+        var enable = map[prefix + '_enable'];
+        var body = '';
+        if (map[prefix]) {
+            body += renderContactField(map[prefix], 'contact-qr-field');
+        }
+        if (map[prefix + '_title']) {
+            body += renderContactField(map[prefix + '_title']);
+        }
+        if (map[prefix + '_desc']) {
+            body += renderContactField(map[prefix + '_desc']);
+        }
+        var html = '<div class="contact-panel-card">';
+        html += '<div class="contact-panel-card-head">';
+        html += '<span class="contact-panel-card-title">二维码' + n + '</span>';
+        html += enable ? renderContactField(enable, 'contact-switch-field') : '';
+        html += '</div>';
+        html += '<div class="contact-panel-card-body">' +
+            (body === '' ? '<div class="text-muted" style="padding:8px 0;">暂无配置项</div>' : body) + '</div>';
+        return html + '</div>';
+    }
+
+    // 联系链接卡片：按 contact_linkN_* 序号升序，每个序号一个区块（第二条起虚线分隔）
+    function renderContactLinkCard(indexes, map) {
+        var html = '<div class="contact-panel-card contact-panel-card-links">';
+        html += '<div class="contact-panel-card-head">';
+        html += '<span class="contact-panel-card-title">联系链接</span>';
+        html += '<span class="contact-panel-card-tip">图标支持粘贴 SVG 源码或图片地址</span>';
+        html += '</div>';
+        html += '<div class="contact-panel-card-body">';
+        indexes.forEach(function (n, i) {
+            var prefix = 'contact_link' + n + '_';
+            html += '<div class="contact-link-block' + (i > 0 ? ' contact-link-block-divided' : '') + '">';
+            html += '<div class="contact-link-block-head">';
+            html += '<span class="contact-link-block-title">链接' + n + '</span>';
+            if (map[prefix + 'enable']) {
+                html += renderContactField(map[prefix + 'enable'], 'contact-switch-field');
+            }
+            html += '</div>';
+            if (map[prefix + 'url']) {
+                html += renderContactField(map[prefix + 'url']);
+            }
+            if (map[prefix + 'icon']) {
+                html += renderContactField(map[prefix + 'icon'], 'contact-icon-field');
+            }
+            html += '</div>';
+        });
+        return html + '</div></div>';
+    }
+
+    // 卡片内的单个配置项：保留原有 form-group / label.control-label[title] 结构（保存与读取依赖它们）
+    function renderContactField(item, extraClass) {
+        var confId = item.id || item.Id || '';
+        var val = item.ConfValue == null ? '' : item.ConfValue;
+        var spec = item.ConfSpec == null ? 1 : item.ConfSpec;
+        var isHidden = String(item.ConfStatus) === '0';
+        var html = '<div class="form-group contact-field' + (isHidden ? ' conf-item-disabled' : '') +
+            (extraClass ? ' ' + extraClass : '') + '" data-conf-id="' + confId + '" data-conf-spec="' + spec + '">';
+        html += '<label class="col-sm-3 control-label contact-field-label' + (isHidden ? ' conf-label-hidden' : '') +
+            '" title="' + escHtml(item.ConfKey || '') + '">' + escHtml(item.ConfTitle || item.ConfKey || '') + '</label>';
+        html += '<div class="col-sm-7 contact-field-control">' + renderControl(spec, val, item.ConfContent || '', confId, isHidden);
+        if (item.ConfDesc) {
+            html += '<span class="help-block m-b-none contact-field-desc">' + escHtml(item.ConfDesc) + '</span>';
+        }
+        // 图标预览容器：只作为 img 展示，不参与保存取值
+        if (extraClass && extraClass.indexOf('contact-icon-field') > -1) {
+            html += '<div class="contact-icon-preview"></div>';
+        }
+        html += '</div></div>';
+        return html;
+    }
+
+    // 联系方式面板渲染后初始化：链接图标（SVG 源码 / 图片地址）实时预览
+    function initContactPanels() {
+        var $panel = $('#panel-13');
+        if ($panel.length === 0) {
+            return;
+        }
+        $panel.find('.contact-icon-field').each(function () {
+            var $group = $(this);
+            var $textarea = $group.find('textarea').first();
+            var $preview = $group.find('.contact-icon-preview').first();
+            if ($textarea.length === 0 || $preview.length === 0) {
+                return;
+            }
+            $textarea.off('input.contactIcon').on('input.contactIcon', function () {
+                $preview.html(contactIconPreviewHtml($textarea.val()));
+            });
+            $preview.html(contactIconPreviewHtml($textarea.val()));
+        });
+    }
+
+    // 图标预览 HTML：SVG 源码转 data URI 后由 img 加载（不把源码插入 DOM，避免脚本执行），图片地址补站点根路径
+    function contactIconPreviewHtml(raw) {
+        var value = $.trim(raw == null ? '' : String(raw));
+        if (value === '') {
+            return '<span class="contact-icon-preview-empty">暂无图标</span>';
+        }
+        var src = '';
+        var lower = value.toLowerCase();
+        if (lower.indexOf('<svg') > -1) {
+            var svg = value.substring(lower.indexOf('<svg'));
+            src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+        else if (/^(https?:|data:|\/)/i.test(value)) {
+            src = value;
+        }
+        else {
+            src = ctx + value.replace(/^\.?\//, '');
+        }
+        return '<img class="contact-icon-preview-img" alt="" src="' + escHtml(src) + '" onerror="this.remove()" />';
     }
 
     // 根据 conf_spec 渲染控件：1=多行文本，2=单选框，3=下拉，4=上传图片，5=选择二维码，其它=单行文本
@@ -423,8 +824,13 @@
             return '<div class="text-muted" style="padding-top:7px;">（无选项，请到编辑页配置 conf_content）</div>';
         }
         var html = '';
+        var seenValues = {};  // 脏数据容错：conf_content 里重复的取值只渲染一次，避免同值多选导致回显异常
         options.forEach(function (opt) {
             var option = splitOption(opt, true);
+            if (seenValues[option.value]) {
+                return;
+            }
+            seenValues[option.value] = true;
             html += '<label class="radio-inline" style="padding-top:7px;">' +
                 '<input type="radio" name="' + name + '" value="' + escHtml(option.value) + '"' +
                 (String(val) === String(option.value) ? ' checked' : '') +

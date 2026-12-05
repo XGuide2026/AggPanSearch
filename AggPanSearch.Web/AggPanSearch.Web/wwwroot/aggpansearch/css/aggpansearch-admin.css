@@ -301,3 +301,8 @@ body.theme-light.skin-purple {
         margin-right: 0;
     }
 }
+
+/* 首页欢迎页内容容器避免被皮肤样式 .skin-blue .wrapper 命中而显示深色背景 */
+#page-wrapper.admin-page-wrapper .admin-main > .wrapper.wrapper-content {
+    background-color: transparent;
+}
