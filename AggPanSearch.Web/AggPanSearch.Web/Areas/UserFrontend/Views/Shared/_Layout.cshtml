@@ -245,7 +245,10 @@
             @Html.Raw(config.HomeCss)
         }
     </style>
-    <link rel="stylesheet" href="/userfrontend/css/header.css?v=20261130a" />
+    @* Font Awesome 4.7.0：后台「前端设置-顶部其他外链」里可以直接写 <i class="fa fa-external-link"></i> 配置图标，
+       顶部菜单、手机端底部导航、抽屉菜单复用同一套字形（字形文件在 wwwroot/lib/fontawesome/4.7.0/fonts） *@
+    <link rel="stylesheet" href="/lib/fontawesome/4.7.0/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/userfrontend/css/header.css?v=20261206b" />
     @RenderSection("Head", required: false)
     @{
         // 进站弹窗广告（后台"网盘管理-配置-登录弹窗广告"里的 ad_popup_*）：

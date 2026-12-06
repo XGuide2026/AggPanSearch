@@ -657,7 +657,7 @@
             var isHidden = String(item.ConfStatus) === '0';
             html += '<div class="form-group' + (isHidden ? ' conf-item-disabled' : '') + '" data-conf-id="' + confId + '" data-conf-spec="' + spec + '">';
             html += '<label class="col-sm-3 control-label' + (isHidden ? ' conf-label-hidden' : '') + '" title="' + escHtml(item.ConfKey || '') + '">' + escHtml(item.ConfTitle || item.ConfKey || '') + '</label>';
-            html += '<div class="col-sm-7">' + renderControl(spec, val, item.ConfContent || '', confId, isHidden);
+            html += '<div class="col-sm-7">' + renderControl(spec, val, item.ConfContent || '', confId, isHidden, item.ConfKey);
             if (item.ConfDesc) {
                 html += '<span class="help-block m-b-none" style="font-size:12px;color:#999;">' + escHtml(item.ConfDesc) + '</span>';
             }
@@ -829,7 +829,7 @@
             (extraClass ? ' ' + extraClass : '') + '" data-conf-id="' + confId + '" data-conf-spec="' + spec + '">';
         html += '<label class="col-sm-3 control-label contact-field-label' + (isHidden ? ' conf-label-hidden' : '') +
             '" title="' + escHtml(item.ConfKey || '') + '">' + escHtml(item.ConfTitle || item.ConfKey || '') + '</label>';
-        html += '<div class="col-sm-7 contact-field-control">' + renderControl(spec, val, item.ConfContent || '', confId, isHidden);
+        html += '<div class="col-sm-7 contact-field-control">' + renderControl(spec, val, item.ConfContent || '', confId, isHidden, item.ConfKey);
         if (item.ConfDesc && !isSwitchField) {
             html += '<span class="help-block m-b-none contact-field-desc">' + escHtml(item.ConfDesc) + '</span>';
         }
@@ -1024,8 +1024,17 @@
         });
     }
 
+    // 「选择二维码」默认带大图预览；以下配置项只保留下拉、不显示预览图
+    // qcode=前端设置-群二维码，ad_popup_image=引流设置-弹窗图片（大图会把面板撑得很长）
+    var QRCODE_NO_PREVIEW_KEYS = ['qcode', 'ad_popup_image'];
+
+    // 该配置项的「选择二维码」是否隐藏预览图
+    function isQrcodePreviewHidden(confKey) {
+        return QRCODE_NO_PREVIEW_KEYS.indexOf(String(confKey || '').toLowerCase()) > -1;
+    }
+
     // 根据 conf_spec 渲染控件：1=多行文本，2=单选框，3=下拉，4=上传图片，5=选择二维码，其它=单行文本
-    function renderControl(spec, val, content, confId, disabled) {
+    function renderControl(spec, val, content, confId, disabled, confKey) {
         var name = 'conf_' + confId;
         var options = parseOptions(content);
         var disabledAttr = disabled ? ' disabled' : '';
@@ -1039,7 +1048,7 @@
             case 4:
                 return '<div id="' + name + '" class="img-box" data-upload="1" data-value="' + escHtml(val) + '"></div>';
             case 5:
-                return renderQrcodeSelect(name, val, disabled);
+                return renderQrcodeSelect(name, val, disabled, confKey);
             default:
                 return '<input id="' + name + '" name="' + name + '" type="text" class="form-control" value="' + escHtml(val) + '"' + disabledAttr + ' />';
         }
@@ -1218,12 +1227,15 @@
     }
 
     // 「选择二维码」控件：ysComboBox 下拉选择二维码设置里的图片，右侧实时预览
-    function renderQrcodeSelect(name, val, disabled) {
+    // 命中 QRCODE_NO_PREVIEW_KEYS 的配置项只渲染下拉，不渲染预览图（下拉文字已能看出选了哪个二维码）
+    function renderQrcodeSelect(name, val, disabled, confKey) {
         var url = qrcodePreviewUrl(val);
         var html = '<div class="qrcode-select-wrap" style="display:flex;align-items:center;gap:10px;">';
         html += '<div id="' + name + '" class="conf-select qrcode-select" style="flex:1;" data-disabled="' + (disabled ? '1' : '0') +
             '" data-value="' + escHtml(val) + '" data-options="' + escHtml(JSON.stringify(qrcodeSelectItems())) + '"></div>';
-        html += '<img class="qrcode-preview" alt="" src="' + escHtml(url) + '" style="max-width:100%;height:auto;border:1px solid #e5e6e8;border-radius:4px;background:#fff;' + (url === '' ? 'display:none;' : '') + '" />';
+        if (!isQrcodePreviewHidden(confKey)) {
+            html += '<img class="qrcode-preview" alt="" src="' + escHtml(url) + '" style="max-width:100%;height:auto;border:1px solid #e5e6e8;border-radius:4px;background:#fff;' + (url === '' ? 'display:none;' : '') + '" />';
+        }
         html += '</div>';
         if (qrcodeOptions.length === 0) {
             html += '<span class="help-block m-b-none" style="font-size:12px;color:#999;">「二维码设置」中暂无图片，请先上传</span>';

@@ -134,6 +134,26 @@
     background: color-mix(in srgb, var(--theme-primary) 10%, transparent) !important;
 }
 
+/* 后台「前端设置-顶部其他外链」允许在 <a> 里写 Font Awesome 图标（如 <i class="fa fa-external-link"></i>），
+   这里固定字体族并留出与文字的间距；颜色跟随菜单项 currentColor，hover/active 自动变色 */
+#app > .top-nav .top-nav-menu a > i.fa,
+#app > .top-nav .top-nav-menu .nav-menu-item > i.fa {
+    font-family: FontAwesome !important;
+    font-style: normal !important;
+    font-weight: normal !important;
+    font-size: 90% !important;
+    line-height: 1 !important;
+    margin-right: 3px !important;
+    display: inline-block !important;
+    vertical-align: baseline !important;
+}
+
+/* 图标后没有文字时（纯图标菜单）去掉多余间距 */
+#app > .top-nav .top-nav-menu a > i.fa:last-child,
+#app > .top-nav .top-nav-menu .nav-menu-item > i.fa:last-child {
+    margin-right: 0 !important;
+}
+
 #app > .top-nav .top-nav-actions {
     display: flex !important;
     align-items: center !important;
@@ -316,7 +336,7 @@
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 2px !important;
+    gap: 3px !important;
     padding: 4px 2px !important;
     text-decoration: none !important;
     color: var(--theme-text-secondary) !important;
@@ -328,6 +348,13 @@
 .uf-bottom-nav-item .uf-bottom-nav-icon {
     font-size: 20px !important;
     line-height: 1 !important;
+}
+
+/* 后台外链配置了 Font Awesome 图标时（.fa），底部导航沿用该字形而不是内置 iconfont */
+.uf-bottom-nav-item .uf-bottom-nav-icon.fa {
+    font-family: FontAwesome !important;
+    font-style: normal !important;
+    font-weight: normal !important;
 }
 
 /* 首页图标是内联 SVG（iconfont 字体里没有 home 字形），尺寸与字体图标保持一致，
@@ -375,6 +402,15 @@
 .nav-drawer-menu a:hover,
 .nav-drawer-menu a.active {
     color: var(--theme-primary); background: color-mix(in srgb, var(--theme-primary) 10%, transparent);
+}
+/* 抽屉里是后台配置的原始 HTML，图标同样固定 Font Awesome 字体并与文字间隔 3px */
+.nav-drawer-menu a > i.fa,
+.nav-drawer-menu > div > i.fa {
+    font-family: FontAwesome !important;
+    font-style: normal !important;
+    font-weight: normal !important;
+    font-size: 90% !important;
+    margin-right: 3px !important;
 }
 
 /* 资源弹窗通用样式（资源弹窗结构来自官方皮肤） */

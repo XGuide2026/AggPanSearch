@@ -14,6 +14,49 @@
     }
     var hasLogo = logoUrl.Length > 0;
 
+    // ---- 后台「前端设置-顶部其他外链」统一处理 ----
+    // 该配置是一段手写 HTML，里面的 <a> 大多不带 target，点击会把访客从站内带走。
+    // 判断标准：指向站外（http/https、// 协议相对、www. 开头）即视为外链，统一在新标签页打开；
+    // 站内相对链接（/、/s/xx.html 等）保持当前页跳转，避免站内菜单也弹新窗口。
+    Func<string, bool> isExternalLink = h =>
+    {
+        h = (h ?? "").Trim();
+        return h.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || h.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || h.StartsWith("//", StringComparison.Ordinal)
+            || h.StartsWith("www.", StringComparison.OrdinalIgnoreCase);
+    };
+    // 给整段 HTML 里所有站外 <a> 补上 target="_blank"（已有 target 的不覆盖，尊重后台写法）
+    Func<string, string> openExternalInNewTab = html =>
+    {
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            return html;
+        }
+        return System.Text.RegularExpressions.Regex.Replace(
+            html,
+            @"<a\b(?<attrs>[^>]*)>",
+            m =>
+            {
+                var attrs = m.Groups["attrs"].Value;
+                var hrefMatch = System.Text.RegularExpressions.Regex.Match(
+                    attrs,
+                    @"\bhref\s*=\s*[""'](?<href>[^""']*)[""']",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (!hrefMatch.Success || !isExternalLink(hrefMatch.Groups["href"].Value))
+                {
+                    return m.Value;
+                }
+                if (System.Text.RegularExpressions.Regex.IsMatch(
+                        attrs, @"\btarget\s*=", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                {
+                    return m.Value;
+                }
+                return "<a" + attrs + " target=\"_blank\" rel=\"noopener nofollow\">";
+            },
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    };
+
     // 导航 active：同一菜单只允许一个 active，多个链接都能匹配时取"最长路径"。
     // 规则与 yfs.runtime.js 的 setNavActive 保持一致（那边负责后台自定义链接的兜底）。
     var currentPath = (Context.Request.Path.Value ?? "/").TrimEnd('/');
@@ -65,7 +108,7 @@
     // ---- 手机端底部导航数据：取自顶部菜单（后台"前端设置-顶部其他外链"），最多 5 项 ----
     // 后台外链是一段 HTML 片段，这里按出现顺序解析出其中的链接项 <a href="...">，
     // 保证底部导航与顶部菜单完全一致；非链接项（无有效 href）直接跳过。
-    var bottomNavItems = new List<System.Tuple<string, string>>();
+    var bottomNavItems = new List<System.Tuple<string, string, string, string>>(); // Href, Text, FaIcon（配置里 <i class="fa fa-xxx"> 的类名）, Target（<a> 上写的 target，空串走自动判断）
     if (!string.IsNullOrWhiteSpace(config.AppLinks))
     {
         var menuItemMatches = System.Text.RegularExpressions.Regex.Matches(
@@ -86,23 +129,50 @@
             {
                 continue;
             }
-            var navText = System.Text.RegularExpressions.Regex.Replace(
-                isLink ? menuMatch.Groups["atext"].Value : menuMatch.Groups["dtext"].Value,
-                "<[^>]+>", " ");
+            var navInnerHtml = isLink ? menuMatch.Groups["atext"].Value : menuMatch.Groups["dtext"].Value;
+            var navText = System.Text.RegularExpressions.Regex.Replace(navInnerHtml, "<[^>]+>", " ");
             navText = System.Net.WebUtility.HtmlDecode(navText).Trim();
             navText = System.Text.RegularExpressions.Regex.Replace(navText, @"\s+", " ");
             if (navText.Length == 0)
             {
                 continue;
             }
-            bottomNavItems.Add(System.Tuple.Create(navHref, navText));
+            // 后台外链里若配了 Font Awesome 图标（<i class="fa fa-external-link"></i>），底部导航直接复用同一字形，
+            // 只取 fa / fa-xxx 形式的类名，其他修饰类（fa-lg、fa-fw 等）留给顶部菜单，底部尺寸统一
+            var navFaIcon = "";
+            var navFaMatch = System.Text.RegularExpressions.Regex.Match(
+                navInnerHtml,
+                @"<i\b[^>]*?\bclass\s*=\s*[""'](?<cls>[^""']*\bfa\b[^""']*)[""']",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (navFaMatch.Success)
+            {
+                navFaIcon = string.Join(" ", navFaMatch.Groups["cls"].Value
+                    .Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Where(c => string.Equals(c, "fa", StringComparison.OrdinalIgnoreCase)
+                        || c.StartsWith("fa-", StringComparison.OrdinalIgnoreCase)));
+            }
+            // 后台配置里 <a> 标签自带的 target（如 target="_blank"）原样保留，重建标签时不丢
+            var navTarget = "";
+            if (isLink)
+            {
+                var navOpenTag = System.Text.RegularExpressions.Regex.Match(
+                    menuMatch.Value, @"^<a\b[^>]*>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var navTargetMatch = System.Text.RegularExpressions.Regex.Match(
+                    navOpenTag.Value, @"\btarget\s*=\s*[""'](?<t>[^""']*)[""']",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (navTargetMatch.Success)
+                {
+                    navTarget = navTargetMatch.Groups["t"].Value.Trim();
+                }
+            }
+            bottomNavItems.Add(System.Tuple.Create(navHref, navText, navFaIcon, navTarget));
         }
     }
     if (bottomNavItems.Count == 0)
     {
         foreach (var navItem in navItems)
         {
-            bottomNavItems.Add(System.Tuple.Create(navItem.Href, navItem.Text));
+            bottomNavItems.Add(System.Tuple.Create(navItem.Href, navItem.Text, "", ""));
         }
     }
     if (bottomNavItems.Count > 5)
@@ -113,7 +183,7 @@
     // ---- 顶部导航外链：后台"前端设置-顶部其他外链"（AppLinks）中的链接项，追加在固定三项菜单之后 ----
     // 仅保留 <a href> 形式的可跳转链接（带 @click/onclick 的交互元素不属于"外链"，顶部不再输出）；
     // 与固定三项（首页/搜索/资源分类）同文本或同规范化 href 的项目跳过，避免菜单重复。
-    var externalMenuItems = new List<System.Tuple<string, string, string>>(); // Href, InnerHtml, Text
+    var externalMenuItems = new List<System.Tuple<string, string, string, string>>(); // Href, InnerHtml, Text, Target（<a> 上写的 target，空串走自动判断）
     if (!string.IsNullOrWhiteSpace(config.AppLinks))
     {
         // 与底部导航同款链接解析正则：<a href> 项 + div/span/li 带 nav-menu-item/@click/onclick 的项
@@ -181,7 +251,21 @@
             var extInnerHtml = extIsLink
                 ? extMatch.Groups["atext"].Value.Trim()
                 : extMatch.Groups["dtext"].Value.Trim();
-            externalMenuItems.Add(System.Tuple.Create(extHref, extInnerHtml, extText));
+            // 配置里 <a> 标签自带的 target（如 target="_blank"）原样保留，重建标签时不丢
+            var extTarget = "";
+            if (extIsLink)
+            {
+                var extOpenTag = System.Text.RegularExpressions.Regex.Match(
+                    extMatch.Value, @"^<a\b[^>]*>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var extTargetMatch = System.Text.RegularExpressions.Regex.Match(
+                    extOpenTag.Value, @"\btarget\s*=\s*[""'](?<t>[^""']*)[""']",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (extTargetMatch.Success)
+                {
+                    extTarget = extTargetMatch.Groups["t"].Value.Trim();
+                }
+            }
+            externalMenuItems.Add(System.Tuple.Create(extHref, extInnerHtml, extText, extTarget));
         }
     }
     // 图标按文字关键字匹配，匹配不到则按位置兜底，保证每项都有图标
@@ -239,8 +323,11 @@
             @* 后台"前端设置-顶部其他外链"配置的外链，追加在固定菜单之后 *@
             @foreach (var ext in externalMenuItems)
             {
-                var extTarget = ext.Item1.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? " target=\"_blank\" rel=\"noopener nofollow\"" : "";
-                <a href="@ext.Item1" class="nav-menu-item @(ext.Item1 == activeHref ? "active" : "")"@Html.Raw(extTarget)>@Html.Raw(ext.Item2)</a>
+                // 优先保留后台配置里 <a> 写的 target（尊重写法）；未写时站外链接统一新标签页打开
+                var extTargetAttr = !string.IsNullOrEmpty(ext.Item4)
+                    ? " target=\"" + System.Net.WebUtility.HtmlEncode(ext.Item4) + "\""
+                    : (isExternalLink(ext.Item1) ? " target=\"_blank\" rel=\"noopener nofollow\"" : "");
+                <a href="@ext.Item1" class="nav-menu-item @(ext.Item1 == activeHref ? "active" : "")"@Html.Raw(extTargetAttr)>@Html.Raw(ext.Item2)</a>
             }
         </div>
 
@@ -294,10 +381,22 @@
     {
         var bottomHref = bottomNavItems[i].Item1;
         var bottomText = bottomNavItems[i].Item2;
-        var bottomIcon = pickBottomIcon(bottomText, i);
+        var bottomFaIcon = bottomNavItems[i].Item3;
         var bottomClass = "uf-bottom-nav-item" + (string.Equals(bottomHref, activeHref, StringComparison.OrdinalIgnoreCase) ? " active" : "");
-        <a href="@bottomHref" class="@bottomClass">
-            @Html.Raw(bottomIconHtml(bottomIcon))
+        // 优先保留后台配置里 <a> 写的 target（尊重写法）；未写时站外链接（如 Github）与顶部菜单保持一致统一新标签页打开
+        var bottomTarget = !string.IsNullOrEmpty(bottomNavItems[i].Item4)
+            ? " target=\"" + System.Net.WebUtility.HtmlEncode(bottomNavItems[i].Item4) + "\""
+            : (isExternalLink(bottomHref) ? " target=\"_blank\" rel=\"noopener nofollow\"" : "");
+        <a href="@bottomHref" class="@bottomClass"@Html.Raw(bottomTarget)>
+            @if (!string.IsNullOrEmpty(bottomFaIcon))
+            {
+                @* 配置了 Font Awesome 图标就用配置的，未配置则按文字关键字匹配内置 iconfont 图标 *@
+                <i class="uf-bottom-nav-icon fa @bottomFaIcon" aria-hidden="true"></i>
+            }
+            else
+            {
+                @Html.Raw(bottomIconHtml(pickBottomIcon(bottomText, i)))
+            }
             <span class="uf-bottom-nav-text">@bottomText</span>
         </a>
     }
@@ -322,7 +421,8 @@
         <div class="nav-drawer-menu">
             @if (!string.IsNullOrEmpty(config.AppLinks))
             {
-                @Html.Raw(config.AppLinks)
+                @* 抽屉里是配置的原始 HTML，同样把站外链接补成新标签页打开 *@
+                @Html.Raw(openExternalInNewTab(config.AppLinks))
             }
             else
             {
