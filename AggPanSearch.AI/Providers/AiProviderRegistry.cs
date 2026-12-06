@@ -6,7 +6,7 @@ namespace AggPanSearch.AI;
 /// </summary>
 public sealed class AiProviderRegistry
 {
-    /// <summary>未配置 ai_provider 时使用的厂商。</summary>
+    /// <summary>未配置 AiConfig:Provider 时使用的厂商。</summary>
     public const string DefaultProviderKey = "deepseek";
 
     private static readonly object SyncRoot = new object();
@@ -40,7 +40,7 @@ public sealed class AiProviderRegistry
         }
     }
 
-    /// <summary>已注册的厂商清单，用于后台配置页展示可选值。</summary>
+    /// <summary>已注册的厂商清单，用于展示可选值（配置说明、诊断工具）。</summary>
     public static IReadOnlyList<AiProviderDescriptor> Descriptors
     {
         get
@@ -68,7 +68,7 @@ public sealed class AiProviderRegistry
         string supported = string.Join("、", Descriptors.Select(t => t.Key));
         throw new AiException(
             AiErrorKind.InvalidConfig,
-            $"不支持的 AI 厂商「{key}」，请在「AI设置」页面修改 AI 厂商（当前支持：{supported}）");
+            $"不支持的 AI 厂商「{key}」，请检查 appsettings.json 的 AiConfig:Provider（当前支持：{supported}）");
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public sealed class AiProviderRegistry
         {
             throw new AiException(
                 AiErrorKind.InvalidConfig,
-                $"未配置 {descriptor.DisplayName} 的 API Key，请到「AI设置」页面填写（配置项 {descriptor.ApiKeyConfKey}）",
+                $"未配置 {descriptor.DisplayName} 的 API Key，请在 appsettings.Production.json 的 AiConfig:ApiKey 中填写后重启站点",
                 null,
                 descriptor.Key);
         }

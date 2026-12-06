@@ -1,7 +1,7 @@
 namespace AggPanSearch.AI;
 
 /// <summary>
-/// AI 调用参数。全部由调用方（业务层从配置表读取）注入，
+/// AI 调用参数。全部由调用方（业务层从 appsettings 的 AiConfig 节读取）注入，
 /// 类库内部不访问数据库、不读 appsettings，保证可独立测试。
 /// </summary>
 public sealed record AiProviderOptions

@@ -100,129 +100,8 @@
     <link rel="stylesheet" href="/userfrontend/css/home-index.css?v=20261129k" />
     <!-- 资源卡片列表样式：与"资源分类"页完全一致 -->
     <link rel="stylesheet" href="/userfrontend/css/category.css?v=20261129b" />
-    <style>
-        /* 右侧「联系方式」悬浮方块 */
-        .uf-contact-float-wrap {
-            position: fixed;
-            right: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            z-index: 900;
-        }
-        .uf-contact-float {
-            position: relative;
-            width: 240px;
-            max-height: 78vh;
-            overflow: auto;
-            padding: 14px 12px;
-            box-sizing: border-box;
-            background: var(--theme-surface, #fff);
-            border-radius: 12px 0 0 12px;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, .12);
-            text-align: center;
-            transition: box-shadow .2s ease;
-        }
-        /* 收放把手：贴悬浮块左边缘垂直居中，收起后仍完整可见 */
-        .uf-contact-float-toggle {
-            position: absolute;
-            left: 0;
-            top: 50%;
-            transform: translate(-100%, -50%);
-            width: 22px;
-            height: 46px;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--theme-surface, #fff);
-            border: 1px solid var(--theme-border, #f0f0f0);
-            border-right: none;
-            border-radius: 8px 0 0 8px;
-            box-shadow: -2px 2px 8px rgba(0, 0, 0, .10);
-            color: var(--theme-text-secondary, #888);
-            cursor: pointer;
-            z-index: 2;
-        }
-        .uf-contact-float-toggle:hover { color: var(--theme-text, #222); }
-        .uf-contact-float-toggle svg { transition: transform .3s ease; }
-        .uf-contact-float-wrap.is-collapsed .uf-contact-float-toggle svg { transform: rotate(180deg); }
-        .uf-contact-float:hover { box-shadow: 0 10px 34px rgba(0, 0, 0, .18); }
-        /* 两组内容之间的虚线分隔 */
-        .uf-contact-float-item + .uf-contact-float-item {
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px dashed var(--theme-border, #e6e6e6);
-        }
-        .uf-contact-float-title {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--theme-text, #222);
-            margin-bottom: 8px;
-            word-break: break-word;
-        }
-        .uf-contact-float-img {
-            display: block;
-            width: 210px;
-            max-width: 100%;
-            max-height: 260px;
-            object-fit: contain;
-            border-radius: 8px;
-            margin: 0 auto 10px;
-        }
-        .uf-contact-float-desc {
-            font-size: 12px;
-            line-height: 1.7;
-            color: var(--theme-text-secondary, #666);
-            word-break: break-word;
-            white-space: pre-line;
-        }
-        /* 底部的联系链接图标行：横向居中、自动换行，与上方内容虚线分隔 */
-        .uf-contact-float-links {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px dashed var(--theme-border, #e6e6e6);
-        }
-        .uf-contact-float-link {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            overflow: hidden;
-            background: var(--theme-surface-2, #f5f5f5);
-            transition: transform .2s ease, box-shadow .2s ease;
-        }
-        .uf-contact-float-link:hover {
-            transform: translateY(-2px) scale(1.06);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, .16);
-        }
-        .uf-contact-float-link img {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        /* 图标为后台粘贴的 SVG 源码：铺满按钮，保留原配色 */
-        .uf-contact-float-link.is-svg {
-            background: transparent;
-            border-radius: 6px;
-        }
-        .uf-contact-float-link.is-svg svg {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-        /* 窄屏隐藏，避免遮挡正文与手机端底部导航 */
-        @@media (max-width: 768px) {
-            .uf-contact-float-wrap { display: none; }
-        }
-    </style>
+    <!-- 「联系方式」悬浮块样式：与后台「联系方式」配置页的预览共用同一份文件 -->
+    <link rel="stylesheet" href="/userfrontend/css/contact-float.css?v=20261206c" />
 }
 
 @if (!string.IsNullOrEmpty(Config.AdHomeTop))
@@ -494,7 +373,9 @@
             var $float = $wrap.find('#ufContactFloat');
             var $body = $float.children('.uf-contact-float-body');
             var $btn = $wrap.find('#ufContactToggle');
-            var fullWidth = $float.width();
+            // 用 outerWidth 取「含内边距的总宽度」：.uf-contact-float 为 box-sizing:border-box，
+            // width() 只能拿到内容区宽度，按它展开会让卡片比 CSS 设定值窄掉左右内边距之和
+            var fullWidth = $float.outerWidth();
             var fullPadL = parseFloat($float.css('padding-left')) || 0;
             var fullPadR = parseFloat($float.css('padding-right')) || 0;
             var busy = false;

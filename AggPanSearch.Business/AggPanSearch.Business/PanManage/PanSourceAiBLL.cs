@@ -9,7 +9,9 @@ using AggPanSearch.AI;
 using AggPanSearch.Business.PanManage.Quark;
 using AggPanSearch.Entity.PanManage;
 using AggPanSearch.Service.PanManage;
+using AggPanSearch.Util;
 using AggPanSearch.Util.Model;
+using Microsoft.Extensions.Configuration;
 
 namespace AggPanSearch.Business.PanManage
 {
@@ -149,22 +151,7 @@ namespace AggPanSearch.Business.PanManage
             int maxChars;
             try
             {
-                List<PanConfEntity> confList = await LoadConfList();
-                string providerKey = GetValue(confList, "ai_provider");
-                AiProviderDescriptor descriptor = AiProviderRegistry.GetDescriptor(providerKey);
-
-                options = new AiProviderOptions
-                {
-                    ProviderKey = descriptor.Key,
-                    BaseUrl = GetValue(confList, "ai_base_url"),
-                    ApiKey = GetValue(confList, descriptor.ApiKeyConfKey),
-                    Model = GetValue(confList, "ai_model"),
-                    TimeoutSeconds = 30,
-                    MaxTokens = 600
-                };
-
-                template = GetValue(confList, "ai_intro_prompt");
-                maxChars = PickMaxChars(GetValue(confList, "ai_intro_max_chars"), 200);
+                LoadAiConfig(out options, out template, out maxChars);
             }
             catch (AiException ex)
             {
@@ -181,7 +168,7 @@ namespace AggPanSearch.Business.PanManage
             {
                 IAiChatClient client = AiProviderRegistry.Create(options);
                 string prompt = RenderTemplate(template, fact);
-                AiChatResponse response = await client.ChatAsync(SystemPrompt, prompt, 600, CancellationToken.None);
+                AiChatResponse response = await client.ChatAsync(SystemPrompt, prompt, options.MaxTokens, CancellationToken.None);
                 string content = AiTextCleaner.Clean(response.Content, maxChars);
 
                 if (content.Length == 0)
@@ -360,16 +347,48 @@ namespace AggPanSearch.Business.PanManage
             return candidates[new Random().Next(candidates.Count)];
         }
 
-        private async Task<List<PanConfEntity>> LoadConfList()
+        /// <summary>
+        /// 从 appsettings 的 AiConfig 节读取 AI 调用参数、提示词与介绍字数上限。
+        /// 厂商/地址/模型留空时由 AI 类库用厂商默认值补齐；Key 为空或节点缺失时抛
+        /// AiException（Message 可直接展示）。
+        /// </summary>
+        private static void LoadAiConfig(out AiProviderOptions options, out string template, out int maxChars)
         {
-            TData<List<PanConfEntity>> obj = await panConfBLL.GetList(null);
-            return obj.Data ?? new List<PanConfEntity>();
+            IConfiguration configuration = GlobalContext.Configuration;
+            IConfigurationSection section = configuration == null ? null : configuration.GetSection("AiConfig");
+            if (section == null || !section.Exists())
+            {
+                throw new AiException(
+                    AiErrorKind.InvalidConfig,
+                    "未找到 AI 配置节点，请在 appsettings.json 中添加 AiConfig 节点（线上为 appsettings.Production.json）");
+            }
+
+            string apiKey = GetConfigValue(section, "ApiKey");
+            if (apiKey.Length == 0)
+            {
+                throw new AiException(
+                    AiErrorKind.InvalidConfig,
+                    "未配置 AI 接口 Key，请在 appsettings.Production.json 的 AiConfig:ApiKey 中填写后重启站点");
+            }
+
+            options = new AiProviderOptions
+            {
+                ProviderKey = GetConfigValue(section, "Provider"),
+                BaseUrl = GetConfigValue(section, "BaseUrl"),
+                ApiKey = apiKey,
+                Model = GetConfigValue(section, "Model"),
+                TimeoutSeconds = ParseInt(GetConfigValue(section, "TimeoutSeconds"), 30),
+                MaxTokens = ParseInt(GetConfigValue(section, "MaxTokens"), 600)
+            };
+
+            template = GetConfigValue(section, "IntroPrompt");
+            maxChars = PickMaxChars(GetConfigValue(section, "IntroMaxChars"), 200);
         }
 
-        private static string GetValue(List<PanConfEntity> confList, string key)
+        /// <summary>读取配置节下的字符串值并去空白，缺失返回空字符串。</summary>
+        private static string GetConfigValue(IConfigurationSection section, string key)
         {
-            PanConfEntity item = confList.FirstOrDefault(t => string.Equals(t.ConfKey, key, StringComparison.OrdinalIgnoreCase));
-            return (item?.ConfValue ?? string.Empty).Trim();
+            return (section[key] ?? string.Empty).Trim();
         }
 
         private async Task<string> GetConfValue(string key)

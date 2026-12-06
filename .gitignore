@@ -13,8 +13,9 @@ Publish/
 dist/
 publish-*.bat
 
-# ===== 配置（含敏感信息的线上版本不提交） =====
+# ===== 配置（含敏感信息的线上/本机版本不提交） =====
 appsettings.Production.json
+appsettings.Development.json
 
 # ===== 运行数据 =====
 DataProtection/

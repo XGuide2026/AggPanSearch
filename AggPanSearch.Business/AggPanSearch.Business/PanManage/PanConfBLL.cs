@@ -189,13 +189,8 @@ namespace AggPanSearch.Business.PanManage
                 { "search_cloud_types", ("网盘类型", "逗号分隔的网盘类型（如 quark,baidu,aliyun），留空返回全部类型", 1, 1) },
                 { "copyright_block_keywords", ("版权屏蔽关键词", "由「网盘管理-版权投诉」审核通过后自动生成，每行一个作品名；与搜索屏蔽词一起参与结果过滤", 1, 1) },
                 { "quark_cookie", ("夸克Cookie", "登录 pan.quark.cn 后按 F12 → Network → 任意 drive-pc.quark.cn 请求 → Request Headers → 复制 Cookie 整行（形如 __puus=...; __pus=...; __kp=...，必须含 __puus；不要填 JSON 文件内容）；用于采集资源转存并分享，不对外展示", 4, 1) },
-                { "quark_transfer_dir", ("夸克默认转存目录", "网盘根目录下用于存放转存资源的文件夹名称（留空则默认「采集资源」）；转存时会自动在其中按资源分类建立子文件夹，不存在会自动创建", 4, 1) },
-                { "ai_provider", ("AI 厂商", "当前启用的厂商标识：deepseek（默认）；接入新厂商后填其标识即可切换，留空按 deepseek 处理", 14, 0) },
-                { "ai_base_url", ("AI 接口地址", "OpenAI 兼容地址；DeepSeek 填 https://api.deepseek.com（带不带 /v1 都可以，不要带 /chat/completions）；留空使用厂商默认地址", 14, 0) },
-                { "ai_deepseek_apikey", ("AI 接口 Key", "DeepSeek 控制台创建的 API Key（sk- 开头），仅后端调用使用，不输出到前台", 14, 0) },
-                { "ai_model", ("AI 模型", "默认 deepseek-flash；可手工修改，留空按厂商默认模型处理", 14, 0) },
-                { "ai_intro_prompt", ("AI 介绍提示词", "支持占位符 {title} {shareTitle} {category} {types} {old} {files}，留空使用内置模板", 14, 1) },
-                { "ai_intro_max_chars", ("AI 介绍字数上限", "AI 生成资源简介随机取其中一个作为本次字数上限。", 14, 0) }
+                { "quark_transfer_dir", ("夸克默认转存目录", "网盘根目录下用于存放转存资源的文件夹名称（留空则默认「采集资源」）；转存时会自动在其中按资源分类建立子文件夹，不存在会自动创建", 4, 1) }
+                // AI 相关配置（原 conf_type=14）已迁移到 appsettings 的 AiConfig 节，这里不再补种
             };
 
         /// <summary>
@@ -205,13 +200,8 @@ namespace AggPanSearch.Business.PanManage
             = new Dictionary<string, string>
             {
                 { "quark_cookie", string.Empty },
-                { "quark_transfer_dir", "采集资源" },
-                { "ai_provider", "deepseek" },
-                { "ai_base_url", "https://api.deepseek.com" },
-                { "ai_deepseek_apikey", string.Empty },
-                { "ai_model", "deepseek-flash" },
-                { "ai_intro_prompt", string.Empty },
-                { "ai_intro_max_chars", "200" }
+                { "quark_transfer_dir", "采集资源" }
+                // AI 相关配置已迁移到 appsettings 的 AiConfig 节，不再自动补齐
             };
 
         /// <summary>

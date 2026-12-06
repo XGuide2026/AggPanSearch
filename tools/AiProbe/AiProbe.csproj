@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\AggPanSearch.AI\AggPanSearch.AI.csproj" />
-    <PackageReference Include="MySqlConnector" />
   </ItemGroup>
 
 </Project>

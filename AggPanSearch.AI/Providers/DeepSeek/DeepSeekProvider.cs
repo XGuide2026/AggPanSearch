@@ -16,8 +16,7 @@ internal static class DeepSeekProvider
                 "DeepSeek",
                 AiProtocol.OpenAiCompatible,
                 "https://api.deepseek.com",
-                "deepseek-flash",
-                "ai_deepseek_apikey"),
+                "deepseek-flash"),
             options => new OpenAiCompatibleChatClient(options));
     }
 }
