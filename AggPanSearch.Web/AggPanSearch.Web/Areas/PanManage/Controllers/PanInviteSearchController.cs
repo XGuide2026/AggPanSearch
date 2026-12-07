@@ -16,6 +16,7 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
     public class PanInviteSearchController : BaseController
     {
         private PanInviteSearchBLL panInviteSearchBLL = new PanInviteSearchBLL();
+        private PanInviteSuccessBLL panInviteSuccessBLL = new PanInviteSuccessBLL();
 
         #region 视图功能
 
@@ -37,6 +38,17 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         public async Task<ActionResult> GetPageListJson(PanInviteSearchListParam param, Pagination pagination)
         {
             TData<List<PanInviteSearchEntity>> obj = await panInviteSearchBLL.GetPageList(param, pagination);
+            return Json(obj);
+        }
+
+        /// <summary>
+        /// 获取"我的下级"成员明细分页（pan_invitesuccess）
+        /// </summary>
+        [HttpGet]
+        [AuthorizeFilter]
+        public async Task<ActionResult> GetSuccessPageListJson(PanInviteSuccessListParam param, Pagination pagination)
+        {
+            TData<List<PanInviteSuccessEntity>> obj = await panInviteSuccessBLL.GetPageList(param, pagination);
             return Json(obj);
         }
 
@@ -63,6 +75,17 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         public async Task<ActionResult> ClearFormJson()
         {
             TData obj = await panInviteSearchBLL.ClearForm();
+            return Json(obj);
+        }
+
+        /// <summary>
+        /// 删除选中的成员明细（pan_invitesuccess）
+        /// </summary>
+        [HttpPost]
+        [AuthorizeFilter]
+        public async Task<ActionResult> DeleteSuccessFormJson(string ids)
+        {
+            TData obj = await panInviteSuccessBLL.DeleteForm(ids);
             return Json(obj);
         }
 

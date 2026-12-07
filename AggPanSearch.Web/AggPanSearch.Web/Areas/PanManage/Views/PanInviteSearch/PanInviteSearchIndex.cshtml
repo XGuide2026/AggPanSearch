@@ -3,13 +3,6 @@
 }
 <style type="text/css">
     .invite-tab-panel .nav-tabs > li > a { font-size: 14px; }
-    .my-team-placeholder {
-        padding: 80px 0;
-        text-align: center;
-        color: #9a9fb0;
-        font-size: 15px;
-    }
-    .my-team-placeholder i { font-size: 46px; color: #d8dce6; display: block; margin-bottom: 14px; }
 </style>
 <div class="container-div">
     <div class="row">
@@ -19,11 +12,31 @@
                 <li class="active"><a href="#tabRecord" data-toggle="tab"><i class="fa fa-history"></i> 查询记录</a></li>
             </ul>
             <div class="tab-content m-t-md">
-                <!-- Tab 1：我的下级（本次占位，内容下个计划实现） -->
+                <!-- Tab 1：我的下级（pan_invitesuccess 成员明细分页列表） -->
                 <div class="tab-pane fade" id="tabMyTeam">
-                    <div class="my-team-placeholder">
-                        <i class="fa fa-hourglass-half"></i>
-                        我的下级功能规划中，敬请期待
+                    <div class="row">
+                        <div id="successSearchDiv" class="col-sm-12 search-collapse">
+                            <div class="select-list">
+                                <ul>
+                                    <li>
+                                        <label>查询手机号：</label>
+                                        <input id="subKeyword" col="keyword" type="text" />
+                                    </li>
+                                    <li class="select-time">
+                                        <label>查询时间：</label>
+                                        <input id="subStartTime" col="startTime" type="text" class="time-input" placeholder="开始时间" />
+                                        <span>-</span>
+                                        <input id="subEndTime" col="endTime" type="text" class="time-input" placeholder="结束时间" />
+                                    </li>
+                                    <li>
+                                        <a id="btnSuccessSearch" class="btn btn-primary btn-sm" onclick="searchSuccessGrid()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-sm-12 select-table table-striped">
+                            <table id="successGridTable" data-mobile-responsive="true"></table>
+                        </div>
                     </div>
                 </div>
 
@@ -74,6 +87,7 @@
 <script type="text/javascript">
     $(function () {
         initGrid();
+        initSuccessGrid();
         // 是否邀请：1=是，0=否（不选即"全部"）
         $("#is_invite").ysComboBox({
             data: [{ Key: "1", Value: "是" }, { Key: "0", Value: "否" }],
@@ -81,6 +95,8 @@
         });
         laydate.render({ elem: '#startTime', format: 'yyyy-MM-dd' });
         laydate.render({ elem: '#endTime', format: 'yyyy-MM-dd' });
+        laydate.render({ elem: '#subStartTime', format: 'yyyy-MM-dd' });
+        laydate.render({ elem: '#subEndTime', format: 'yyyy-MM-dd' });
     });
 
     function initGrid() {
@@ -131,6 +147,97 @@
 
     function searchGrid() {
         $('#gridTable').ysTable('search');
+    }
+
+    // ==================== 我的下级（pan_invitesuccess 成员明细） ====================
+    function initSuccessGrid() {
+        var queryUrl = '@Url.Content("~/PanManage/PanInviteSearch/GetSuccessPageListJson")';
+        $('#successGridTable').ysTable({
+            url: queryUrl,
+            columns: [
+                { checkbox: true, visible: true },
+                { field: 'Id', title: 'Id', visible: false },
+                { field: 'Keywords', title: '查询手机号', width: 100 },
+                {
+                    field: 'IsInvite', title: '是否邀请', align: 'center', width: 80,
+                    formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '';
+                        }
+                        return String(value) == '1'
+                            ? '<span class="badge badge-success">是</span>'
+                            : '<span class="badge badge-warning">否</span>';
+                    }
+                },
+                { field: 'Uid', title: '成员UID', width: 100 },
+                {
+                    field: 'Level', title: '等级', align: 'center', width: 60,
+                    formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '';
+                        }
+                        return String(value) == '2' ? '二级' : (String(value) == '1' ? '一级' : value);
+                    }
+                },
+                { field: 'Name', title: '昵称', width: 90 },
+                { field: 'Phone', title: '成员手机号', width: 110 },
+                {
+                    field: 'HasNextTeam', title: '有下级', align: 'center', width: 60,
+                    formatter: function (value, row, index) {
+                        return (ys.isNullOrEmpty(value) || String(value) == '0') ? '无' : '有';
+                    }
+                },
+                {
+                    field: 'InvitedOpenVip', title: '开会员', align: 'center', width: 60,
+                    formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '';
+                        }
+                        return String(value) == '1' ? '是' : '否';
+                    }
+                },
+                {
+                    field: 'Status', title: '状态', align: 'center', width: 60,
+                    formatter: function (value, row, index) {
+                        return String(value) == '1' ? '正常' : (ys.isNullOrEmpty(value) ? '' : value);
+                    }
+                },
+                {
+                    field: 'MemberCreateTime', title: '注册时间', width: 150,
+                    formatter: function (value, row, index) {
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
+                    }
+                },
+                {
+                    field: 'Money', title: '余额', align: 'right', width: 70,
+                    formatter: function (value, row, index) { return ys.isNullOrEmpty(value) ? '' : value; }
+                },
+                {
+                    field: 'CyMoney', title: '提现', align: 'right', width: 70,
+                    formatter: function (value, row, index) { return ys.isNullOrEmpty(value) ? '' : value; }
+                },
+                {
+                    field: 'CjNum', title: '出局次数', align: 'center', width: 70,
+                    formatter: function (value, row, index) { return ys.isNullOrEmpty(value) ? '' : value; }
+                },
+                {
+                    field: 'CreateTime', title: '查询时间', width: 150,
+                    formatter: function (value, row, index) {
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
+                    }
+                },
+                { field: 'Ip', title: '来源IP', width: 120 }
+            ],
+            queryParams: function (params) {
+                var pagination = $('#successGridTable').ysTable('getPagination', params);
+                var queryString = $('#successSearchDiv').getWebControls(pagination);
+                return queryString;
+            }
+        });
+    }
+
+    function searchSuccessGrid() {
+        $('#successGridTable').ysTable('search');
     }
 
     function deleteForm() {

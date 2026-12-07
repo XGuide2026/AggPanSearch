@@ -70,6 +70,22 @@ namespace AggPanSearch.Service.PanManage
             };
             entity.Create();
             await this.BaseRepository().Insert(entity);
+
+            // 同步把 datajson 里的成员明细解析写入 pan_invitesuccess（失败或解析不出不影响主记录与查询结果）
+            try
+            {
+                PanInviteSuccessService successService = new PanInviteSuccessService();
+                await successService.AddMembersFromDataJson(
+                    entity.Keywords,
+                    entity.Ip,
+                    isInvite,
+                    entity.CreateTime,
+                    entity.DataJson);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+            }
         }
 
         public async Task DeleteForm(long[] ids)

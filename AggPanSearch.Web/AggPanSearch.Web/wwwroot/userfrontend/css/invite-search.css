@@ -311,6 +311,163 @@
     overflow: hidden;
 }
 
+/* ---------- 推广区域（新人快速冷启动 / 高效合规推广） ---------- */
+/* 两个面板共处一个独立卡片区域，内部上下分两段，用分隔线区分 */
+.iv-panels {
+    padding: 6px;
+    background: var(--theme-surface, #fff);
+    border: 1px solid var(--theme-border, #f0f0f0);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .05);
+}
+
+.iv-panel {
+    padding: 22px 20px 24px;
+}
+
+/* 推广区域顶部标题（为整个推广区域的总介绍） */
+.iv-panels-head {
+    padding: 36px 20px;
+    text-align: center;
+}
+
+.iv-panels-head h2 {
+    display: inline-block;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--theme-primary, #ff6b6b);
+    background: linear-gradient(135deg, var(--theme-primary, #ff6b6b), #ff8e53);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.4;
+}
+
+.iv-panels-head h2 i {
+    margin-right: 8px;
+    font-size: 20px;
+}
+
+.iv-panel + .iv-panel {
+    border-top: 1px dashed var(--theme-border, #e6e8ee);
+}
+
+.iv-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--theme-text, #222);
+    margin: 0 0 4px;
+}
+
+.iv-panel-title i {
+    color: var(--theme-primary, #ff6b6b);
+}
+
+.iv-panel-sub {
+    font-size: 12px;
+    color: var(--theme-text-secondary, #888);
+    margin: 0 0 16px;
+}
+
+.iv-item-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+/* 第一个面板"新人快速冷启动"：3 个内容一行显示 */
+.iv-item-list--row {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+/* 第二个面板"高效合规推广"：加大条目间距 */
+.iv-item-list:not(.iv-item-list--row) {
+    gap: 16px;
+}
+
+.iv-item-list li {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--theme-border, #eef0f5);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: var(--theme-background, #fafbfc);
+}
+
+/* 特殊条目（如"X创作助力群"置顶一行）：宽度占父元素一半、水平居中，内部内容居中 */
+.iv-item-list li.iv-item-full {
+    grid-column: 1 / -1;
+    width: calc(50% - 8px); /* 父元素一半宽度，扣除 gap(16px) 的一半 */
+    justify-self: center;
+    align-items: center;
+    text-align: center;
+}
+
+.iv-item-list li.iv-item-full .iv-item-head {
+    justify-content: center;
+}
+
+.iv-item-list li.iv-item-full .iv-item-desc {
+    text-align: center;
+}
+
+.iv-item-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.iv-item-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--theme-text, #333);
+    line-height: 1.4;
+}
+
+.iv-item-title i {
+    margin-right: 6px;
+    color: var(--theme-primary, #ff6b6b);
+}
+
+.iv-item-btn {
+    margin-top: auto;
+    align-self: center;
+    min-width: 100px;
+    font-size: 12px;
+    color: #fff;
+    background: var(--theme-primary-gradient, linear-gradient(135deg, #ff6b6b, #ff8e53));
+    background-color: var(--theme-primary, #2b7ff5);
+    border-radius: 6px;
+    padding: 5px 14px;
+    text-decoration: none;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.iv-item-btn:hover {
+    opacity: .88;
+    color: #fff;
+}
+
+.iv-item-desc {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--theme-text-secondary, #666);
+    margin: 8px 0 0;
+}
+
+/* 第二个面板"高效合规推广"：描述文字最低 2 行高度（2 × 1.6em），让条目高度更整齐 */
+.iv-item-list:not(.iv-item-list--row) .iv-item-desc {
+    min-height: 3.2em;
+}
+
 /* ---------- 移动端 ---------- */
 @media (max-width: 640px) {
     .iv-page {
@@ -362,5 +519,19 @@
         margin: 0;
         height: 42px;
         font-size: 15px;
+    }
+
+    .iv-panels {
+        margin-top: 16px;
+        padding: 4px;
+        border-radius: 14px;
+    }
+
+    .iv-panel {
+        padding: 18px 14px 20px;
+    }
+
+    .iv-item-list {
+        grid-template-columns: 1fr;
     }
 }

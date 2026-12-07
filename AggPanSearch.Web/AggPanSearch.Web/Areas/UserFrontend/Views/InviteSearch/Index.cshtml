@@ -8,7 +8,7 @@
     var captchaUrl = Url.Action("Captcha", new { area = "UserFrontend", controller = "InviteSearch" });
 }
 @section Head {
-    <link rel="stylesheet" href="/userfrontend/css/invite-search.css?v=20261208p" />
+    <link rel="stylesheet" href="/userfrontend/css/invite-search.css?v=20261209i" />
 }
 
 <div class="iv-page">
@@ -42,6 +42,85 @@
         <div id="inviteResult" class="iv-result">
             <div id="resultSummary" class="result-summary"></div>
             <div id="resultBody"></div>
+        </div>
+    </div>
+
+    <!-- 推广总标题（位于面板区域外部） -->
+    <div class="iv-panels-head">
+        <h2><i class="fa fa-users"></i>加入我的团队，100%可快速开通推广权限，提供8大服务</h2>
+    </div>
+
+    <!-- 推广区域 1：新人快速冷启动 -->
+    <div class="iv-panels">
+        <div class="iv-panel">
+            <h2 class="iv-panel-title"><i class="fa fa-rocket"></i>新人快速冷启动</h2>
+            <p class="iv-panel-sub">从零开始快速积累初始资源与容量</p>
+            <ul class="iv-item-list iv-item-list--row">
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title">转存互助群</span>
+                    </div>
+                    <p class="iv-item-desc">快速达标"移动端30次"，搞定15天SVIP，20T扩容可转存分享更多资源</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title">一键导出资源表格</span>
+                    </div>
+                    <p class="iv-item-desc">上传夸克网盘Cookie，即可一键导出本站"资源分类"下载1T资源（新人仅有1T容量），后续可增加</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">去使用</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title">一键导出静态资源分类站点</span>
+                    </div>
+                    <p class="iv-item-desc">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，上传夸克网盘Cookie，即可一键导出本站"资源分类"</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">去使用</a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- 推广面板 2：高效合规推广 -->
+        <div class="iv-panel">
+            <h2 class="iv-panel-title"><i class="fa fa-bullhorn"></i>高效合规推广</h2>
+            <p class="iv-panel-sub">多渠道合规推广，让资源被更多人看到</p>
+            <ul class="iv-item-list">
+                <li class="iv-item-full">
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>X创作助力群</span>
+                    </div>
+                    <p class="iv-item-desc">推特发帖，群内加热（点赞、收藏、评论），发帖效果更佳</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>高质量网盘交流群</span>
+                    </div>
+                    <p class="iv-item-desc">同行交流、分享推广方法、分享副业赚钱、资源共享、广告合作</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>网盘资源分享群</span>
+                    </div>
+                    <p class="iv-item-desc">30+微信网盘资源资源群，这里大多数都是普通用户，支持你随意转发，尽量保持图文并茂，有详细介绍效果更佳。</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>网盘资源共享群</span>
+                    </div>
+                    <p class="iv-item-desc">4+网盘资源共享群，1000+网盘推广同行，任意分享你的高质量网盘资源。</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>国内自媒体互助群</span>
+                    </div>
+                    <p class="iv-item-desc">支持B站、微信公众号、小红书、知乎等冷启动助力！</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+            </ul>
         </div>
     </div>
 </div>
@@ -127,45 +206,10 @@
                 }
 
                 var isInvite = !!res.isInvite;
-                var badge = isInvite
-                    ? '<span class="badge ok">已邀请 ' + (res.count || 0) + ' 人</span>'
-                    : '<span class="badge no">未邀请</span>';
                 summaryEl.innerHTML =
-                    escText(res.msg || '') +
-                    '<span class="badge ' + (isInvite ? 'ok' : 'no') + '">' + (isInvite ? '是' : '否') + '</span>' +
-                    badge +
+                    '已查到结果' +
+                    '<span class="badge ' + (isInvite ? 'ok' : 'no') + '">' + (isInvite ? '该用户是你的下级' : '未邀请') + '</span>' +
                     (res.zxCount > 0 ? '<span class="badge no">直系 ' + res.zxCount + '</span>' : '');
-
-                var list = res.list || [];
-                if (list.length === 0) {
-                    bodyEl.innerHTML = '<div class="result-empty">暂无成员数据</div>';
-                    return;
-                }
-
-                var rows = list.map(function (m) {
-                    var levelText = /^2$/.test(String(m.level)) ? '二级' : (/^1$/.test(String(m.level)) ? '一级' : (escText(m.level) || '-'));
-                    var statusText = String(m.status) === '1' ? '正常' : (escText(m.status) || '-');
-                    var nextText = String(m.hasNextTeam) === '1' ? '有' : '无';
-                    return '<tr>' +
-                        '<td>' + escText(m.name) + '</td>' +
-                        '<td>' + escText(m.phone) + '</td>' +
-                        '<td>' + levelText + '</td>' +
-                        '<td>' + statusText + '</td>' +
-                        '<td>' + nextText + '</td>' +
-                        '<td>' + escText(m.created_at) + '</td>' +
-                        '<td>' + (m.invited_open_vip == 1 ? '是' : '否') + '</td>' +
-                        '<td>' + (m.money || 0) + '</td>' +
-                        '<td>' + (m.cy_money || 0) + '</td>' +
-                        '<td>' + (m.cj_num || 0) + '</td>' +
-                        '<td>' + escText(m.uid) + '</td>' +
-                        '</tr>';
-                }).join('');
-
-                bodyEl.innerHTML = '<table class="iv-result-table">' +
-                    '<thead><tr>' +
-                    '<th>昵称</th><th>手机号</th><th>等级</th><th>状态</th><th>下级</th>' +
-                    '<th>注册时间</th><th>开会员</th><th>余额</th><th>提现</th><th>出局次数</th><th>UID</th>' +
-                    '</tr></thead><tbody>' + rows + '</tbody></table>';
             }
 
             btnEl.addEventListener('click', doQuery);
