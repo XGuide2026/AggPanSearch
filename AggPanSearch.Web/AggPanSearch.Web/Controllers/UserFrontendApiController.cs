@@ -190,7 +190,7 @@ namespace AggPanSearch.Web.Controllers
                     CloudTypes = cloudTypes.Count > 0 ? cloudTypes : null,
                 };
 
-                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
+                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
                 {
                     response = await _aggPanSearch.SearchAsync(request, cts.Token).ConfigureAwait(false);
                 }

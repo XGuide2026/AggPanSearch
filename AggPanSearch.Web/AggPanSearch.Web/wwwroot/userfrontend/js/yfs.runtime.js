@@ -506,6 +506,8 @@
 
             // 切换网盘类型
             window.switchPanType = function(el) {
+                // 搜索进行中禁止切换网盘类型
+                if (searchInFlight) return showMessage('正在搜索中，请稍候…', 'warning');
                 // 停止当前检测
                 if (window.stopLinkChecking) {
                     window.stopLinkChecking();
@@ -546,6 +548,8 @@
 
             // 移动端按钮组切换线路
             window.switchPanTypeMobile = function(btn) {
+                // 搜索进行中禁止切换网盘类型
+                if (searchInFlight) return showMessage('正在搜索中，请稍候…', 'warning');
                 // 停止当前检测
                 if (window.stopLinkChecking) {
                     window.stopLinkChecking();
@@ -649,6 +653,9 @@
                 return list;
             };
 
+            // 防重复搜索 / 搜索中锁定网盘类型切换：请求未返回前，拒绝再次搜索与切换 tab
+            let searchInFlight = false;
+
             // 统一搜索流程：searchBtn（用户点搜索）与 searchOnly（切换线路/网盘类型）共用
             // opts.emptyTipFromConfig：空结果使用后台配置的提示图/文案
             // opts.countStats：成功后更新搜索统计（仅用户主动搜索计入）
@@ -659,6 +666,10 @@
                 if (!keyword.value) {
                     return showMessage('请输入你要搜索的内容~', 'error');
                 }
+
+                // 防重复提交：上一轮搜索尚未结束时直接忽略本次触发并提示
+                if (searchInFlight) return showMessage('正在搜索中，请稍候…', 'warning');
+                searchInFlight = true;
 
                 // 停止上一轮的链接检测
                 if (window.stopLinkChecking) {
@@ -726,6 +737,9 @@
                     if (content) content.innerHTML = '<div class="search-result-empty">搜索出错，请稍后重试</div>';
                     if (opts.countStats) updateSearchStats(true);
                     window.stopSearchTimer();
+                } finally {
+                    // 无论成功失败，释放锁，允许下次搜索与切换 tab
+                    searchInFlight = false;
                 }
             };
 

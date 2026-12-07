@@ -1,0 +1,175 @@
+@{
+    // 屏蔽 SEO：本页不在任何导航/页脚/站点地图中出现，也无对外入口链接
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["Title"] = "查询下级 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["SeoTitle"] = "查询下级 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["CanonicalPath"] = null;
+    var apiUrl = Url.Action("Query", new { area = "UserFrontend", controller = "InviteSearch" });
+    var captchaUrl = Url.Action("Captcha", new { area = "UserFrontend", controller = "InviteSearch" });
+}
+@section Head {
+    <link rel="stylesheet" href="/userfrontend/css/invite-search.css?v=20261208p" />
+}
+
+<div class="iv-page">
+    <h1 class="iv-hero-title">夸克网盘拉新从这里开始</h1>
+    <div class="iv-card">
+        <div class="card-head"><i class="fa fa-user-plus"></i>任推邦团队下级查询</div>
+        <p class="card-sub">输入注册任推邦的手机号，检查是否使用我的邀请链接注册</p>
+        <div class="iv-form-row">
+            <div class="iv-form-left">
+                <input id="keywords" class="iv-input" type="text" maxlength="11" inputmode="numeric"
+                       placeholder="请输入 11 位手机号" autocomplete="off" />
+                <div class="iv-captcha-row">
+                    <input id="ivCaptcha" class="iv-input iv-captcha-input" type="text" maxlength="4" inputmode="numeric"
+                           placeholder="验证码" autocomplete="off" />
+                    <img id="ivCaptchaImg" class="iv-captcha-img" alt="验证码" title="点击刷新验证码"
+                         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+                </div>
+                <button id="btnQuery" class="iv-btn" type="button">开始查询</button>
+            </div>
+            <div class="iv-form-right">
+                <p class="iv-notice">目前只为我的团队提供服务，如果不是我的团队下级，不提供服务的，一直以来也都不做任何付费的网盘拉新课程。</p>
+                <ul class="iv-notice-tags">
+                    <li>如果想成为我的下级，可重新注销任推邦，点击[我的]&gt;[设置中心]&gt;[账号与安全]&gt;[账号注销]，需要等待7天然后再注册。</li>
+                    <li>重新准备一个手机号注册任推邦。</li>
+                    <li>我的邀请链接 <a href="https://dt.bd.cn/#/pages/login/register?invite_code=024629" target="_blank" rel="noopener">任推邦</a></li>
+                </ul>
+            </div>
+        </div>
+        <p class="iv-tip">可输入任意不存在的手机号验证"是否邀请"判定；查询记录将留档以便后台核查。</p>
+
+        <div id="inviteResult" class="iv-result">
+            <div id="resultSummary" class="result-summary"></div>
+            <div id="resultBody"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+            var apiUrl = '@Html.Raw(apiUrl)';
+            var captchaUrl = '@Html.Raw(captchaUrl)';
+            var mobilePattern = /^1[3-9]\d{9}$/;
+
+            var keywordEl = document.getElementById('keywords');
+            var captchaEl = document.getElementById('ivCaptcha');
+            var captchaImgEl = document.getElementById('ivCaptchaImg');
+            var btnEl = document.getElementById('btnQuery');
+            var resultEl = document.getElementById('inviteResult');
+            var summaryEl = document.getElementById('resultSummary');
+            var bodyEl = document.getElementById('resultBody');
+
+            // ---------- 验证码 ----------
+            function refreshCaptcha() {
+                captchaImgEl.src = captchaUrl + '?t=' + new Date().getTime();
+            }
+            captchaImgEl.addEventListener('click', refreshCaptcha);
+            refreshCaptcha();
+
+            function escText(v) {
+                if (v === null || v === undefined) return '';
+                var d = document.createElement('div');
+                d.textContent = String(v);
+                return d.innerHTML;
+            }
+
+            function doQuery() {
+                var kw = (keywordEl.value || '').trim();
+                var captcha = (captchaEl.value || '').trim();
+                if (!mobilePattern.test(kw)) {
+                    render({ success: false, msg: '请输入正确的 11 位手机号' });
+                    keywordEl.focus();
+                    return;
+                }
+                if (captcha.length === 0) {
+                    render({ success: false, msg: '请填写验证码' });
+                    captchaEl.focus();
+                    return;
+                }
+                btnEl.disabled = true;
+                resultEl.style.visibility = 'hidden';
+                resultEl.style.height = '42px';
+                resultEl.style.overflow = 'hidden';
+
+                fetch(apiUrl, {
+                    method: 'POST',
+                    // 后端 Query(string keywords) 是简单类型参数，仅从路由/QueryString/表单绑定，不读 JSON body；
+                    // 因此用表单格式提交，避免 keywords 永远为 null 导致"请输入正确的 11 位手机号"
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'keywords=' + encodeURIComponent(kw) + '&captcha=' + encodeURIComponent(captcha)
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        render(res);
+                        // 验证码一次性：无论成功失败都刷新，避免缓存图片 + 会话残留
+                        refreshCaptcha();
+                        captchaEl.value = '';
+                    })
+                    .catch(function (e) {
+                        render({ success: false, msg: '请求失败，请稍后重试' });
+                        refreshCaptcha();
+                        captchaEl.value = '';
+                    })
+                    .finally(function () { btnEl.disabled = false; });
+            }
+
+            function render(res) {
+                resultEl.style.visibility = 'visible';
+                resultEl.style.height = 'auto';
+                resultEl.style.overflow = 'visible';
+                if (!res.success) {
+                    summaryEl.innerHTML = '<span class="result-err"><i class="fa fa-exclamation-circle"></i> ' + escText(res.msg || '查询失败') + '</span>';
+                    bodyEl.innerHTML = '';
+                    return;
+                }
+
+                var isInvite = !!res.isInvite;
+                var badge = isInvite
+                    ? '<span class="badge ok">已邀请 ' + (res.count || 0) + ' 人</span>'
+                    : '<span class="badge no">未邀请</span>';
+                summaryEl.innerHTML =
+                    escText(res.msg || '') +
+                    '<span class="badge ' + (isInvite ? 'ok' : 'no') + '">' + (isInvite ? '是' : '否') + '</span>' +
+                    badge +
+                    (res.zxCount > 0 ? '<span class="badge no">直系 ' + res.zxCount + '</span>' : '');
+
+                var list = res.list || [];
+                if (list.length === 0) {
+                    bodyEl.innerHTML = '<div class="result-empty">暂无成员数据</div>';
+                    return;
+                }
+
+                var rows = list.map(function (m) {
+                    var levelText = /^2$/.test(String(m.level)) ? '二级' : (/^1$/.test(String(m.level)) ? '一级' : (escText(m.level) || '-'));
+                    var statusText = String(m.status) === '1' ? '正常' : (escText(m.status) || '-');
+                    var nextText = String(m.hasNextTeam) === '1' ? '有' : '无';
+                    return '<tr>' +
+                        '<td>' + escText(m.name) + '</td>' +
+                        '<td>' + escText(m.phone) + '</td>' +
+                        '<td>' + levelText + '</td>' +
+                        '<td>' + statusText + '</td>' +
+                        '<td>' + nextText + '</td>' +
+                        '<td>' + escText(m.created_at) + '</td>' +
+                        '<td>' + (m.invited_open_vip == 1 ? '是' : '否') + '</td>' +
+                        '<td>' + (m.money || 0) + '</td>' +
+                        '<td>' + (m.cy_money || 0) + '</td>' +
+                        '<td>' + (m.cj_num || 0) + '</td>' +
+                        '<td>' + escText(m.uid) + '</td>' +
+                        '</tr>';
+                }).join('');
+
+                bodyEl.innerHTML = '<table class="iv-result-table">' +
+                    '<thead><tr>' +
+                    '<th>昵称</th><th>手机号</th><th>等级</th><th>状态</th><th>下级</th>' +
+                    '<th>注册时间</th><th>开会员</th><th>余额</th><th>提现</th><th>出局次数</th><th>UID</th>' +
+                    '</tr></thead><tbody>' + rows + '</tbody></table>';
+            }
+
+            btnEl.addEventListener('click', doQuery);
+            keywordEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') doQuery(); });
+        })();
+    </script>
+}

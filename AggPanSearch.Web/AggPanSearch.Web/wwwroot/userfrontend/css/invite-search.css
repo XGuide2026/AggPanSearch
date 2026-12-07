@@ -1,0 +1,366 @@
+/* ==========================================================================
+   团队下级查询页样式（前台 /Invite）
+   仅使用站点主题变量（--theme-*），与屏蔽词/版权声明页保持同一套视觉
+   ========================================================================== */
+.iv-page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    box-sizing: border-box;
+}
+
+/* ---------- 页首标题 ---------- */
+.iv-hero-title {
+    margin: 6px 0 18px;
+    text-align: center;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--theme-text, #222);
+}
+
+/* ---------- 查询卡片 ---------- */
+.iv-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 30px 28px 26px;
+    background: var(--theme-surface, #fff);
+    border: 1px solid var(--theme-border, #f0f0f0);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .05);
+}
+
+.iv-card::after {
+    content: "";
+    position: absolute;
+    right: -80px;
+    top: -110px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: var(--theme-primary-gradient, linear-gradient(135deg, #ff6b6b, #ff8e53));
+    opacity: .1;
+    filter: blur(6px);
+    pointer-events: none;
+}
+
+.iv-card .card-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--theme-text, #222);
+    margin-bottom: 4px;
+}
+
+.iv-card .card-head i {
+    color: var(--theme-primary, #ff6b6b);
+}
+
+.iv-card .card-sub {
+    position: relative;
+    font-size: 13px;
+    color: var(--theme-text-secondary, #888);
+    margin-bottom: 20px;
+}
+
+.iv-form-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 18px 24px;
+    align-items: stretch;
+    padding: 0 6px;
+    margin-bottom: 14px;
+}
+
+/* 左侧：表单控件纵向排列（手机号 / 验证码 / 开始查询） */
+.iv-form-left {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.iv-form-left .iv-input {
+    flex: none;
+    width: 100%;
+}
+
+.iv-form-left .iv-btn {
+    width: calc(100% - 48px);
+    margin: auto 24px 0;
+    height: 42px;
+}
+
+/* 验证码输入框与图片行（图片点击刷新、输入算式结果） */
+.iv-captcha-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+/* 右侧：提示文字 + 3 个提示标签 */
+.iv-form-right {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--theme-background, #fafbfc);
+    border: 1px solid var(--theme-border, #eef0f5);
+    min-width: 0;
+}
+
+.iv-notice {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--theme-text, #555);
+}
+
+.iv-notice-tags {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.iv-notice-tags li {
+    position: relative;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--theme-text-secondary, #666);
+}
+
+.iv-notice-tags li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--theme-primary, #ff6b6b);
+}
+
+.iv-notice-tags a {
+    color: var(--theme-primary, #2b7ff5);
+    text-decoration: none;
+}
+
+/* 验证码输入框与图片（与版权投诉页同款交互：图片点击刷新、输入算式结果） */
+.iv-captcha-input {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    letter-spacing: 2px;
+    padding: 0 8px;
+}
+
+/* 验证码输入框占满剩余宽度（覆盖 .iv-form-left .iv-input 的 flex:none），图片保持固定大小 */
+.iv-captcha-row .iv-captcha-input {
+    flex: 1;
+}
+
+.iv-captcha-img {
+    flex: 0 0 120px;
+    width: 120px;
+    height: 42px;
+    border-radius: 8px;
+    border: 1px solid var(--theme-border, #e2e6ee);
+    cursor: pointer;
+    object-fit: cover;
+    background: var(--theme-background, #fafbfc);
+}
+
+.iv-input {
+    flex: 1;
+    height: 42px;
+    border: 1px solid var(--theme-border, #e2e6ee);
+    border-radius: 8px;
+    padding: 0 14px;
+    font-size: 15px;
+    outline: none;
+    background: var(--theme-background, #fafbfc);
+    color: var(--theme-text, #222);
+    box-sizing: border-box;
+    transition: border-color .2s ease, background-color .2s ease;
+}
+
+.iv-input::placeholder {
+    color: var(--theme-text-secondary, #aaa);
+}
+
+.iv-input:focus {
+    border-color: var(--theme-primary, #2b7ff5);
+    background: var(--theme-surface, #fff);
+    box-shadow: 0 0 0 3px rgba(43, 127, 245, .12);
+}
+
+.iv-btn {
+    width: 120px;
+    border: none;
+    border-radius: 8px;
+    background: var(--theme-primary-gradient, linear-gradient(135deg, #ff6b6b, #ff8e53));
+    background-color: var(--theme-primary, #2b7ff5);
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+    transition: opacity .2s;
+}
+
+.iv-btn:hover {
+    opacity: .88;
+}
+
+.iv-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.iv-tip {
+    position: relative;
+    font-size: 13px;
+    color: var(--theme-text-secondary, #aaa);
+    margin: 0 0 6px;
+}
+
+/* ---------- 结果区 ---------- */
+/* 默认隐藏但固定高度占位（visibility + height 实现），避免点击查询后布局跳动 */
+.iv-result {
+    position: relative;
+    visibility: hidden;
+    height: 42px;
+    overflow: hidden;
+}
+
+.result-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--theme-text, #333);
+    margin-bottom: 12px;
+}
+
+.badge {
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.badge.ok {
+    background: #34c28d;
+}
+
+.badge.no {
+    background: #e5a23c;
+}
+
+.iv-result-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    overflow-x: auto;
+    display: block;
+}
+
+.iv-result-table th,
+.iv-result-table td {
+    border: 1px solid var(--theme-border, #eef0f5);
+    padding: 7px 10px;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--theme-text, #333);
+}
+
+.iv-result-table th {
+    background: var(--theme-background, #f7f8fb);
+    color: var(--theme-text-secondary, #6a7180);
+    font-weight: 600;
+}
+
+.iv-result-table tr:hover td {
+    background: var(--theme-background, #fafbfe);
+}
+
+.result-empty {
+    font-size: 14px;
+    color: var(--theme-text-secondary, #8a919f);
+    text-align: center;
+    padding: 22px 0;
+}
+
+.result-err {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #e5484d;
+    /* 错误提示最多显示两行，超出省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ---------- 移动端 ---------- */
+@media (max-width: 640px) {
+    .iv-page {
+        padding: 12px 12px 36px;
+    }
+
+    .iv-card {
+        border-radius: 14px;
+        padding: 22px 16px 20px;
+    }
+
+    .iv-hero-title {
+        font-size: 20px;
+        margin-bottom: 14px;
+    }
+
+    .iv-card .card-head {
+        font-size: 16px;
+    }
+
+    .iv-form-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .iv-form-left {
+        gap: 10px;
+    }
+
+    .iv-input {
+        min-width: 0;
+    }
+
+    .iv-captcha-row {
+        gap: 8px;
+    }
+
+    .iv-captcha-row .iv-captcha-input {
+        flex: 1 1 96px;
+    }
+
+    .iv-captcha-row .iv-captcha-img {
+        flex: 0 0 88px;
+        height: 40px;
+    }
+
+    .iv-form-left .iv-btn {
+        width: 100%;
+        margin: 0;
+        height: 42px;
+        font-size: 15px;
+    }
+}
