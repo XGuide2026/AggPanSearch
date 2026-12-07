@@ -105,79 +105,11 @@
         }
     }
 
-    // ---- 手机端底部导航数据：取自顶部菜单（后台"前端设置-顶部其他外链"），最多 5 项 ----
-    // 后台外链是一段 HTML 片段，这里按出现顺序解析出其中的链接项 <a href="...">，
-    // 保证底部导航与顶部菜单完全一致；非链接项（无有效 href）直接跳过。
-    var bottomNavItems = new List<System.Tuple<string, string, string, string>>(); // Href, Text, FaIcon（配置里 <i class="fa fa-xxx"> 的类名）, Target（<a> 上写的 target，空串走自动判断）
-    if (!string.IsNullOrWhiteSpace(config.AppLinks))
+    // ---- 手机端底部导航数据：固定显示「首页 / 搜索 / 资源分类」三个菜单，不随后台"顶部其他外链"变化 ----
+    var bottomNavItems = new List<System.Tuple<string, string, string, string>>(); // Href, Text, FaIcon, Target
+    foreach (var navItem in navItems)
     {
-        var menuItemMatches = System.Text.RegularExpressions.Regex.Matches(
-            config.AppLinks,
-            @"<a\b[^>]*?href\s*=\s*[""'](?<href>[^""']*)[""'][^>]*>(?<atext>.*?)</a>"
-                + @"|<(?<tag>div|span|li)\b[^>]*?(?:class\s*=\s*[""'][^""']*nav-menu-item[^""']*[""']|@click\s*=|onclick\s*=)[^>]*>(?<dtext>.*?)</\k<tag>>",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
-        foreach (System.Text.RegularExpressions.Match menuMatch in menuItemMatches)
-        {
-            var isLink = menuMatch.Groups["href"].Success;
-            var navHref = isLink ? menuMatch.Groups["href"].Value.Trim() : "";
-            // 空链接 / # / javascript:; 没有实际跳转目标，底部导航不展示
-            if (navHref == "#" || navHref.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
-            {
-                navHref = "";
-            }
-            if (navHref.Length == 0)
-            {
-                continue;
-            }
-            var navInnerHtml = isLink ? menuMatch.Groups["atext"].Value : menuMatch.Groups["dtext"].Value;
-            var navText = System.Text.RegularExpressions.Regex.Replace(navInnerHtml, "<[^>]+>", " ");
-            navText = System.Net.WebUtility.HtmlDecode(navText).Trim();
-            navText = System.Text.RegularExpressions.Regex.Replace(navText, @"\s+", " ");
-            if (navText.Length == 0)
-            {
-                continue;
-            }
-            // 后台外链里若配了 Font Awesome 图标（<i class="fa fa-external-link"></i>），底部导航直接复用同一字形，
-            // 只取 fa / fa-xxx 形式的类名，其他修饰类（fa-lg、fa-fw 等）留给顶部菜单，底部尺寸统一
-            var navFaIcon = "";
-            var navFaMatch = System.Text.RegularExpressions.Regex.Match(
-                navInnerHtml,
-                @"<i\b[^>]*?\bclass\s*=\s*[""'](?<cls>[^""']*\bfa\b[^""']*)[""']",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (navFaMatch.Success)
-            {
-                navFaIcon = string.Join(" ", navFaMatch.Groups["cls"].Value
-                    .Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Where(c => string.Equals(c, "fa", StringComparison.OrdinalIgnoreCase)
-                        || c.StartsWith("fa-", StringComparison.OrdinalIgnoreCase)));
-            }
-            // 后台配置里 <a> 标签自带的 target（如 target="_blank"）原样保留，重建标签时不丢
-            var navTarget = "";
-            if (isLink)
-            {
-                var navOpenTag = System.Text.RegularExpressions.Regex.Match(
-                    menuMatch.Value, @"^<a\b[^>]*>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                var navTargetMatch = System.Text.RegularExpressions.Regex.Match(
-                    navOpenTag.Value, @"\btarget\s*=\s*[""'](?<t>[^""']*)[""']",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                if (navTargetMatch.Success)
-                {
-                    navTarget = navTargetMatch.Groups["t"].Value.Trim();
-                }
-            }
-            bottomNavItems.Add(System.Tuple.Create(navHref, navText, navFaIcon, navTarget));
-        }
-    }
-    if (bottomNavItems.Count == 0)
-    {
-        foreach (var navItem in navItems)
-        {
-            bottomNavItems.Add(System.Tuple.Create(navItem.Href, navItem.Text, "", ""));
-        }
-    }
-    if (bottomNavItems.Count > 5)
-    {
-        bottomNavItems = bottomNavItems.Take(5).ToList();
+        bottomNavItems.Add(System.Tuple.Create(navItem.Href, navItem.Text, "", ""));
     }
 
     // ---- 顶部导航外链：后台"前端设置-顶部其他外链"（AppLinks）中的链接项，追加在固定三项菜单之后 ----
@@ -186,7 +118,7 @@
     var externalMenuItems = new List<System.Tuple<string, string, string, string>>(); // Href, InnerHtml, Text, Target（<a> 上写的 target，空串走自动判断）
     if (!string.IsNullOrWhiteSpace(config.AppLinks))
     {
-        // 与底部导航同款链接解析正则：<a href> 项 + div/span/li 带 nav-menu-item/@click/onclick 的项
+        // 解析顶部外链项的正则：<a href> 项 + div/span/li 带 nav-menu-item/@click/onclick 的项
         var externalMatches = System.Text.RegularExpressions.Regex.Matches(
             config.AppLinks,
             @"<a\b[^>]*?href\s*=\s*[""'](?<href>[^""']*)[""'][^>]*>(?<atext>.*?)</a>"
@@ -375,7 +307,7 @@
     </div>
 </div>
 
-<!-- 手机端底部导航栏：最多显示 5 个菜单项（取顶部菜单前 5 项），桌面端隐藏 -->
+<!-- 手机端底部导航栏：固定显示 首页 / 搜索 / 资源分类 三项，桌面端隐藏。与顶部菜单固定三项一致，不展示后台外链 -->
 <div class="uf-bottom-nav">
     @for (int i = 0; i < bottomNavItems.Count; i++)
     {

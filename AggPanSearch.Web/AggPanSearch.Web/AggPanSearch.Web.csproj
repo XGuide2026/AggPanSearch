@@ -2,6 +2,9 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- 与部署约定保持一致：发布物/Web.config 均按 AggPanSearch.Admin.Web 命名；RootNamespace 固定，避免 Razor 与命名空间漂移 -->
+    <AssemblyName>AggPanSearch.Admin.Web</AssemblyName>
+    <RootNamespace>AggPanSearch.Web</RootNamespace>
     <AssemblyVersion>10.0.0.0</AssemblyVersion>
     <FileVersion>10.0.0.0</FileVersion>
     <Company>AggPanSearch.Web</Company>

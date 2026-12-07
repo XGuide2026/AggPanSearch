@@ -9,7 +9,8 @@ obj/
 *.sln.docstates
 
 # ===== 发布/部署产物 =====
-Publish/
+# 发布/打包输出（含 Publish.Admin.zip 等），不入库
+/Publish/
 dist/
 publish-*.bat
 

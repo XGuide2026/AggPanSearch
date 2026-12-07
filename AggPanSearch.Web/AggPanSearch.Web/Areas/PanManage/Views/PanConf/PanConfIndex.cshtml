@@ -10,7 +10,7 @@
     <link rel="stylesheet" href='@Url.Content("~/userfrontend/css/wx-traffic.css")?v=20261109m' />
     <script src='@Url.Content("~/userfrontend/js/wx-traffic.js")?v=20261109h'></script>
     <!-- 联系方式悬浮块预览：直接复用前台首页同一份样式，保证预览与真实效果一致 -->
-    <link rel="stylesheet" href='@Url.Content("~/userfrontend/css/contact-float.css")?v=20261206c' />
+    <link rel="stylesheet" href='@Url.Content("~/userfrontend/css/contact-float.css")?v=20261207b' />
     <style>
         /* 配置项状态为「隐藏」（conf_status=0）：参数名加删除线，控件区禁用 */
         .conf-label-hidden {
@@ -335,7 +335,7 @@
         }
 
         /* 预览卡片不限高、不内部滚动：内容有多少展示多少，画布随内容增高，由页面滚动查看；
-           前台首页仍沿用 contact-float.css 的 78vh 限高 + 内部滚动 */
+           前台首页 contact-float.css 同样不限高、不内部滚动，两者一致 */
         .contact-preview-stage .uf-contact-float {
             /* 304px = 280px 二维码图 + 左右各 12px 内边距，图片可按 280px 完整呈现；
                max-width:100% 作为窄屏兜底，避免极窄画布下撑出横向滚动条 */

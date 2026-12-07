@@ -1,6 +1,15 @@
 @using AggPanSearch.Web.Areas.UserFrontend.Models
 @{
     var config = ViewData["Config"] as SiteConfig ?? new SiteConfig();
+    // 「网站网址」a 标签跳转地址：后台可能只存域名（不带协议），href 不补协议会被浏览器当本站相对路径跳错；
+    // 与 _Layout.cshtml 的 canonicalBaseUrl / 详情页 detailBase 的补协议逻辑保持一致
+    var webAddressHref = (config.WebAddress ?? "").Trim();
+    if (webAddressHref.Length > 0
+        && !webAddressHref.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        && !webAddressHref.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    {
+        webAddressHref = "https://" + webAddressHref;
+    }
 }
 <style>
     #app .footerBox {
@@ -49,7 +58,7 @@
         @if (!string.IsNullOrEmpty(config.WebAddress))
         {
             <p>
-                网站网址：<a href="@config.WebAddress" target="_blank" rel="noopener">@config.WebAddress</a>
+                网站网址：<a href="@webAddressHref" target="_blank" rel="noopener">@config.WebAddress</a>
             </p>
         }
         @if (!string.IsNullOrEmpty(config.SeoStatistics))

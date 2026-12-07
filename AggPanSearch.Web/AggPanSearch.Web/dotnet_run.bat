@@ -1,1 +1,1 @@
-dotnet AggPanSearch.Web.dll
+dotnet AggPanSearch.Admin.Web.dll

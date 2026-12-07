@@ -97,11 +97,11 @@
         .ToList();
 }
 @section Head {
-    <link rel="stylesheet" href="/userfrontend/css/home-index.css?v=20261129k" />
+    <link rel="stylesheet" href="/userfrontend/css/home-index.css?v=20261207a" />
     <!-- 资源卡片列表样式：与"资源分类"页完全一致 -->
     <link rel="stylesheet" href="/userfrontend/css/category.css?v=20261129b" />
     <!-- 「联系方式」悬浮块样式：与后台「联系方式」配置页的预览共用同一份文件 -->
-    <link rel="stylesheet" href="/userfrontend/css/contact-float.css?v=20261206c" />
+    <link rel="stylesheet" href="/userfrontend/css/contact-float.css?v=20261207b" />
 }
 
 @if (!string.IsNullOrEmpty(Config.AdHomeTop))
@@ -283,7 +283,7 @@
     }
 </div>
 
-@* 右侧「联系方式」悬浮方块：两组各自由独立开关控制，关闭或内容为空则不渲染该组；组间虚线分隔，超高可滚动 *@
+@* 右侧「联系方式」悬浮方块：两组各自由独立开关控制，关闭或内容为空则不渲染该组；组间虚线分隔，内容不内部滚动 *@
 @if (contactGroups.Count > 0)
 {
     <div class="uf-contact-float-wrap" id="ufContactFloatWrap">

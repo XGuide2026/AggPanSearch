@@ -22,8 +22,6 @@
 .uf-contact-float {
     position: relative;
     width: 300px;
-    max-height: 78vh;
-    overflow: auto;
     padding: 14px 12px;
     box-sizing: border-box;
     background: var(--theme-surface, #fff);
@@ -73,9 +71,10 @@
 .uf-contact-float-img {
     display: block;
     width: 280px;
-    /* 高度交由原图比例决定：固定宽度 + 不限高，保证宽高比不变、不裁切；
+    height: 260px;
+    /* 固定高 260px（原基准高度 280px 减 20px），宽度保持 280px；
+       object-fit: contain 保证任意比例原图均等比缩放完整呈现，不裁切、不变形，
        容器更窄时由 max-width:100% 等比缩小，不会溢出 */
-    height: auto;
     max-width: 100%;
     object-fit: contain;
     border-radius: 8px;

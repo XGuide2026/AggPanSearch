@@ -314,13 +314,15 @@
     color: var(--theme-text-secondary);
 }
 
-/* 响应式：按容器宽度自适应列数（900px 以下约 3 列，420~640px 自然收敛为 2 列），末行项目自动拉伸不留空槽 */
+/* 响应式：移动端（≤900px）最低保持 2 列，不再收敛为 1 列；
+   桌面（>900px）按 auto-fit 自适应列数（3~6 项），末行项目自动拉伸不留空槽 */
 @media (max-width: 900px) {
-    .stats-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 420px) {
-    .stats-grid { grid-template-columns: minmax(0, 1fr); }
+    /* 小屏同样保持 2 列，仅收紧格内内边距，防止数字/文案拥挤 */
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stat-item { padding: 14px 16px; }
 }
 
