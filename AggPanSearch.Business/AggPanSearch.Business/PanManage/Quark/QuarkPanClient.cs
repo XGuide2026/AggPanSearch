@@ -119,6 +119,19 @@ namespace AggPanSearch.Business.PanManage.Quark
         public long Size { get; set; }
     }
 
+    /// <summary>「我的网盘」目录下的直接子项（文件夹或文件）。</summary>
+    public sealed class QuarkDriveItem
+    {
+        /// <summary>条目 fid（目录 fid 用于下钻查询）。</summary>
+        public string Fid { get; set; } = string.Empty;
+
+        /// <summary>条目名称（文件夹名 / 文件名）。</summary>
+        public string FileName { get; set; } = string.Empty;
+
+        /// <summary>是否为文件夹。</summary>
+        public bool IsDir { get; set; }
+    }
+
     /// <summary>转存任务（task 接口）的轮询结果。</summary>
     public sealed class QuarkTaskResult
     {
@@ -569,33 +582,55 @@ namespace AggPanSearch.Business.PanManage.Quark
         /// <summary>在指定父目录下按名称精确查找文件夹，找不到返回空字符串。</summary>
         private async Task<string> FindChildFolderAsync(string parentFid, string folderName, CancellationToken token)
         {
+            List<QuarkDriveItem> items = await ListDriveItemsAsync(parentFid, token).ConfigureAwait(false);
+            foreach (QuarkDriveItem item in items)
+            {
+                if (item.IsDir
+                    && string.Equals(item.FileName, folderName, StringComparison.Ordinal))
+                {
+                    return item.Fid;
+                }
+            }
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// 读取「我的网盘」指定目录（parentFid 为 "0" 时为根目录）下的直接子项（文件夹与文件）。
+        /// 用于读取网盘目录结构，例如根目录下的「采集资源」文件夹、其下的分类子文件夹。
+        /// 单次最多拉取 5 页 × 100 条，避免超大目录长时间阻塞请求。
+        /// </summary>
+        public async Task<List<QuarkDriveItem>> ListDriveItemsAsync(string parentFid, CancellationToken token)
+        {
+            List<QuarkDriveItem> result = new List<QuarkDriveItem>();
+            string pdir = string.IsNullOrWhiteSpace(parentFid) ? "0" : parentFid.Trim();
             const int pageSize = 100;
             for (int page = 1; page <= 5; page++)
             {
                 string query = DefaultQuery
-                    + "&pdir_fid=" + Uri.EscapeDataString(parentFid) + "&_page=" + page
+                    + "&pdir_fid=" + Uri.EscapeDataString(pdir) + "&_page=" + page
                     + "&_size=" + pageSize
                     + "&_fetch_total=1&_sort=file_type:asc,file_name:asc";
                 JObject data = await GetAsync("file/sort", query, token).ConfigureAwait(false);
                 JArray list = data["list"] as JArray;
                 if (list == null || list.Count == 0)
                 {
-                    return string.Empty;
+                    break;
                 }
                 foreach (JToken item in list)
                 {
-                    if (IsDirToken(item)
-                        && string.Equals(item.Value<string>("file_name"), folderName, StringComparison.Ordinal))
+                    result.Add(new QuarkDriveItem
                     {
-                        return item.Value<string>("fid") ?? string.Empty;
-                    }
+                        Fid = item.Value<string>("fid") ?? string.Empty,
+                        FileName = item.Value<string>("file_name") ?? string.Empty,
+                        IsDir = IsDirToken(item),
+                    });
                 }
                 if (list.Count < pageSize)
                 {
-                    return string.Empty;
+                    break;
                 }
             }
-            return string.Empty;
+            return result;
         }
 
         /// <summary>

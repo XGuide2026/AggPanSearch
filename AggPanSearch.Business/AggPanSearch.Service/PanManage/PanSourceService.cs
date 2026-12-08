@@ -31,6 +31,19 @@ namespace AggPanSearch.Service.PanManage
             return list.ToList();
         }
 
+        /// <summary>
+        /// 前台"一键转存并分享"数据源：启用(Status=1)且未软删除(IsDelete!=1)的本地资源全部记录。
+        /// 转存前由 Runner 按 Url 解析分享链接（未填链接的记录在任务内跳过）。
+        /// </summary>
+        public async Task<List<PanSourceEntity>> GetEnabledList()
+        {
+            var expression = LinqExtensions.True<PanSourceEntity>();
+            expression = expression.And(t => t.Status == 1);
+            expression = expression.And(t => t.IsDelete == null || t.IsDelete != 1);
+            var list = await this.BaseRepository().FindList(expression);
+            return list.ToList();
+        }
+
         public async Task<List<PanSourceEntity>> GetPageList(PanSourceListParam param, Pagination pagination)
         {
             var expression = ListFilter(param);

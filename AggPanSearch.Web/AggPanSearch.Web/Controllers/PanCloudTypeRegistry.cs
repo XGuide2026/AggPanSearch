@@ -100,5 +100,11 @@ namespace AggPanSearch.Web.Controllers
             PanCloudType type = All.FirstOrDefault(t => t.IsType == isType);
             return type == null ? "" : type.Text;
         }
+
+        /// <summary>
+        /// 夸克网盘类型定义（"上传网盘Cookie"目前仅支持夸克，前台页面与后端接口共用此常量，
+        /// 避免各处硬编码中文名或 is_type 数值）。
+        /// </summary>
+        public static PanCloudType Quark { get; } = All.First(t => string.Equals(t.Value, CloudTypes.Quark, StringComparison.OrdinalIgnoreCase));
     }
 }

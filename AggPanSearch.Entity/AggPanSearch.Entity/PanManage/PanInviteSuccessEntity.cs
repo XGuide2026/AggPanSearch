@@ -65,11 +65,11 @@ namespace AggPanSearch.Entity.PanManage
         public DateTime? MemberCreateTime { get; set; }
 
         /// <summary>余额（datajson.data[].money）</summary>
-        [Description("余额")]
+        [Description("下级收入")]
         public int? Money { get; set; }
 
         /// <summary>提现金额（datajson.data[].cy_money）</summary>
-        [Description("提现金额")]
+        [Description("我的奖励")]
         public int? CyMoney { get; set; }
 
         /// <summary>出局次数（datajson.data[].cj_num）</summary>

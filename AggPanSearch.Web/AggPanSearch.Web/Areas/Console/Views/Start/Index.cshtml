@@ -1,0 +1,833 @@
+@{
+    // 屏蔽 SEO：与"下级查询"页一致，本页不在导航/页脚/站点地图中出现
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["Title"] = "新人快速冷启动 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["SeoTitle"] = "新人快速冷启动 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["CanonicalPath"] = null;
+}
+@* 网盘类型下拉：直接引用注册表，避免整包 using 引起控制器命名冲突 *@
+@using PanCloudTypeRegistry = AggPanSearch.Web.Controllers.PanCloudTypeRegistry
+@section Head {
+    @* 复用 invite-search.css 中的步骤条 / 卡片 / 面板等基础样式 *@
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261209u" />
+    <link rel="stylesheet" href="/console/css/start.css?v=20261209n" />
+}
+
+<div class="iv-page">
+    @* 流程步骤条：当前处于第 2 步"新人快速冷启动" *@
+    <nav class="iv-steps" aria-label="拉新流程">
+        <a class="iv-step" href="/console/invite" data-step="step-query">
+            <span class="iv-step-no">1</span>
+            <span class="iv-step-text">下级查询</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step is-active" href="/console/start" data-step="step-coldstart">
+            <span class="iv-step-no">2</span>
+            <span class="iv-step-text">新人快速冷启动</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step" href="/console/invite#step-promote" data-step="step-promote">
+            <span class="iv-step-no">3</span>
+            <span class="iv-step-text">高效合规推广</span>
+        </a>
+    </nav>
+
+    <h1 class="iv-hero-title">新人快速冷启动</h1>
+
+    <!-- 常用工具 -->
+    <div class="iv-card st-card">
+        <div class="card-head"><i class="fa fa-rocket"></i>新人快速开通网盘推广权限</div>
+        <p class="card-sub">按流程完成 1 → 2 → 3 → 4，快速开通推广权限，获取 SVIP + 最高 80T 容量</p>
+
+        <ol class="iv-flow">
+            <li class="iv-flow-item">
+                <span class="iv-flow-no">1</span>
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-cloud-upload"></i>上传你的网盘Cookie</div>
+                    <p class="iv-item-desc">一键转存本站的资源分类中1T的所有资源，600+个高质量资源，服务端不保存你的Cookie</p>
+                </div>
+                <a class="iv-item-btn" href="#step-cookie" rel="noopener">去上传</a>
+            </li>
+            <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
+            <li class="iv-flow-item">
+                <span class="iv-flow-no">2</span>
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-sitemap"></i>一键搭建静态资源站点（推荐）</div>
+                    <p class="iv-item-desc">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，作为推广资质获取推广权限，上传 网盘Cookie 后即可一键导出本站"资源分类"。</p>
+                </div>
+                <a class="iv-item-btn" href="#step-site" rel="noopener">去使用</a>
+            </li>
+            <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
+            <li class="iv-flow-item">
+                <span class="iv-flow-no">3</span>
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-file-excel-o"></i>一键导出资源表格（建议）</div>
+                    <p class="iv-item-desc">上传夸克网盘 Cookie 即可一键导出本站"资源分类"下载 1T 资源（新人仅有 1T 容量），后续可随时增加。</p>
+                </div>
+                <a class="iv-item-btn" href="#step-table" rel="noopener">去使用</a>
+            </li>
+            <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
+            <li class="iv-flow-item">
+                <span class="iv-flow-no">4</span>
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-comments-o"></i>转存互助群搞定15天SVIP+扩容</div>
+                    <p class="iv-item-desc">加入转存互助群，按群内任务完成"移动端30次"转存，快速达标解锁 15 天 SVIP，20T扩容可转存分享更多资源</p>
+                </div>
+                <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+            </li>
+        </ol>
+    </div>
+
+    <!-- 上传网盘Cookie + 一键转存并分享（并排两栏） -->
+    <div class="st-row">
+        <div class="st-col">
+            <!-- 上传网盘Cookie -->
+            <div class="iv-card st-card" id="step-cookie">
+                <div class="card-head"><i class="fa fa-cloud-upload"></i>上传网盘Cookie</div>
+                <p class="card-sub">上传Cookie之后即可一键转存本站资源</p>
+
+                <div class="st-cookie-form">
+                    <div class="st-field">
+                        <label class="st-label" for="ckMobile">手机号</label>
+                        <input id="ckMobile" class="iv-input st-input st-mobile-input" type="text" readonly placeholder="请先验证邀请是否成功" autocomplete="off" />
+                        @* 手机号来源 + 查询状态（样式结构与"下级查询"页的 resultSummary 一致） *@
+                        <div class="st-result-summary" id="ckMobileStatus">
+                            <span class="st-result-text">该手机号来自「下级查询」页的查询结果、查询成功为下级后自动填入。</span>
+                            <span class="st-badge no" id="ckMobileBadge">尚未查询</span>
+                        </div>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="ckName">名称<span class="st-req">*</span></label>
+                        <input id="ckName" class="iv-input st-input" type="text" maxlength="20" required placeholder="请输入名称（必填，用于区分多条网盘Cookie）" autocomplete="off" />
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="ckCookie">网盘Cookie</label>
+                        <textarea id="ckCookie" class="iv-input st-textarea" rows="5" placeholder="请粘贴网盘Cookie"></textarea>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="ckPanType">网盘类型</label>
+                        <select id="ckPanType" class="iv-input st-input" disabled>
+                            <option value="@PanCloudTypeRegistry.Quark.IsType" selected="selected">@PanCloudTypeRegistry.Quark.Text</option>
+                        </select>
+                        <p class="st-form-tip">当前仅支持夸克网盘，Cookie 上传后用于读取并导出本站资源。</p>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="ckCaptcha">验证码</label>
+                        <div class="iv-captcha-row">
+                            <input id="ckCaptcha" class="iv-input iv-captcha-input" type="text" maxlength="4" inputmode="numeric" placeholder="验证码" autocomplete="off" />
+                            <img id="ckCaptchaImg" class="iv-captcha-img" alt="验证码" title="点击刷新验证码" src="/console/start/captcha" />
+                        </div>
+                    </div>
+                    <div class="st-actions st-actions-wrap">
+                        <button id="btnUploadCookie" class="iv-btn st-submit st-submit-block" type="button">提交</button>
+                        <span id="uploadCookieMsg" class="st-form-msg"></span>
+                    </div>
+                    <p class="st-form-tip">Cookie 仅用于读取你自己的网盘资源，服务端加密存储；如发现异常请立即在网盘后台重置 Cookie。</p>
+                </div>
+            </div>
+        </div>
+        <span class="st-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <div class="st-col">
+            <!-- 一键转存并分享 -->
+            <div class="iv-card st-card" id="step-transfer">
+                <div class="card-head"><i class="fa fa-share-alt"></i>一键转存并分享<span class="st-tag is-new">新功能</span></div>
+                <p class="card-sub">把本站"资源分类"一键转存到你的网盘，并逐条生成永久分享链接用于推广</p>
+
+                <div class="st-cookie-form">
+                    <div class="st-field">
+                        <label class="st-label" for="transferCookie">网盘Cookie</label>
+                        <select id="transferCookie" class="iv-input st-input">
+                            <option value="">加载中…</option>
+                        </select>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label">转存目录</label>
+                        <p class="st-form-tip">
+                            自动在你的网盘根目录创建（或复用）「采集资源」文件夹，已转存过的资源不会重复转存。<br />
+                            如尚未保存目录链接，可先保存 <a class="st-inline-link" href="https://pan.quark.cn/s/b5f07fdf9a44" target="_blank" rel="noopener nofollow">采集资源</a>。
+                        </p>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="transferCaptcha">验证码</label>
+                        <div class="iv-captcha-row">
+                            <input id="transferCaptcha" class="iv-input iv-captcha-input" type="text" maxlength="4" inputmode="numeric" placeholder="验证码" autocomplete="off" />
+                            <img id="transferCaptchaImg" class="iv-captcha-img" alt="验证码" title="点击刷新验证码" src="/console/start/transfercaptcha" />
+                        </div>
+                    </div>
+                    <div class="st-actions st-actions-flow">
+                        <button id="btnCheckFolder" class="iv-btn st-submit st-btn-step st-btn-block" type="button">
+                            <span class="st-step-no">1</span>检查分类
+                        </button>
+                        <span class="st-flow-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+                        <button id="btnTransferShare" class="iv-btn st-submit st-btn-step st-btn-block" type="button" disabled>
+                            <span class="st-step-no">2</span>开始转存
+                        </button>
+                    </div>
+                    <span id="transferShareMsg" class="st-form-msg"></span>
+                    <!-- 转存进度与逐条结果（轮询渲染） -->
+                    <div id="transferShareResult" class="st-transfer-result" style="display:none;"></div>
+                    <p class="st-form-tip">转存与分享链接生成需要读取你的网盘资源，请先在左侧上传网盘Cookie。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 一键搭建静态资源站点 -->
+    <div class="iv-card st-card" id="step-site">
+        <div class="card-head"><i class="fa fa-sitemap"></i>一键搭建静态资源站点<span class="st-tag">即将上线</span></div>
+        <p class="card-sub">0 基础也能搭建可对外访问的静态资源站点，作为网盘推广所需的"个人媒体平台"资质</p>
+
+        <div class="st-cookie-form">
+            <div class="st-field">
+                <label class="st-label" for="siteMobile">手机号</label>
+                <input id="siteMobile" class="iv-input st-input" type="text" maxlength="20" inputmode="numeric" placeholder="请输入手机号，用于查找该用户提交的网盘Cookie" autocomplete="off" />
+            </div>
+            <div class="st-field">
+                <label class="st-label" for="siteCookie">网盘Cookie</label>
+                <select id="siteCookie" class="iv-input st-input">
+                    <option value="">请先填写手机号</option>
+                </select>
+                <p class="st-form-tip">下拉框列出该手机号用户已提交的网盘Cookie，选项显示提交时填写的"名称"。</p>
+            </div>
+            <div class="st-field">
+                <label class="st-label" for="siteName">站点名称</label>
+                <input id="siteName" class="iv-input st-input" type="text" maxlength="30" placeholder="请输入站点名称，例如：我的资源站" autocomplete="off" />
+            </div>
+            <div class="st-field">
+                <label class="st-label" for="siteCaptcha">验证码</label>
+                <div class="iv-captcha-row">
+                    <input id="siteCaptcha" class="iv-input iv-captcha-input" type="text" maxlength="4" inputmode="numeric" placeholder="验证码" autocomplete="off" />
+                    <img id="siteCaptchaImg" class="iv-captcha-img" alt="验证码" title="点击刷新验证码" src="/console/start/sitecaptcha" />
+                </div>
+            </div>
+            <div class="st-actions">
+                <button id="btnBuildSite" class="iv-btn st-submit" type="button" disabled>开始搭建</button>
+                <span id="buildSiteMsg" class="st-form-msg"></span>
+            </div>
+            <p class="st-form-tip">站点生成后可作为推广资质使用；Cookie 仅用于读取你自己的网盘资源，服务端加密存储，如发现异常请立即在网盘后台重置 Cookie。</p>
+        </div>
+    </div>
+
+    <!-- 一键导出资源表格 -->
+    <div class="iv-card st-card" id="step-table">
+        <div class="card-head"><i class="fa fa-file-excel-o"></i>一键导出资源表格<span class="st-tag">即将上线</span></div>
+        <p class="card-sub">把本站"资源分类"一键导出为表格，下载后即可转存分享（新人仅有 1T 容量，后续可随时增加）</p>
+
+        <div class="st-cookie-form">
+            <div class="st-field">
+                <label class="st-label" for="tableName">表格名称</label>
+                <input id="tableName" class="iv-input st-input" type="text" maxlength="30" placeholder="请输入表格名称，例如：资源清单" autocomplete="off" />
+            </div>
+            <div class="st-field">
+                <label class="st-label" for="tableCookie">网盘Cookie</label>
+                <textarea id="tableCookie" class="iv-input st-textarea" rows="4" placeholder="请粘贴夸克网盘Cookie"></textarea>
+            </div>
+            <div class="st-field">
+                <label class="st-label" for="tableFormat">表格格式</label>
+                <select id="tableFormat" class="iv-input st-input">
+                    <option value="xlsx" selected="selected">Excel（.xlsx）</option>
+                    <option value="csv">CSV（.csv）</option>
+                </select>
+            </div>
+            <div class="st-actions">
+                <button id="btnExportTable" class="iv-btn st-submit" type="button" disabled>开始导出</button>
+                <span id="exportTableMsg" class="st-form-msg"></span>
+            </div>
+            <p class="st-form-tip">导出完成后会给出下载链接，链接有效期有限，请及时保存；Cookie 仅用于读取你自己的网盘资源。</p>
+        </div>
+    </div>
+
+    <!-- 三步冷启动流程 -->
+    <div class="iv-card st-card" id="step-flow">
+        <div class="card-head"><i class="fa fa-rocket"></i>三步完成冷启动</div>
+        <p class="card-sub">按顺序完成，每一步都是下一步的前提</p>
+
+        <ul class="iv-item-list iv-item-list--row">
+            <li>
+                <div class="iv-item-head">
+                    <span class="st-no">1</span>
+                    <span class="iv-item-title">达标移动端转存 30 次</span>
+                </div>
+                <p class="iv-item-desc">加入转存互助群，按群内任务完成移动端转存，累计 30 次即可解锁 15 天 SVIP 权益。</p>
+                <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入互助群</a>
+            </li>
+            <li>
+                <div class="iv-item-head">
+                    <span class="st-no">2</span>
+                    <span class="iv-item-title">领取 15 天 SVIP</span>
+                </div>
+                <p class="iv-item-desc">达标后由群内机器人发放 15 天 SVIP，期间可高速下载、大容量转存。</p>
+                <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">领取方式</a>
+            </li>
+            <li>
+                <div class="iv-item-head">
+                    <span class="st-no">3</span>
+                    <span class="iv-item-title">扩容至 20T</span>
+                </div>
+                <p class="iv-item-desc">在网盘后台完成扩容，新人默认仅 1T 容量，扩容后即可转存并分享更多资源。</p>
+                <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">去扩容</a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- 常见问题 -->
+    <div class="iv-card st-card">
+        <div class="card-head"><i class="fa fa-question-circle"></i>常见问题</div>
+        <p class="card-sub">新人最容易卡住的几个点</p>
+
+        <div class="st-faq">
+            <div class="st-faq-item">
+                <div class="st-faq-q"><i class="fa fa-angle-right"></i>手机号查不到下级，是不是没注册成功？</div>
+                <div class="st-faq-a">请确认对方是用你的邀请链接注册的任推邦账号。查询方式：打开<a href="/console/invite">下级查询</a>，输入对方注册手机号即可。</div>
+            </div>
+            <div class="st-faq-item">
+                <div class="st-faq-q"><i class="fa fa-angle-right"></i>转存次数怎么统计？</div>
+                <div class="st-faq-a">需在移动端完成的转存操作，按互助群任务逐条完成，累计 30 次后由群内统一登记发放权益。</div>
+            </div>
+            <div class="st-faq-item">
+                <div class="st-faq-q"><i class="fa fa-angle-right"></i>上传 Cookie 会不会有风险？</div>
+                <div class="st-faq-a">Cookie 仅用于读取你自己的网盘资源目录，请仅在自己可信的设备上使用；如发现异常请立即在网盘后台重置 Cookie。</div>
+            </div>
+            <div class="st-faq-item">
+                <div class="st-faq-q"><i class="fa fa-angle-right"></i>想成为我的下级，但注册后查不到？</div>
+                <div class="st-faq-a">需重新注销任推邦（[我的] &gt; [设置中心] &gt; [账号与安全] &gt; [账号注销]），等待 7 天后用新手机号重新注册，并通过我的邀请链接进入。</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部引导 -->
+    <div class="st-footer">
+        <p>已完成冷启动？接着去<a href="/console/invite#step-promote">高效合规推广</a>，用多渠道流量放大你的推广收益。</p>
+        <a class="iv-btn st-btn" href="/console/invite">查询我的下级</a>
+    </div>
+</div>
+
+@section Scripts {
+    @* 共享存储：读取"下级查询"页保存的手机号（覆盖式保存，取最近一次成功查询结果） *@
+    <script src="/console/js/console-team.js?v=20261209a"></script>
+    <script>
+        // ---------- 上传网盘Cookie：验证码 + 提交 ----------
+        (function () {
+            'use strict';
+            var uploadUrl = '/console/start/uploadcookie';
+            var captchaUrl = '/console/start/captcha';
+
+            var nameEl = document.getElementById('ckName');
+            var mobileEl = document.getElementById('ckMobile');
+            var cookieEl = document.getElementById('ckCookie');
+            var panTypeEl = document.getElementById('ckPanType');
+            var captchaEl = document.getElementById('ckCaptcha');
+            var captchaImgEl = document.getElementById('ckCaptchaImg');
+            var btnEl = document.getElementById('btnUploadCookie');
+            var msgEl = document.getElementById('uploadCookieMsg');
+            if (!nameEl || !mobileEl || !cookieEl || !panTypeEl || !captchaEl || !captchaImgEl || !btnEl || !msgEl) { return; }
+
+            // ---------- 手机号：取自"下级查询"页的查询结果（保存在本机） ----------
+            // 查询成功且是下级 → 回填手机号，状态标记"下级验证成功"（绿色）；
+            // 查询了但不是下级 → 不回填（不允许上传），状态标记"未查询到下级"（橙色）；
+            // 从未查询 → 状态标记"尚未查询"（橙色），手机号留空。
+            function initMobileState() {
+                var badgeEl = document.getElementById('ckMobileBadge');
+                var data = window.ConsoleTeam ? window.ConsoleTeam.load() : null;
+                var mobile = data ? (data.mobile || '') : '';
+
+                if (data && data.isInvite) {
+                    mobileEl.value = mobile;
+                    setStatus(badgeEl, 'ok', '下级验证成功');
+                } else if (data && !data.isInvite) {
+                    mobileEl.value = '';
+                    setStatus(badgeEl, 'no', '未查询到下级');
+                } else {
+                    mobileEl.value = '';
+                    setStatus(badgeEl, 'no', '尚未查询');
+                }
+            }
+
+            // 设置状态徽章（ok 绿 / no 橙）
+            function setStatus(badgeEl, type, text) {
+                if (!badgeEl) { return; }
+                badgeEl.className = 'st-badge ' + type;
+                badgeEl.textContent = text;
+            }
+            initMobileState();
+
+            function refreshCaptcha() {
+                captchaImgEl.src = captchaUrl + '?t=' + new Date().getTime();
+            }
+            captchaImgEl.addEventListener('click', refreshCaptcha);
+            refreshCaptcha();
+
+            function showMsg(text, isOk) {
+                msgEl.textContent = text || '';
+                msgEl.className = 'st-form-msg' + (isOk ? ' is-ok' : (text ? ' is-error' : ''));
+            }
+
+            function doUpload() {
+                var name = (nameEl.value || '').trim();
+                var mobile = (mobileEl.value || '').trim();
+                var cookie = (cookieEl.value || '').trim();
+                var captcha = (captchaEl.value || '').trim();
+
+                // 未在"下级查询"页验证过（或者不是我的下级）→ 不允许上传
+                if (!mobile) { showMsg('请先验证邀请是否成功', false); return; }
+                if (!name) { showMsg('请填写名称', false); nameEl.focus(); return; }
+                if (name.length > 20) { showMsg('名称不能超过 20 个字符', false); nameEl.focus(); return; }
+                if (!cookie) { showMsg('请填写网盘Cookie', false); cookieEl.focus(); return; }
+                if (!captcha) { showMsg('请填写验证码', false); captchaEl.focus(); return; }
+
+                btnEl.disabled = true;
+                showMsg('上传中…', true);
+
+                fetch(uploadUrl, {
+                    method: 'POST',
+                    // 后端参数为简单类型，仅从表单/QueryString 绑定，因此用表单格式提交
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'name=' + encodeURIComponent(name)
+                        + '&mobile=' + encodeURIComponent(mobile)
+                        + '&cookie=' + encodeURIComponent(cookie)
+                        + '&panType=' + encodeURIComponent(panTypeEl.value || '')
+                        + '&captcha=' + encodeURIComponent(captcha)
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        showMsg(res && res.msg ? res.msg : (res && res.success ? '上传成功' : '上传失败'), !!(res && res.success));
+                        if (res && res.success) {
+                            cookieEl.value = '';
+                            // 刷新"搭建静态资源站点"面板的Cookie下拉框（新提交的记录立即可选）
+                            if (typeof window.refreshSiteCookieList === 'function') {
+                                window.refreshSiteCookieList();
+                            }
+                            // 刷新"一键转存并分享"面板的Cookie下拉框
+                            if (typeof window.refreshTransferCookieList === 'function') {
+                                window.refreshTransferCookieList();
+                            }
+                        }
+                        // 验证码一次性：无论成功失败都刷新，避免缓存图片 + 会话残留
+                        refreshCaptcha();
+                        captchaEl.value = '';
+                    })
+                    .catch(function () {
+                        showMsg('请求失败，请稍后重试', false);
+                        refreshCaptcha();
+                        captchaEl.value = '';
+                    })
+                    .finally(function () { btnEl.disabled = false; });
+            }
+
+            btnEl.addEventListener('click', doUpload);
+        })();
+
+        // ---------- 一键搭建静态资源站点：网盘Cookie下拉框 ----------
+        // 按"手机号"检索该用户已提交的网盘Cookie记录，下拉框显示提交时填写的"名称"
+        (function () {
+            'use strict';
+            var listUrl = '/console/start/cookielist';
+            var mobileEl = document.getElementById('siteMobile');
+            var cookieEl = document.getElementById('siteCookie');
+            if (!mobileEl || !cookieEl) { return; }
+
+            function setOptions(text) {
+                cookieEl.innerHTML = '';
+                var opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = text;
+                cookieEl.appendChild(opt);
+            }
+
+            function loadCookies() {
+                var mobile = (mobileEl.value || '').trim();
+                if (!mobile) { setOptions('请先填写手机号'); return; }
+
+                setOptions('加载中…');
+                fetch(listUrl + '?mobile=' + encodeURIComponent(mobile), {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.success) {
+                            setOptions('加载失败，请重试');
+                            return;
+                        }
+                        var list = res.list || [];
+                        if (!list.length) {
+                            setOptions('该手机号暂无已提交的网盘Cookie');
+                            return;
+                        }
+                        setOptions('请选择已提交的网盘Cookie');
+                        list.forEach(function (item) {
+                            var opt = document.createElement('option');
+                            opt.value = item.id;
+                            // 名称：用户自定义名称，未填写时回退显示手机号
+                            opt.textContent = item.name || item.mobile || ('记录#' + item.id);
+                            opt.title = (item.mobile || '') + ' ' + (item.panType || '') + ' ' + (item.createTime || '');
+                            cookieEl.appendChild(opt);
+                        });
+                    })
+                    .catch(function () { setOptions('加载失败，请重试'); });
+            }
+
+            mobileEl.addEventListener('change', loadCookies);
+            mobileEl.addEventListener('blur', loadCookies);
+            // 暴露给上传Cookie面板：上传成功后刷新下拉框
+            window.refreshSiteCookieList = loadCookies;
+        })();
+
+        // ---------- 一键搭建静态资源站点：验证码 ----------
+        // 与"上传网盘Cookie"面板的验证码相互独立（不同 Session 键 / 不同接口）
+        (function () {
+            'use strict';
+            var captchaUrl = '/console/start/sitecaptcha';
+            var captchaEl = document.getElementById('siteCaptcha');
+            var captchaImgEl = document.getElementById('siteCaptchaImg');
+            if (!captchaEl || !captchaImgEl) { return; }
+
+            function refreshCaptcha() {
+                captchaImgEl.src = captchaUrl + '?t=' + new Date().getTime();
+            }
+            captchaImgEl.addEventListener('click', refreshCaptcha);
+            refreshCaptcha();
+        })();
+
+        // ---------- 一键转存并分享：验证码 ----------
+        // 与"上传网盘Cookie"、"一键搭建静态资源站点"面板的验证码相互独立（不同 Session 键 / 不同接口）
+        (function () {
+            'use strict';
+            var captchaUrl = '/console/start/transfercaptcha';
+            var captchaEl = document.getElementById('transferCaptcha');
+            var captchaImgEl = document.getElementById('transferCaptchaImg');
+            if (!captchaEl || !captchaImgEl) { return; }
+
+            function refreshCaptcha() {
+                captchaImgEl.src = captchaUrl + '?t=' + new Date().getTime();
+            }
+            captchaImgEl.addEventListener('click', refreshCaptcha);
+            refreshCaptcha();
+        })();
+
+        // ---------- 一键转存并分享：分步操作（1 检查分类 → 2 开始转存） ----------
+        // 「检查分类」默认可点击；检查通过（已找到该手机号提交的网盘Cookie）后才解锁「开始转存」，
+        // 未通过则「开始转存」保持禁用。转存任务启动后轮询进度接口并渲染逐条结果。
+        (function () {
+            'use strict';
+            var listUrl = '/console/start/cookielist';
+            var startUrl = '/console/start/transfershare';
+            var progressUrl = '/console/start/transfershareprogress';
+            var checkBtn = document.getElementById('btnCheckFolder');
+            var transferBtn = document.getElementById('btnTransferShare');
+            var msgEl = document.getElementById('transferShareMsg');
+            var cookieSelEl = document.getElementById('transferCookie');
+            var resultEl = document.getElementById('transferShareResult');
+            if (!checkBtn || !transferBtn || !msgEl) { return; }
+
+            function showMsg(text, isOk) {
+                msgEl.textContent = text || '';
+                msgEl.className = 'st-form-msg' + (isOk ? ' is-ok' : (text ? ' is-error' : ''));
+            }
+
+            // 取当前用户手机号：优先用"下级查询"页保存的本机手机号，其次用上传面板已回填的手机号
+            function getMobile() {
+                if (window.ConsoleTeam) {
+                    var data = window.ConsoleTeam.load();
+                    if (data && data.isInvite && data.mobile) { return data.mobile; }
+                }
+                var input = document.getElementById('ckMobile');
+                return input ? (input.value || '').trim() : '';
+            }
+
+            // 重置验证码：清空输入并刷新图片（验证码一次性，校验后必须换新）
+            function resetCaptcha() {
+                var captchaEl = document.getElementById('transferCaptcha');
+                var captchaImgEl = document.getElementById('transferCaptchaImg');
+                if (captchaEl) { captchaEl.value = ''; }
+                if (captchaImgEl) {
+                    captchaImgEl.src = '/console/start/transfercaptcha?t=' + new Date().getTime();
+                }
+            }
+
+            // ---------- 网盘Cookie下拉框 ----------
+            // 数据源与"一键搭建静态资源站点"面板一致：按手机号列出该用户已提交的网盘Cookie记录
+            function setCookieOptions(text) {
+                if (!cookieSelEl) { return; }
+                cookieSelEl.innerHTML = '';
+                var opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = text;
+                cookieSelEl.appendChild(opt);
+            }
+
+            function loadTransferCookies() {
+                if (!cookieSelEl) { return; }
+                var mobile = getMobile();
+                if (!mobile) {
+                    setCookieOptions('请先在「下级查询」页验证邀请成功');
+                    return;
+                }
+
+                setCookieOptions('加载中…');
+                fetch(listUrl + '?mobile=' + encodeURIComponent(mobile), {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.success) {
+                            setCookieOptions('加载失败，请重试');
+                            return;
+                        }
+                        var list = res.list || [];
+                        if (!list.length) {
+                            setCookieOptions('该手机号暂无已提交的网盘Cookie');
+                            return;
+                        }
+                        setCookieOptions('请选择已提交的网盘Cookie');
+                        list.forEach(function (item) {
+                            var opt = document.createElement('option');
+                            opt.value = item.id;
+                            // 名称：用户自定义名称，未填写时回退显示手机号
+                            opt.textContent = item.name || item.mobile || ('记录#' + item.id);
+                            opt.title = (item.mobile || '') + ' ' + (item.panType || '') + ' ' + (item.createTime || '');
+                            cookieSelEl.appendChild(opt);
+                        });
+                        // 后端按上传时间倒序返回，第 1 条即最新添加的记录，默认选中
+                        if (cookieSelEl.options.length > 1) {
+                            cookieSelEl.selectedIndex = 1;
+                        }
+                    })
+                    .catch(function () { setCookieOptions('加载失败，请重试'); });
+            }
+
+            // 检查分类（后端用所选网盘Cookie读取网盘目录，与后台资源分类比对）
+            function doCheck() {
+                var captchaEl = document.getElementById('transferCaptcha');
+                var captcha = captchaEl ? (captchaEl.value || '').trim() : '';
+                if (!captcha) {
+                    transferBtn.disabled = true;
+                    showMsg('请填写验证码', false);
+                    if (captchaEl) { captchaEl.focus(); }
+                    return;
+                }
+
+                var mobile = getMobile();
+                if (!mobile) {
+                    transferBtn.disabled = true;
+                    showMsg('请先在「下级查询」页验证邀请成功，并在左侧上传网盘Cookie', false);
+                    return;
+                }
+
+                var cookieId = cookieSelEl ? (cookieSelEl.value || '').trim() : '';
+                if (!cookieId) {
+                    transferBtn.disabled = true;
+                    showMsg('请选择要使用的网盘Cookie', false);
+                    if (cookieSelEl) { cookieSelEl.focus(); }
+                    return;
+                }
+
+                checkBtn.disabled = true;
+                transferBtn.disabled = true;
+                showMsg('检查中…', true);
+
+                // 后端一次性完成：验证码校验 → 读取网盘根目录 → 校验「采集资源」→ 与后台资源分类比对
+                fetch('/console/start/checkfolder', {
+                    method: 'POST',
+                    // 后端参数为简单类型，仅从表单/QueryString 绑定，因此用表单格式提交
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'captcha=' + encodeURIComponent(captcha)
+                        + '&mobile=' + encodeURIComponent(mobile)
+                        + '&cookieId=' + encodeURIComponent(cookieId)
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (res && res.success) {
+                            transferBtn.disabled = false;
+                            showMsg(res.msg || '检查通过，可开始转存', true);
+                            return;
+                        }
+                        transferBtn.disabled = true;
+                        showMsg((res && res.msg) ? res.msg : '检查未通过', false);
+                    })
+                    .catch(function () {
+                        transferBtn.disabled = true;
+                        showMsg('检查失败，请稍后重试', false);
+                    })
+                    .finally(function () {
+                        checkBtn.disabled = false;
+                        // 验证码为一次性：后端每次都会清空 Session，因此无论成功失败都要换新图
+                        resetCaptcha();
+                    });
+            }
+
+            checkBtn.addEventListener('click', doCheck);
+
+            // ---------- 开始转存（后端建任务立即返回 jobId，前端轮询进度） ----------
+            var pollTimer = null;
+            var isRunning = false;
+
+            function renderResult(state) {
+                if (!resultEl) { return; }
+                if (!state) { resultEl.style.display = 'none'; return; }
+
+                var text = [];
+                text.push('进度：' + (state.Done || 0) + '/' + (state.Total || 0)
+                    + '，成功 ' + (state.Succeeded || 0)
+                    + '，跳过 ' + (state.Skipped || 0)
+                    + '，失败 ' + (state.Failed || 0));
+                if (state.Message) { text.push(state.Message); }
+                var items = (state.Items || []).filter(function (t) {
+                    return t.Status === 'succeeded' || t.Status === 'skipped' || t.Status === 'failed';
+                });
+                if (items.length) {
+                    text.push('—— 逐条明细 ——');
+                    items.forEach(function (t) {
+                        var tag = t.Status === 'succeeded' ? '成功' : (t.Status === 'skipped' ? '跳过' : '失败');
+                        var title = t.Title || ('#' + t.Id);
+                        var detail = t.Message || '';
+                        text.push('【' + tag + '】' + title + '　' + detail);
+                    });
+                }
+                resultEl.textContent = text.join('\n');
+                resultEl.style.display = 'block';
+
+                // 任务结束：停止轮询并恢复按钮
+                if (state.Status !== 'running') {
+                    stopPoll();
+                    transferBtn.disabled = false;
+                    transferBtn.textContent = '重新转存';
+                    // 保留操作指引（首次进入按钮文字为「开始转存」）
+                    if (transferBtn.dataset.originalText === undefined) {
+                        transferBtn.dataset.originalText = '开始转存';
+                    }
+                    transferBtn.dataset.originalText = transferBtn.dataset.originalText === '开始转存' ? '重新转存' : transferBtn.dataset.originalText;
+                }
+            }
+
+            function stopPoll() {
+                if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+                isRunning = false;
+            }
+
+            function startPoll(jobId) {
+                if (pollTimer) { clearInterval(pollTimer); }
+                isRunning = true;
+                pollTimer = setInterval(function () {
+                    if (!isRunning) { return; }
+                    fetch(progressUrl + '?jobId=' + encodeURIComponent(jobId), {
+                        method: 'GET',
+                        headers: { 'Accept': 'application/json' }
+                    })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) {
+                            if (!res || !res.success) {
+                                showMsg((res && res.msg) ? res.msg : '进度查询失败', false);
+                                stopPoll();
+                                return;
+                            }
+                            renderResult(res.data);
+                        })
+                        .catch(function () {
+                            // 网络抖动不中断轮询，继续等待下一次
+                        });
+                }, 800);
+            }
+
+            function doTransfer() {
+                if (isRunning) { return; }
+                var captchaEl = document.getElementById('transferCaptcha');
+                var captcha = captchaEl ? (captchaEl.value || '').trim() : '';
+                if (!captcha) {
+                    showMsg('请填写验证码', false);
+                    if (captchaEl) { captchaEl.focus(); }
+                    return;
+                }
+
+                var mobile = getMobile();
+                if (!mobile) {
+                    showMsg('请先在「下级查询」页验证邀请成功', false);
+                    return;
+                }
+
+                var cookieId = cookieSelEl ? (cookieSelEl.value || '').trim() : '';
+                if (!cookieId) {
+                    showMsg('请选择要使用的网盘Cookie', false);
+                    if (cookieSelEl) { cookieSelEl.focus(); }
+                    return;
+                }
+
+                transferBtn.disabled = true;
+                transferBtn.textContent = '转存中…';
+                if (resultEl) { resultEl.style.display = 'none'; }
+
+                fetch(startUrl, {
+                    method: 'POST',
+                    // 后端参数为简单类型，仅从表单/QueryString 绑定，因此用表单格式提交
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'captcha=' + encodeURIComponent(captcha)
+                        + '&mobile=' + encodeURIComponent(mobile)
+                        + '&cookieId=' + encodeURIComponent(cookieId)
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (res && res.success) {
+                            transferBtn.textContent = '转存中…';
+                            showMsg(res.msg || '转存任务已启动', true);
+                            startPoll(res.jobId);
+                            return;
+                        }
+                        transferBtn.textContent = '开始转存';
+                        showMsg((res && res.msg) ? res.msg : '转存任务启动失败', false);
+                    })
+                    .catch(function () {
+                        transferBtn.textContent = '开始转存';
+                        showMsg('请求失败，请稍后重试', false);
+                    })
+                    .finally(function () {
+                        // 验证码一次性：后端每次都会清空 Session，因此无论成功失败都要换新图
+                        resetCaptcha();
+                    });
+            }
+
+            // 按钮禁用时浏览器不会派发 click，这里只处理"检查通过后被解锁"的场景
+            transferBtn.addEventListener('click', doTransfer);
+            // 切换所选网盘Cookie后，之前解锁的"开始转存"需要重新检查
+            if (cookieSelEl) {
+                cookieSelEl.addEventListener('change', function () {
+                    if (isRunning) { return; }
+                    transferBtn.disabled = true;
+                    transferBtn.textContent = '开始转存';
+                    showMsg('', false);
+                    if (resultEl) { resultEl.style.display = 'none'; }
+                });
+            }
+            // 初始化下拉框（手机号来自"下级查询"页已验证结果）
+            loadTransferCookies();
+            // 暴露给"上传网盘Cookie"面板：上传成功后刷新下拉框
+            window.refreshTransferCookieList = loadTransferCookies;
+        })();
+
+        // ---------- 复用"下级查询"页保存在本机的手机号 ----------
+        // "下级查询"页每次查询成功（命中下级）都会覆盖保存一次手机号与下级列表，
+        // 本页直接带出："一键搭建静态资源站点"面板的手机号，并自动加载其Cookie下拉框。
+        // （"上传网盘Cookie"面板的手机号由该面板自己的初始化逻辑处理）
+        (function () {
+            'use strict';
+            if (!window.ConsoleTeam) { return; }
+            var saved = window.ConsoleTeam.load();
+            if (!saved || !saved.mobile) { return; }
+
+            var mobileEl = document.getElementById('siteMobile');
+            // 仅在输入框为空时填充，避免覆盖用户已手动填写的内容
+            if (mobileEl && !mobileEl.value) {
+                mobileEl.value = saved.mobile;
+                // 触发 change 以加载该手机号已提交的网盘Cookie下拉框
+                var evt;
+                if (typeof Event === 'function') {
+                    evt = new Event('change', { bubbles: true });
+                } else if (document.createEvent) {
+                    evt = document.createEvent('Event');
+                    evt.initEvent('change', true, false);
+                }
+                if (evt) { mobileEl.dispatchEvent(evt); }
+            }
+        })();
+    </script>
+}

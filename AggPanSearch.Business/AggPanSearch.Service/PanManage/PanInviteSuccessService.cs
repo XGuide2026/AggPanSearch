@@ -49,7 +49,9 @@ namespace AggPanSearch.Service.PanManage
         /// <summary>
         /// 解析 pan_invitesearch 的 datajson（接口返回 data 对象整体 JSON）并批量落库成员明细。
         /// datajson 结构：{ count, data:[{uid,level,name,phone,has_next_team,invited_open_vip,status,created_at,cy_money,money,cj_num}...], zx_count, is_all_invite }
-        /// 解析失败或没有成员时静默跳过（不影响查询链路）。
+        /// 覆盖语义：同一个查询手机号（keywords）每次查询成功的下级列表以**最新一次**为准，
+        /// 先删除该手机号下的旧明细再写入新明细，避免历史残留成员长期占用"我的下级"列表。
+        /// 解析失败或没有成员时静默跳过（不影响查询链路，也不清理旧数据）。
         /// </summary>
         /// <param name="keywords">查询手机号</param>
         /// <param name="ip">查询来源IP</param>
@@ -99,22 +101,13 @@ namespace AggPanSearch.Service.PanManage
                 return;
             }
 
-            // 去重：同一查询手机号下同一成员（按 Uid）已存在则跳过，避免同一成员被重复查询后重复落库
-            HashSet<string> existingKeys = await GetExistingKeys(keywords, members);
-            List<PanInviteSuccessEntity> toInsert = members
-                .Where(m => !string.IsNullOrEmpty(m.Uid) && !existingKeys.Contains(MemberKey(keywords, m.Uid)))
-                .ToList();
-
-            if (toInsert.Count == 0)
-            {
-                LogHelper.Debug("pan_invitesuccess 成员均已存在，跳过写入，keywords=" + (keywords ?? string.Empty));
-                return;
-            }
+            // 覆盖：先清掉该查询手机号下的旧明细，再写入本次查询到的下级
+            await DeleteByKeywordsQuietly(keywords);
 
             const int maxBatch = 200;
-            for (int i = 0; i < toInsert.Count; i += maxBatch)
+            for (int i = 0; i < members.Count; i += maxBatch)
             {
-                List<PanInviteSuccessEntity> batch = toInsert.Skip(i).Take(maxBatch).ToList();
+                List<PanInviteSuccessEntity> batch = members.Skip(i).Take(maxBatch).ToList();
                 await InsertBatchQuietly(batch);
             }
         }
@@ -190,49 +183,25 @@ namespace AggPanSearch.Service.PanManage
         }
 
         /// <summary>
-        /// 查询指定查询手机号下、指定成员 Uid 集合中已存在的记录键（keywords+uid），用于落库前判重。
-        /// 按 Uid 分批 IN 查询，避免 SQL 参数超限。
+        /// 删除指定查询手机号下的全部成员明细（覆盖写前清理），失败不影响主流程。
         /// </summary>
-        private async Task<HashSet<string>> GetExistingKeys(string keywords, List<PanInviteSuccessEntity> members)
+        private async Task DeleteByKeywordsQuietly(string keywords)
         {
-            HashSet<string> result = new HashSet<string>();
-            if (string.IsNullOrEmpty(keywords) || members == null || members.Count == 0)
+            if (string.IsNullOrWhiteSpace(keywords))
             {
-                return result;
+                return;
             }
-
-            List<string> uids = members
-                .Where(m => !string.IsNullOrEmpty(m.Uid))
-                .Select(m => m.Uid.Trim())
-                .Distinct()
-                .ToList();
-            if (uids.Count == 0)
+            try
             {
-                return result;
-            }
-
-            const int batchSize = 200;
-            for (int i = 0; i < uids.Count; i += batchSize)
-            {
-                List<string> batch = uids.Skip(i).Take(batchSize).ToList();
+                string key = keywords.Trim();
                 var expression = LinqExtensions.True<PanInviteSuccessEntity>();
-                expression = expression.And(t => t.Keywords == keywords);
-                expression = expression.And(t => batch.Contains(t.Uid));
-                List<PanInviteSuccessEntity> list = (await this.BaseRepository().FindList(expression)).ToList();
-                foreach (PanInviteSuccessEntity entity in list)
-                {
-                    if (!string.IsNullOrEmpty(entity.Uid))
-                    {
-                        result.Add(MemberKey(entity.Keywords, entity.Uid));
-                    }
-                }
+                expression = expression.And(t => t.Keywords == key);
+                await this.BaseRepository().Delete<PanInviteSuccessEntity>(expression);
             }
-            return result;
-        }
-
-        private static string MemberKey(string keywords, string uid)
-        {
-            return (keywords ?? string.Empty).Trim() + "_" + (uid ?? string.Empty).Trim();
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+            }
         }
 
         private async Task InsertBatchQuietly(List<PanInviteSuccessEntity> batch)

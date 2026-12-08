@@ -31,7 +31,6 @@ namespace AggPanSearch.Business.PanManage.Quark
         private const int MaxDescriptionLength = 255;
         private const int MaxContentLength = 1000;
         private const int MaxTextLength = 2000;
-        private const int MaxFolderNameLength = 100;
 
         private readonly PanSourceCollectService panSourceCollectService = new PanSourceCollectService();
         private readonly PanSourceService panSourceService = new PanSourceService();
@@ -431,21 +430,7 @@ namespace AggPanSearch.Business.PanManage.Quark
         /// </summary>
         private static string SanitizeFolderName(string name)
         {
-            string text = (name ?? string.Empty).Trim().Trim('.');
-            char[] invalidChars = new char[] { '\\', '/', ':', '*', '?', '"', '<', '>', '|' };
-            foreach (char c in invalidChars)
-            {
-                if (text.IndexOf(c) >= 0)
-                {
-                    text = text.Replace(c, '_');
-                }
-            }
-            text = text.Trim().Trim('.');
-            if (text.Length > MaxFolderNameLength)
-            {
-                text = text.Substring(0, MaxFolderNameLength).Trim().Trim('.');
-            }
-            return text;
+            return QuarkFolderName.Sanitize(name);
         }
 
         /// <summary>标题优先用采集到的资源名称，其次分享标题，最后用文件名。</summary>

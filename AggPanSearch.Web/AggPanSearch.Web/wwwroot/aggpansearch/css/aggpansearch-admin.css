@@ -185,8 +185,8 @@ body.theme-light.skin-purple {
 
 /* ---------------- 列表页搜索区统一排版 ---------------- */
 /* 所有查询项使用相同列宽，标签等宽，控件（含 select2 下拉框）与文本输入框同宽 */
-#searchDiv .select-list > ul,
-#tgChannelSearchList .select-list > ul {
+/* 作用域：#searchDiv（常规列表页）、#cookieSearchList（我的下级-下级网盘Cookie）、#tgChannelSearchList */
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -195,8 +195,7 @@ body.theme-light.skin-purple {
     list-style: none;
 }
 
-#searchDiv .select-list > ul > li,
-#tgChannelSearchList .select-list > ul > li {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li {
     flex: 0 0 300px; /* 各 li 宽度严格一致 */
     width: 300px;
     box-sizing: border-box;
@@ -209,8 +208,7 @@ body.theme-light.skin-purple {
 }
 
 /* 标签等宽，保证同一行控件左边界对齐 */
-#searchDiv .select-list > ul > li > label,
-#tgChannelSearchList .select-list > ul > li > label {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li > label {
     display: inline-block;
     width: 70px;
     margin: 0;
@@ -219,10 +217,8 @@ body.theme-light.skin-purple {
     vertical-align: middle;
 }
 
-#searchDiv .select-list > ul > li > input[type="text"],
-#searchDiv .select-list > ul > li > select,
-#tgChannelSearchList .select-list > ul > li > input[type="text"],
-#tgChannelSearchList .select-list > ul > li > select {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li > input[type="text"],
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li > select {
     display: inline-block;
     width: calc(100% - 70px);
     height: 30px;
@@ -231,62 +227,53 @@ body.theme-light.skin-purple {
 }
 
 /* 下拉框（select2）容器宽度与文本输入框保持一致 */
-#searchDiv .select-list > ul > li .select-wrap,
-#tgChannelSearchList .select-list > ul > li .select-wrap {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li .select-wrap {
     display: inline-block;
     width: calc(100% - 70px);
     vertical-align: middle;
 }
 
-#searchDiv .select-list > ul > li .select-wrap .select2-container,
-#tgChannelSearchList .select-list > ul > li .select-wrap .select2-container {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li .select-wrap .select2-container {
     width: 100% !important;
 }
 
-#searchDiv .select-list > ul > li .select-wrap .select2-container .select2-selection--single,
-#tgChannelSearchList .select-list > ul > li .select-wrap .select2-container .select2-selection--single {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li .select-wrap .select2-container .select2-selection--single {
     height: 30px;
     line-height: 28px;
 }
 
-#searchDiv .select-list > ul > li .select-wrap .select2-container .select2-selection--single .select2-selection__rendered,
-#tgChannelSearchList .select-list > ul > li .select-wrap .select2-container .select2-selection--single .select2-selection__rendered {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li .select-wrap .select2-container .select2-selection--single .select2-selection__rendered {
     line-height: 28px;
 }
 
-#searchDiv .select-list > ul > li .select-wrap .select2-container .select2-selection--single .select2-selection__arrow,
-#tgChannelSearchList .select-list > ul > li .select-wrap .select2-container .select2-selection--single .select2-selection__arrow {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li .select-wrap .select2-container .select2-selection--single .select2-selection__arrow {
     height: 28px;
 }
 
 /* 时间范围：开始 - 结束 两个日期控件平分剩余宽度 */
-#searchDiv .select-list > ul > li.select-time,
-#searchDiv .select-list > ul > li.collect-time,
-#tgChannelSearchList .select-list > ul > li.select-time {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.select-time,
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.collect-time {
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
 }
 
-#searchDiv .select-list > ul > li.select-time > label,
-#searchDiv .select-list > ul > li.collect-time > label,
-#tgChannelSearchList .select-list > ul > li.select-time > label {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.select-time > label,
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.collect-time > label {
     flex: 0 0 70px;
     margin-top: 0; /* 覆盖 aggpansearch.css 的 margin-top:5px，flex 居中对齐 */
 }
 
-#searchDiv .select-list > ul > li.select-time > span,
-#searchDiv .select-list > ul > li.collect-time > span,
-#tgChannelSearchList .select-list > ul > li.select-time > span {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.select-time > span,
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.collect-time > span {
     flex: 0 0 14px;
     display: block;
     margin: 0; /* 覆盖 aggpansearch.css 的 5px 外边距 */
     text-align: center;
 }
 
-#searchDiv .select-list > ul > li.select-time > input,
-#searchDiv .select-list > ul > li.collect-time > input,
-#tgChannelSearchList .select-list > ul > li.select-time > input {
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.select-time > input,
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li.collect-time > input {
     flex: 1 1 0;
     width: auto;
     min-width: 0;
@@ -294,12 +281,25 @@ body.theme-light.skin-purple {
 
 /* 小屏还原为整行，避免横向挤压 */
 @media (max-width: 767px) {
-    #searchDiv .select-list > ul > li,
-    #tgChannelSearchList .select-list > ul > li {
+    :is(#searchDiv, #cookieSearchList, #tgChannelSearchList) .select-list > ul > li {
         flex: 0 0 100%;
         width: 100%;
         margin-right: 0;
     }
+}
+
+/* ---------------- 下级网盘Cookie 搜索区（标签较长，单独加宽标签列） ---------------- */
+#cookieSearchList .select-list > ul > li > label {
+    width: 100px;
+}
+
+#cookieSearchList .select-list > ul > li > input[type="text"],
+#cookieSearchList .select-list > ul > li .select-wrap {
+    width: calc(100% - 100px);
+}
+
+#cookieSearchList .select-list > ul > li.select-time > label {
+    flex: 0 0 100px;
 }
 
 /* 首页欢迎页内容容器避免被皮肤样式 .skin-blue .wrapper 命中而显示深色背景 */

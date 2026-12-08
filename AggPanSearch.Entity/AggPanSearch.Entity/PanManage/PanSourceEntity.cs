@@ -16,6 +16,8 @@ namespace AggPanSearch.Entity.PanManage
     {
         /// <summary>提取码</summary>
         public string Code { get; set; }
+        /// <summary>内容（资源描述，可能为 NULL）</summary>
+        public string Content { get; set; }
         /// <summary>转存原链接（转存前的原始分享链接，用于去重）</summary>
         public string OriginalUrl { get; set; }
         /// <summary>夸克标识</summary>

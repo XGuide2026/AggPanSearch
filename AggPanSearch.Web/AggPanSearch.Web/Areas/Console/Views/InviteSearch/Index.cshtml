@@ -1,0 +1,323 @@
+@{
+    // 屏蔽 SEO：本页不在任何导航/页脚/站点地图中出现，也无对外入口链接
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["Title"] = "查询下级 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["SeoTitle"] = "查询下级 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["CanonicalPath"] = null;
+    @* 显式指定接口地址：Controller 上存在多个特性路由时 Url.Action 生成的 URL 不确定，直接写死短路由 *@
+    var apiUrl = "/console/invite/query";
+    var captchaUrl = "/console/invite/captcha";
+}
+@section Head {
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261209v" />
+}
+
+<div class="iv-page">
+    @* 流程步骤条：按拉新流程顺序展示 3 个环节，水平居中，点击可跳转到对应板块 *@
+    <nav class="iv-steps" aria-label="拉新流程">
+        <a class="iv-step is-active" href="#step-query" data-step="step-query">
+            <span class="iv-step-no">1</span>
+            <span class="iv-step-text">下级查询</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step" href="/console/start" data-step="step-coldstart">
+            <span class="iv-step-no">2</span>
+            <span class="iv-step-text">新人快速冷启动</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step" href="#step-promote" data-step="step-promote">
+            <span class="iv-step-no">3</span>
+            <span class="iv-step-text">高效合规推广</span>
+        </a>
+    </nav>
+
+    <h1 class="iv-hero-title">夸克网盘拉新从这里开始</h1>
+
+    <div class="iv-card" id="step-query">
+        <div class="card-head"><i class="fa fa-user-plus"></i>任推邦团队下级查询</div>
+        <p class="card-sub">输入注册任推邦的手机号，检查是否使用我的邀请链接注册</p>
+        <div class="iv-form-row">
+            <div class="iv-form-left">
+                <input id="keywords" class="iv-input" type="text" maxlength="11" inputmode="numeric"
+                       placeholder="请输入 11 位手机号" autocomplete="off" />
+                <div class="iv-captcha-row">
+                    <input id="ivCaptcha" class="iv-input iv-captcha-input" type="text" maxlength="4" inputmode="numeric"
+                           placeholder="验证码" autocomplete="off" />
+                    <img id="ivCaptchaImg" class="iv-captcha-img" alt="验证码" title="点击刷新验证码"
+                         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+                </div>
+                <button id="btnQuery" class="iv-btn" type="button">开始查询</button>
+            </div>
+            <div class="iv-form-right">
+                <p class="iv-notice">目前只为我的团队提供服务，如果不是我的团队下级，不提供服务的，一直以来也都不做任何付费的网盘拉新课程。</p>
+                <ul class="iv-notice-tags">
+                    <li>如果想成为我的下级，可重新注销任推邦，点击[我的]&gt;[设置中心]&gt;[账号与安全]&gt;[账号注销]，需要等待7天然后再注册。</li>
+                    <li>重新准备一个手机号注册任推邦。</li>
+                    <li>我的邀请链接 <a href="https://dt.bd.cn/#/pages/login/register?invite_code=024629" target="_blank" rel="noopener">任推邦</a></li>
+                </ul>
+            </div>
+        </div>
+        <div id="inviteResult" class="iv-result">
+            <div id="resultSummary" class="result-summary"></div>
+        </div>
+    </div>
+
+    <!-- 推广总标题（位于面板区域外部） -->
+    <div class="iv-panels-head">
+        <h2><i class="fa fa-users"></i>加入我的团队，100%可快速开通推广权限，提供8大服务</h2>
+    </div>
+
+    <!-- 推广区域 1：新人快速冷启动 -->
+    <div class="iv-panels">
+        <div class="iv-panel" id="step-coldstart">
+            <h2 class="iv-panel-title"><i class="fa fa-rocket"></i>新人快速冷启动</h2>
+            <p class="iv-panel-sub">按流程完成 1 → 2 → 3 → 4，快速开通推广权限，获取SVIP+最高80T容量</p>
+            <ol class="iv-flow">
+                <li class="iv-flow-item">
+                    <span class="iv-flow-no">1</span>
+                    <div class="iv-flow-body">
+                        <div class="iv-item-title"><i class="fa fa-cloud-upload"></i>上传你的网盘Cookie</div>
+                        <p class="iv-item-desc">一键转存本站的资源分类中1T的所有资源，600+个高质量资源，服务端不保存你的Cookie</p>
+                    </div>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">去上传</a>
+                </li>
+                <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
+
+                <li class="iv-flow-item">
+                    <span class="iv-flow-no">2</span>
+                    <div class="iv-flow-body">
+                        <div class="iv-item-title"><i class="fa fa-sitemap"></i>一键搭建静态资源站点（推荐）</div>
+                        <p class="iv-item-desc">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，上传夸克网盘Cookie，即可一键导出本站"资源分类"</p>
+                    </div>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">去使用</a>
+                </li>
+                <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
+                <li class="iv-flow-item">
+                    <span class="iv-flow-no">3</span>
+                    <div class="iv-flow-body">
+                        <div class="iv-item-title"><i class="fa fa-file-excel-o"></i>一键导出资源表格（建议）</div>
+                        <p class="iv-item-desc">上传夸克网盘Cookie，即可一键导出本站"资源分类"下载1T资源（新人仅有1T容量），后续可增加</p>
+                    </div>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">去使用</a>
+                </li>
+
+               
+
+                <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
+                <li class="iv-flow-item">
+                    <span class="iv-flow-no">4</span>
+                    <div class="iv-flow-body">
+                        <div class="iv-item-title"><i class="fa fa-comments-o"></i>转存互助群搞定15天SVIP+扩容</div>
+                        <p class="iv-item-desc">加入转存互助群，按群内任务完成"移动端30次"转存，快速达标解锁 15 天 SVIP，20T扩容可转存分享更多资源</p>
+                    </div>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+            </ol>
+        </div>
+
+        <!-- 推广面板 2：高效合规推广 -->
+        <div class="iv-panel" id="step-promote">
+            <h2 class="iv-panel-title"><i class="fa fa-bullhorn"></i>高效合规推广</h2>
+            <p class="iv-panel-sub">多渠道合规推广，让资源被更多人看到</p>
+            <ul class="iv-item-list">
+                <li class="iv-item-full">
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>X创作助力群</span>
+                    </div>
+                    <p class="iv-item-desc">推特发帖，群内加热（点赞、收藏、评论），发帖效果更佳</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>高质量网盘交流群</span>
+                    </div>
+                    <p class="iv-item-desc">同行交流、分享推广方法、分享副业赚钱、资源共享、广告合作</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>网盘资源分享群</span>
+                    </div>
+                    <p class="iv-item-desc">30+微信网盘资源资源群，这里大多数都是普通用户，支持你随意转发，尽量保持图文并茂，有详细介绍效果更佳。</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>网盘资源共享群</span>
+                    </div>
+                    <p class="iv-item-desc">4+网盘资源共享群，1000+网盘推广同行，任意分享你的高质量网盘资源。</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>国内自媒体互助群</span>
+                    </div>
+                    <p class="iv-item-desc">支持B站、微信公众号、小红书、知乎等冷启动助力！</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" rel="noopener">加入</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @* 共享存储：把查询成功的下级用户与手机号保存到浏览器（覆盖式），供后续页面复用 *@
+    <script src="/console/js/console-team.js?v=20261209a"></script>
+    <script>
+        // ---------- 流程步骤条：点击跳转到对应板块 + 滚动时高亮当前环节 ----------
+        (function () {
+            'use strict';
+            var steps = Array.prototype.slice.call(document.querySelectorAll('.iv-step'));
+            if (steps.length === 0) { return; }
+
+            function setActive(id) {
+                for (var i = 0; i < steps.length; i++) {
+                    steps[i].classList.toggle('is-active', steps[i].getAttribute('data-step') === id);
+                }
+            }
+
+            for (var i = 0; i < steps.length; i++) {
+                (function (step) {
+                    step.addEventListener('click', function (e) {
+                        var href = step.getAttribute('href') || '';
+                        // 跨页链接（如 /console/start）：交给浏览器默认跳转，不做页内滚动拦截
+                        if (href.charAt(0) === '/') { return; }
+                        var id = step.getAttribute('data-step');
+                        var target = document.getElementById(id);
+                        if (!target) { return; }
+                        e.preventDefault();
+                        setActive(id);
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        // 用 replaceState 避免污染浏览历史（后退键直接离开本页）
+                        if (window.history && history.replaceState) {
+                            history.replaceState(null, '', '#' + id);
+                        }
+                    });
+                })(steps[i]);
+            }
+
+            // 滚动到各板块时自动切换高亮（rootMargin 让判定线落在视口偏上位置）
+            if ('IntersectionObserver' in window) {
+                var observer = new IntersectionObserver(function (entries) {
+                    for (var i = 0; i < entries.length; i++) {
+                        if (entries[i].isIntersecting) {
+                            setActive(entries[i].target.id);
+                        }
+                    }
+                }, { rootMargin: '-140px 0px -55% 0px', threshold: 0 });
+                for (var j = 0; j < steps.length; j++) {
+                    var t = document.getElementById(steps[j].getAttribute('data-step'));
+                    if (t) { observer.observe(t); }
+                }
+            }
+        })();
+    </script>
+    <script>
+        (function () {
+            'use strict';
+            var apiUrl = '@Html.Raw(apiUrl)';
+            var captchaUrl = '@Html.Raw(captchaUrl)';
+            var mobilePattern = /^1[3-9]\d{9}$/;
+
+            var keywordEl = document.getElementById('keywords');
+            var captchaEl = document.getElementById('ivCaptcha');
+            var captchaImgEl = document.getElementById('ivCaptchaImg');
+            var btnEl = document.getElementById('btnQuery');
+            var resultEl = document.getElementById('inviteResult');
+            var summaryEl = document.getElementById('resultSummary');
+            // 关键节点缺失时直接退出，避免后续绑定抛错导致整个交互失效
+            if (!keywordEl || !captchaEl || !captchaImgEl || !btnEl || !resultEl || !summaryEl) { return; }
+
+            // ---------- 验证码 ----------
+            function refreshCaptcha() {
+                captchaImgEl.src = captchaUrl + '?t=' + new Date().getTime();
+            }
+            captchaImgEl.addEventListener('click', refreshCaptcha);
+            refreshCaptcha();
+
+            function escText(v) {
+                if (v === null || v === undefined) return '';
+                var d = document.createElement('div');
+                d.textContent = String(v);
+                return d.innerHTML;
+            }
+
+            function doQuery() {
+                var kw = (keywordEl.value || '').trim();
+                var captcha = (captchaEl.value || '').trim();
+                if (!mobilePattern.test(kw)) {
+                    render({ success: false, msg: '请输入正确的 11 位手机号' });
+                    keywordEl.focus();
+                    return;
+                }
+                if (captcha.length === 0) {
+                    render({ success: false, msg: '请填写验证码' });
+                    captchaEl.focus();
+                    return;
+                }
+                btnEl.disabled = true;
+                resultEl.style.visibility = 'hidden';
+                resultEl.style.height = '42px';
+                resultEl.style.overflow = 'hidden';
+
+                fetch(apiUrl, {
+                    method: 'POST',
+                    // 后端 Query(string keywords) 是简单类型参数，仅从路由/QueryString/表单绑定，不读 JSON body；
+                    // 因此用表单格式提交，避免 keywords 永远为 null 导致"请输入正确的 11 位手机号"
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'keywords=' + encodeURIComponent(kw) + '&captcha=' + encodeURIComponent(captcha)
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        render(res, kw);
+                        // 验证码一次性：无论成功失败都刷新，避免缓存图片 + 会话残留
+                        refreshCaptcha();
+                        captchaEl.value = '';
+                    })
+                    .catch(function (e) {
+                        render({ success: false, msg: '请求失败，请稍后重试' });
+                        refreshCaptcha();
+                        captchaEl.value = '';
+                    })
+                    .finally(function () { btnEl.disabled = false; });
+            }
+
+            function render(res, mobile) {
+                resultEl.style.visibility = 'visible';
+                resultEl.style.height = 'auto';
+                resultEl.style.overflow = 'visible';
+                if (!res.success) {
+                    summaryEl.innerHTML = '<span class="result-err"><i class="fa fa-exclamation-circle"></i> ' + escText(res.msg || '查询失败') + '</span>';
+                    return;
+                }
+
+                var isInvite = !!res.isInvite;
+
+                // 查询成功：把手机号与本次查询状态保存到浏览器（覆盖上一次保存的内容），
+                // 后续页面（新人快速冷启动等）据此回填手机号，并展示"下级验证成功 / 未查询到下级"状态。
+                if (window.ConsoleTeam) {
+                    window.ConsoleTeam.save(mobile, res.list || [], { count: res.count, isInvite: isInvite });
+                }
+
+                summaryEl.innerHTML =
+                    '已查到结果' +
+                    '<span class="badge ' + (isInvite ? 'ok' : 'no') + '">' + (isInvite ? '该用户是你的下级' : '未邀请') + '</span>' +
+                    (res.zxCount > 0 ? '<span class="badge no">直系 ' + res.zxCount + '</span>' : '');
+            }
+
+            btnEl.addEventListener('click', doQuery);
+
+            // 回车查询：手机号输入框、验证码输入框均支持。
+            // 用 document 统一捕获（焦点在验证码框时同样生效），避免元素级监听漏掉；
+            // isComposing 判断可避免中文输入法选词时误触发。
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter' && e.keyCode !== 13) { return; }
+                if (e.isComposing) { return; }
+                var t = e.target;
+                if (!t || (t.id !== 'keywords' && t.id !== 'ivCaptcha')) { return; }
+                e.preventDefault();
+                doQuery();
+            });
+        })();
+    </script>
+}

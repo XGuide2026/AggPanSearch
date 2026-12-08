@@ -399,12 +399,12 @@
     <div id="app" v-cloak>
         @if (!hideHeader)
         {
-            @await Html.PartialAsync("_Header")
+            @await Html.PartialAsync("~/Areas/UserFrontend/Views/Shared/_Header.cshtml")
         }
         @RenderBody()
-        @await Html.PartialAsync("_Foot")
+        @await Html.PartialAsync("~/Areas/UserFrontend/Views/Shared/_Foot.cshtml")
     </div>
-    @await Html.PartialAsync("_Footer")
+    @await Html.PartialAsync("~/Areas/UserFrontend/Views/Shared/_Footer.cshtml")
     @RenderSection("Scripts", required: false)
 </body>
 </html>
