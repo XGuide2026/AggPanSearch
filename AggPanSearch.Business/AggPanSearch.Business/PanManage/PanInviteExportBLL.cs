@@ -10,7 +10,7 @@ using AggPanSearch.Util.Model;
 namespace AggPanSearch.Business.PanManage
 {
     /// <summary>
-    /// 描 述：下级上传网盘 Cookie 的资源导出记录业务逻辑（pan_inviteexport）
+    /// 描 述：下级上传网盘 Cookie 的资源导出记录业务逻辑（pan_invitecookie，原表名 pan_inviteexport）
     /// </summary>
     public class PanInviteExportBLL
     {
@@ -117,6 +117,46 @@ namespace AggPanSearch.Business.PanManage
             TData obj = new TData();
             await panInviteExportService.ClearForm();
             obj.Tag = 1;
+            return obj;
+        }
+
+        /// <summary>
+        /// 标记「已导出静态站点」：置 IsExportSite=1 并回写导出时间。
+        /// 前台「一键搭建静态资源站点」生成成功回调。
+        /// </summary>
+        public async Task<TData> MarkExportSite(long id, DateTime time)
+        {
+            TData obj = new TData();
+            try
+            {
+                await panInviteExportService.MarkExportSite(id, time);
+                obj.Tag = 1;
+            }
+            catch (Exception ex)
+            {
+                obj.Tag = 0;
+                obj.Message = ex.Message;
+            }
+            return obj;
+        }
+
+        /// <summary>
+        /// 标记「已导出资源表格」：置 IsExportTable=1 并回写导出时间。
+        /// 前台「一键导出资源表格」成功回调。
+        /// </summary>
+        public async Task<TData> MarkExportTable(long id, DateTime time)
+        {
+            TData obj = new TData();
+            try
+            {
+                await panInviteExportService.MarkExportTable(id, time);
+                obj.Tag = 1;
+            }
+            catch (Exception ex)
+            {
+                obj.Tag = 0;
+                obj.Message = ex.Message;
+            }
             return obj;
         }
 

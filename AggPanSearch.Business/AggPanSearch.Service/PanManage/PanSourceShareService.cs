@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using AggPanSearch.Util;
@@ -7,6 +8,7 @@ using AggPanSearch.Util.Extension;
 using AggPanSearch.Util.Model;
 using AggPanSearch.Data.Repository;
 using AggPanSearch.Entity.PanManage;
+using AggPanSearch.Model.Param.PanManage;
 
 namespace AggPanSearch.Service.PanManage
 {
@@ -82,5 +84,74 @@ namespace AggPanSearch.Service.PanManage
             obj.Tag = 1;
             return obj;
         }
+
+        /// <summary>
+        /// 全量查询某用户在某网盘Cookie记录下转存的分享记录（静态站点生成使用）。
+        /// 过滤：手机号完全匹配 + 网盘Cookie记录主键匹配 + 非软删除。
+        /// </summary>
+        public async Task<List<PanSourceShareEntity>> FindListByMobileAndExport(string mobile, long panInviteExportId)
+        {
+            if (string.IsNullOrWhiteSpace(mobile) || panInviteExportId <= 0)
+            {
+                return new List<PanSourceShareEntity>();
+            }
+            var expression = LinqExtensions.True<PanSourceShareEntity>();
+            expression = expression.And(t => t.Mobile == mobile.Trim());
+            expression = expression.And(t => t.PanInviteExportId == panInviteExportId);
+            expression = expression.And(t => t.IsDelete == null || t.IsDelete != 1);
+            var list = await this.BaseRepository().FindList<PanSourceShareEntity>(expression);
+            return list.ToList();
+        }
+
+        /// <summary>
+        /// 分页查询全部转存分享记录（后台"下级分享转存"页签使用）。
+        /// 支持手机号模糊、网盘类型、创建时间区间过滤，并排除软删除记录。
+        /// </summary>
+        public async Task<List<PanSourceShareEntity>> GetPageList(PanSourceShareListParam param, Pagination pagination)
+        {
+            var expression = ListFilter(param);
+            var list = await this.BaseRepository().FindList(expression, pagination);
+            return list.ToList();
+        }
+
+        /// <summary>
+        /// 批量删除（物理删除；转存分享记录为业务流水，删除不可恢复）。
+        /// </summary>
+        public async Task DeleteForm(long[] ids)
+        {
+            await this.BaseRepository().Delete<PanSourceShareEntity>(ids);
+        }
+
+        #region 私有方法
+
+        private Expression<Func<PanSourceShareEntity, bool>> ListFilter(PanSourceShareListParam param)
+        {
+            var expression = LinqExtensions.True<PanSourceShareEntity>();
+            expression = expression.And(t => t.IsDelete == null || t.IsDelete != 1);
+            if (param != null)
+            {
+                if (!string.IsNullOrWhiteSpace(param.keyword))
+                {
+                    expression = expression.And(t => t.Mobile.Contains(param.keyword.Trim()));
+                }
+                if (param.is_type != null && param.is_type.Value >= 0)
+                {
+                    expression = expression.And(t => t.IsType == param.is_type.Value);
+                }
+                if (param.startTime != null)
+                {
+                    DateTime start = param.startTime.Value.Date;
+                    expression = expression.And(t => t.BaseCreateTime >= start);
+                }
+                if (param.endTime != null)
+                {
+                    DateTime end = param.endTime.Value.Date.AddDays(1);
+                    expression = expression.And(t => t.BaseCreateTime < end);
+                }
+            }
+            return expression;
+        }
+
+        #endregion
     }
 }

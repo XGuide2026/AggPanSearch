@@ -11,6 +11,7 @@
                 <li><a href="#tabMyTeam" data-toggle="tab"><i class="fa fa-users"></i> 我的下级</a></li>
                 <li class="active"><a href="#tabRecord" data-toggle="tab"><i class="fa fa-history"></i> 查询记录</a></li>
                 <li><a href="#tabCookie" data-toggle="tab"><i class="fa fa-cookie"></i> 下级网盘Cookie</a></li>
+                <li><a href="#tabShare" data-toggle="tab"><i class="fa fa-share-alt"></i> 下级分享转存</a></li>
             </ul>
             <div class="tab-content m-t-md">
                 <div class="tab-pane fade" id="tabMyTeam">
@@ -21,6 +22,9 @@
                 </div>
                 <div class="tab-pane fade" id="tabCookie">
                     @await Html.PartialAsync("_CookieExport")
+                </div>
+                <div class="tab-pane fade" id="tabShare">
+                    @await Html.PartialAsync("_SourceShare")
                 </div>
             </div>
         </div>

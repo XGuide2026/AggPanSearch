@@ -1,0 +1,141 @@
+<div class="row">
+    <div id="shareSearchList" class="col-sm-12 search-collapse">
+        <div class="select-list">
+            <ul>
+                <li>
+                    <label>手机号：</label>
+                    <input id="shareMobile" col="keyword" type="text" />
+                </li>
+                <li>
+                    <label>网盘类型：</label>
+                    <span id="sharePanType" col="is_type" class="select-wrap"></span>
+                </li>
+                <li class="select-time">
+                    <label>转存时间：</label>
+                    <input id="shareStartTime" col="startTime" type="text" class="time-input" placeholder="开始时间" />
+                    <span>-</span>
+                    <input id="shareEndTime" col="endTime" type="text" class="time-input" placeholder="结束时间" />
+                </li>
+                <li>
+                    <a id="btnShareSearch" class="btn btn-primary btn-sm" onclick="searchShareGrid()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="btn-group-sm hidden-xs" id="shareToolbar">
+        <a id="btnShareDelete" class="btn btn-danger disabled" onclick="deleteShareForm()"><i class="fa fa-remove"></i> 删除</a>
+    </div>
+    <div class="col-sm-12 select-table table-striped">
+        <table id="shareGridTable" data-mobile-responsive="true"></table>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(function () {
+        initShareGrid();
+        // 网盘类型：0夸克网盘 1阿里网盘 2百度网盘 3UC网盘 4迅雷网盘（不选即"全部"）
+        $("#sharePanType").ysComboBox({
+            data: [
+                { Key: "0", Value: "夸克网盘" },
+                { Key: "1", Value: "阿里网盘" },
+                { Key: "2", Value: "百度网盘" },
+                { Key: "3", Value: "UC网盘" },
+                { Key: "4", Value: "迅雷网盘" }
+            ],
+            search: false
+        });
+        laydate.render({ elem: '#shareStartTime', format: 'yyyy-MM-dd' });
+        laydate.render({ elem: '#shareEndTime', format: 'yyyy-MM-dd' });
+    });
+
+    // ==================== 下级分享转存（pan_source_share） ====================
+    function initShareGrid() {
+        var queryUrl = '@Url.Content("~/PanManage/PanInviteSearch/GetSourceSharePageListJson")';
+        $('#shareGridTable').ysTable({
+            url: queryUrl,
+            columns: [
+                { checkbox: true, visible: true },
+                { field: 'Id', title: 'Id', visible: false },
+                { field: 'Mobile', title: '手机号', width: 110 },
+                { field: 'Title', title: '资源名称', width: 200 },
+                {
+                    field: 'Url', title: '分享链接', width: 300,
+                    formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '';
+                        }
+                        return '<a href="' + value + '" target="_blank" title="' + value + '">' + value + '</a>';
+                    }
+                },
+                {
+                    field: 'IsType', title: '网盘类型', align: 'center', width: 90,
+                    formatter: function (value, row, index) {
+                        var types = ['夸克网盘', '阿里网盘', '百度网盘', 'UC网盘', '迅雷网盘'];
+                        var v = parseInt(value, 10);
+                        return types[v] || '';
+                    }
+                },
+                {
+                    field: 'FileCount', title: '文件数', align: 'center', width: 70,
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? '' : value;
+                    }
+                },
+                {
+                    field: 'FileSize', title: '大小(M)', align: 'center', width: 80,
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? '' : value;
+                    }
+                },
+                {
+                    field: 'Code', title: '提取码', align: 'center', width: 80,
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? '' : value;
+                    }
+                },
+                {
+                    field: 'ShareValidityPeriod', title: '有效期', width: 90,
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? '' : value;
+                    }
+                },
+                {
+                    field: 'BaseCreateTime', title: '转存时间', width: 160, formatter: function (value, row, index) {
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
+                    }
+                }
+            ],
+            queryParams: function (params) {
+                var pagination = $('#shareGridTable').ysTable('getPagination', params);
+                var queryString = $('#shareSearchList').getWebControls(pagination);
+                return queryString;
+            }
+        });
+    }
+
+    function searchShareGrid() {
+        $('#shareGridTable').ysTable('search');
+    }
+
+    function deleteShareForm() {
+        var selectedRow = $('#shareGridTable').bootstrapTable('getSelections');
+        if (ys.checkRowDelete(selectedRow)) {
+            ys.confirm('确认要删除选中的' + selectedRow.length + '条转存分享记录吗？', function () {
+                var ids = ys.getIds(selectedRow);
+                ys.ajax({
+                    url: '@Url.Content("~/PanManage/PanInviteSearch/DeleteSourceShareFormJson")' + '?ids=' + ids,
+                    type: 'post',
+                    success: function (obj) {
+                        if (obj.Tag == 1) {
+                            ys.msgSuccess(obj.Message);
+                            searchShareGrid();
+                        }
+                        else {
+                            ys.msgError(obj.Message);
+                        }
+                    }
+                });
+            });
+        }
+    }
+</script>

@@ -15,7 +15,7 @@ namespace AggPanSearch.Business.PanManage.Quark
     /// <summary>
     /// 描 述：前台用户"一键转存并分享"任务执行器。
     /// 数据源：pan_source 表启用资源（Status=1 且 IsDelete!=1）；
-    /// Cookie 由调用方传入 pan_inviteexport 记录 ID（Runner 内解密并校验手机号归属）；
+    /// Cookie 由调用方传入 pan_invitecookie 记录 ID（Runner 内解密并校验手机号归属）；
     /// 判重：pan_source_share 中同一用户（PanInviteExportId）+ 同一原始链接（pan_source.Url）已存在则跳过；
     /// 转存一个分享一个，写入 pan_source_share（字段来自 pan_source，另带 Mobile/PanInviteExportId）。
     /// 与后台采集转存（QuarkPanTransferRunner）互不干扰：任务注册表、网盘账号各自独立。
@@ -59,7 +59,7 @@ namespace AggPanSearch.Business.PanManage.Quark
                 }
                 List<long> ids = state.Items.Select(t => t.Id).ToList();
 
-                // Cookie 来自用户的 pan_inviteexport 记录：校验手机号归属后解密
+                // Cookie 来自用户的 pan_invitecookie 记录：校验手机号归属后解密
                 PanInviteExportEntity record = await panInviteExportService.GetEntity(cookieRecordId).ConfigureAwait(false);
                 if (record == null)
                 {

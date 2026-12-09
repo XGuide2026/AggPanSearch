@@ -4,8 +4,8 @@
 --       （用户使用自己上传的网盘Cookie，把本站"本地资源"转存到自己的网盘，
 --        转存一个分享一个，生成的分享链接与资源信息落库到本表）
 -- 字段：全部来自 pan_source（本地资源表），另外新增：
---       Mobile（手机号，用户标识，与 pan_inviteexport.Mobile 语义一致）
---       PanInviteExportId（网盘CookieID，即 pan_inviteexport 的主键）
+--       Mobile（手机号，用户标识，与 pan_invitecookie.Mobile 语义一致）
+--       PanInviteExportId（网盘CookieID，即 pan_invitecookie 的主键）
 -- 备注：判重依据 = PanInviteExportId + OriginalUrl（同一用户转存过同一原始链接则跳过）
 -- 备注：Url 列为转存后生成的新分享链接；OriginalUrl 列为转存前的原始分享链接
 -- --------------------------------------------------------
@@ -36,11 +36,11 @@ CREATE TABLE IF NOT EXISTS `pan_source_share` (
   `FileSize` int NULL DEFAULT NULL COMMENT '文件大小（单位 M）',
   `ShareValidityPeriod` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '资源有效期',
   `OriginalUrl` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL COMMENT '转存原链接（判重依据之一）',
-  `Mobile` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '手机号（用户标识，与 pan_inviteexport.Mobile 一致）',
-  `PanInviteExportId` bigint NULL DEFAULT NULL COMMENT '网盘CookieID（pan_inviteexport 主键）',
+  `Mobile` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '手机号（用户标识，与 pan_invitecookie.Mobile 一致）',
+  `PanInviteExportId` bigint NULL DEFAULT NULL COMMENT '网盘CookieID（pan_invitecookie 主键）',
   PRIMARY KEY (`Id`) USING BTREE,
   INDEX `idx_mobile`(`Mobile`(11) ASC) USING BTREE,
-  INDEX `idx_pan_inviteexport_id`(`PanInviteExportId` ASC) USING BTREE,
+  INDEX `idx_pan_invitecookie_id`(`PanInviteExportId` ASC) USING BTREE,
   INDEX `idx_original_url`(`OriginalUrl`(191) ASC) USING BTREE,
   INDEX `idx_create_time`(`BaseCreateTime` ASC) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '前台用户转存并分享记录表' ROW_FORMAT = Dynamic;

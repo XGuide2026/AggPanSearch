@@ -10,7 +10,7 @@ using AggPanSearch.Model.Param.PanManage;
 namespace AggPanSearch.Web.Areas.PanManage.Controllers
 {
     /// <summary>
-    /// 描 述："下级网盘Cookie"控制器（pan_inviteexport 下级上传网盘Cookie后的资源导出记录）
+    /// 描 述："下级网盘Cookie"控制器（pan_invitecookie 下级上传网盘Cookie后的资源导出记录）
     /// 仅提供数据接口，页面由"我的下级"（PanInviteSearch）页面的页签承载
     /// </summary>
     [Area("PanManage")]

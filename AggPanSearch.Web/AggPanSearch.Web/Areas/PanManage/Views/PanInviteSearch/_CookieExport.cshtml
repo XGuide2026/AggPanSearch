@@ -62,7 +62,7 @@
         laydate.render({ elem: '#cookieEndTime', format: 'yyyy-MM-dd' });
     });
 
-    // ==================== 下级网盘Cookie（pan_inviteexport） ====================
+    // ==================== 下级网盘Cookie（pan_invitecookie） ====================
     function initCookieGrid() {
         var queryUrl = '@Url.Content("~/PanManage/PanInviteExport/GetPageListJson")';
         $('#cookieGridTable').ysTable({
@@ -91,11 +91,27 @@
                     }
                 },
                 {
+                    field: 'ExportSiteTime', title: '导出静态站点时间', align: 'center', width: 160, formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '-';
+                        }
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
+                    }
+                },
+                {
                     field: 'IsExportTable', title: '导出资源表格', align: 'center', width: 100,
                     formatter: function (value, row, index) {
                         return String(value) == '1'
                             ? '<span class="badge badge-success">是</span>'
                             : '<span class="badge badge-default">否</span>';
+                    }
+                },
+                {
+                    field: 'ExportTableTime', title: '导出资源表格时间', align: 'center', width: 160, formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '-';
+                        }
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
                     }
                 },
                 { field: 'Ip', title: '来源IP', width: 120 },

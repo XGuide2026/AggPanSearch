@@ -15,7 +15,7 @@ using AggPanSearch.Util.Model;
 namespace AggPanSearch.Service.PanManage
 {
     /// <summary>
-    /// 描 述：下级上传网盘 Cookie 的资源导出记录数据服务（pan_inviteexport）
+    /// 描 述：下级上传网盘 Cookie 的资源导出记录数据服务（pan_invitecookie，原表名 pan_inviteexport）
     /// </summary>
     public class PanInviteExportService : RepositoryFactory
     {
@@ -118,7 +118,7 @@ namespace AggPanSearch.Service.PanManage
                 DbParameterExtension.CreateDbParameter("@id", id)
             };
             await this.BaseRepository().ExecuteBySql(
-                "UPDATE pan_inviteexport SET CheckCategoryMsg = @msg, CheckCategoryTime = @time WHERE Id = @id",
+                "UPDATE pan_invitecookie SET CheckCategoryMsg = @msg, CheckCategoryTime = @time WHERE Id = @id",
                 dbParameter);
         }
 
@@ -135,7 +135,47 @@ namespace AggPanSearch.Service.PanManage
         /// </summary>
         public async Task ClearForm()
         {
-            await this.BaseRepository().ExecuteBySql("truncate table pan_inviteexport");
+            await this.BaseRepository().ExecuteBySql("truncate table pan_invitecookie");
+        }
+
+        /// <summary>
+        /// 标记「已导出静态站点」：置 IsExportSite=1 并回写导出时间 ExportSiteTime。
+        /// 前台「一键搭建静态资源站点」成功生成后调用（失败/预览不回调）。
+        /// </summary>
+        public async Task MarkExportSite(long id, DateTime time)
+        {
+            if (id <= 0)
+            {
+                return;
+            }
+            DbParameter[] dbParameter = new DbParameter[]
+            {
+                DbParameterExtension.CreateDbParameter("@time", time),
+                DbParameterExtension.CreateDbParameter("@id", id)
+            };
+            await this.BaseRepository().ExecuteBySql(
+                "UPDATE pan_invitecookie SET IsExportSite = 1, ExportSiteTime = @time WHERE Id = @id",
+                dbParameter);
+        }
+
+        /// <summary>
+        /// 标记「已导出资源表格」：置 IsExportTable=1 并回写导出时间 ExportTableTime。
+        /// 前台「一键导出资源表格」成功生成后调用。
+        /// </summary>
+        public async Task MarkExportTable(long id, DateTime time)
+        {
+            if (id <= 0)
+            {
+                return;
+            }
+            DbParameter[] dbParameter = new DbParameter[]
+            {
+                DbParameterExtension.CreateDbParameter("@time", time),
+                DbParameterExtension.CreateDbParameter("@id", id)
+            };
+            await this.BaseRepository().ExecuteBySql(
+                "UPDATE pan_invitecookie SET IsExportTable = 1, ExportTableTime = @time WHERE Id = @id",
+                dbParameter);
         }
 
         #endregion

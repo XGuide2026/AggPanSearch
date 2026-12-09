@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.Versioning;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using AggPanSearch.Business.PanManage;
 using AggPanSearch.Business.PanManage.Quark;
 using AggPanSearch.Entity.PanManage;
+using AggPanSearch.Model.Param.PanManage;
 using AggPanSearch.Service.PanManage;
 using AggPanSearch.Util;
 using AggPanSearch.Util.Model;
@@ -35,7 +39,7 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
         /// <summary>"一键转存并分享"面板验证码 Session 键，与其他面板验证码隔离</summary>
         private const string StartTransferCaptchaSessionKey = "StartTransferCaptchaCode";
 
-        /// <summary>名称最大长度（与 pan_inviteexport.Name 列长度一致，前端 maxlength=20）</summary>
+        /// <summary>名称最大长度（与 pan_invitecookie.Name 列长度一致，前端 maxlength=20）</summary>
         private const int MaxNameLength = 20;
 
         /// <summary>手机号正则：1 开头、第二位 3-9、共 11 位（与"下级查询"页前后端校验规则一致）</summary>
@@ -43,6 +47,20 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
 
         /// <summary>Cookie 最大长度（网盘 Cookie 一般在 1~4KB 之间，留足冗余）</summary>
         private const int MaxCookieLength = 8192;
+
+        /// <summary>站点主题归一化：把前端传来的主题名映射到合法值，非法/缺失回退默认。</summary>
+        private static string NormalizeTheme(string theme)
+        {
+            string t = (theme ?? string.Empty).Trim().ToLowerInvariant();
+            foreach (string name in StaticSiteCss.ThemeNames)
+            {
+                if (string.Equals(t, name, StringComparison.Ordinal))
+                {
+                    return name;
+                }
+            }
+            return StaticSiteCss.DefaultTheme;
+        }
 
         private readonly IUserFrontendService _service;
 
@@ -313,6 +331,376 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
         }
 
         /// <summary>
+        /// 「一键搭建静态资源站点」面板的"开始搭建"（POST /console/start/buildsite）。
+        /// 校验顺序：验证码（一次性）→ 手机号格式 → 网盘Cookie记录（存在且归属当前手机号）→
+        /// 站点名称 → 解密 Cookie → 调静态站点搭建服务（当前托管通道未配置时仅受理，返回 pending 状态）。
+        /// 任何失败分支都不回显 Cookie 内容。
+        /// </summary>
+        [HttpPost]
+        [Route("console/start/buildsite")]
+        public async Task<IActionResult> BuildSite(string captcha, string mobile, string cookieId, string siteName, string theme, string showCat)
+        {
+            captcha = (captcha ?? "").Trim();
+            mobile = (mobile ?? "").Trim();
+            cookieId = (cookieId ?? "").Trim();
+            siteName = (siteName ?? "").Trim();
+            theme = NormalizeTheme(theme);
+            bool hideEmptyCategories = string.Equals(showCat, "nonEmpty", StringComparison.OrdinalIgnoreCase);
+
+            // 验证码一次性：无论校验是否通过都从 Session 移除，避免缓存图片 + 会话残留被复用
+            SessionHelper session = new SessionHelper();
+            string sessionCode = session.GetSession(StartSiteCaptchaSessionKey);
+            session.RemoveSession(StartSiteCaptchaSessionKey);
+
+            if (captcha.Length == 0)
+            {
+                return Json(new { success = false, msg = "请填写验证码" });
+            }
+            if (string.IsNullOrEmpty(sessionCode))
+            {
+                return Json(new { success = false, msg = "验证码已失效，请刷新验证码后重试" });
+            }
+            if (!string.Equals(captcha, sessionCode, StringComparison.OrdinalIgnoreCase))
+            {
+                return Json(new { success = false, msg = "验证码错误" });
+            }
+
+            if (mobile.Length == 0)
+            {
+                return Json(new { success = false, msg = "请填写手机号" });
+            }
+            if (!Regex.IsMatch(mobile, MobilePattern))
+            {
+                return Json(new { success = false, msg = "手机号格式不正确，请重新填写" });
+            }
+            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
+            {
+                return Json(new { success = false, msg = "请选择要使用的网盘Cookie" });
+            }
+
+            // 校验记录归属：网盘Cookie记录必须属于当前手机号（防止用别人的Cookie搭建站点）
+            PanInviteExportEntity record = await new PanInviteExportService().GetEntity(recordId);
+            if (record == null)
+            {
+                return Json(new { success = false, msg = "所选网盘Cookie记录不存在，请重新选择" });
+            }
+            if (!string.Equals((record.Mobile ?? "").Trim(), mobile, StringComparison.Ordinal))
+            {
+                return Json(new { success = false, msg = "所选网盘Cookie与当前手机号不匹配" });
+            }
+
+            if (siteName.Length == 0)
+            {
+                return Json(new { success = false, msg = "请填写站点名称" });
+            }
+            if (siteName.Length > 30)
+            {
+                return Json(new { success = false, msg = "站点名称不能超过 30 个字符" });
+            }
+
+            // 解密 Cookie（后续托管发布需要携带 Cookie 读取网盘资源；此处失败不落明文日志）
+            string cookie;
+            try
+            {
+                cookie = SecurityHelper.AESDecryptFromBase64(record.Cookie ?? string.Empty);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "网盘Cookie解密失败，请重新上传网盘Cookie" });
+            }
+            if (string.IsNullOrWhiteSpace(cookie))
+            {
+                return Json(new { success = false, msg = "网盘Cookie为空，请重新上传网盘Cookie" });
+            }
+
+            StaticSiteBuildResult build;
+            try
+            {
+                build = await StaticSiteBuildService.BuildAsync(mobile, siteName, recordId, cookie, NetHelper.Ip, theme, hideEmptyCategories);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "搭建失败，请稍后重试" });
+            }
+
+            // 建站成功即视为「已导出静态站点」：置 IsExportSite=1 并回写导出时间（打标失败不影响主流程返回）
+            if (build != null && build.Success)
+            {
+                try
+                {
+                    await new PanInviteExportBLL().MarkExportSite(recordId, DateTime.Now);
+                }
+                catch (Exception ex)
+                {
+                    LogHelper.Error(ex);
+                }
+            }
+
+            return Json(new
+            {
+                success = build.Success,
+                msg = build.Message,
+                status = build.Status,
+                url = build.SiteUrl ?? "",
+                previewUrl = build.PreviewUrl ?? "",
+                downloadUrl = build.DownloadUrl ?? "",
+            });
+        }
+
+        /// <summary>
+        /// 「一键搭建静态资源站点」面板的"查看预览"（POST /console/start/previewsite）。
+        /// 校验顺序与"开始搭建"完全一致：验证码（一次性）→ 手机号格式 → 网盘Cookie记录（存在且归属当前手机号）
+        /// → 站点名称 → 生成本地静态站点（不触发托管发布）→ 返回本站预览地址。
+        /// 说明：本接口不读取网盘Cookie（仅做记录归属校验），任何失败分支都不回显 Cookie 内容。
+        /// </summary>
+        [HttpPost]
+        [Route("console/start/previewsite")]
+        public async Task<IActionResult> PreviewSite(string captcha, string mobile, string cookieId, string siteName, string theme, string showCat)
+        {
+            captcha = (captcha ?? "").Trim();
+            mobile = (mobile ?? "").Trim();
+            cookieId = (cookieId ?? "").Trim();
+            siteName = (siteName ?? "").Trim();
+            theme = NormalizeTheme(theme);
+            bool hideEmptyCategories = string.Equals(showCat, "nonEmpty", StringComparison.OrdinalIgnoreCase);
+
+            // 验证码一次性：无论校验是否通过都从 Session 移除，避免缓存图片 + 会话残留被复用
+            SessionHelper session = new SessionHelper();
+            string sessionCode = session.GetSession(StartSiteCaptchaSessionKey);
+            session.RemoveSession(StartSiteCaptchaSessionKey);
+
+            if (captcha.Length == 0)
+            {
+                return Json(new { success = false, msg = "请填写验证码" });
+            }
+            if (string.IsNullOrEmpty(sessionCode))
+            {
+                return Json(new { success = false, msg = "验证码已失效，请刷新验证码后重试" });
+            }
+            if (!string.Equals(captcha, sessionCode, StringComparison.OrdinalIgnoreCase))
+            {
+                return Json(new { success = false, msg = "验证码错误" });
+            }
+
+            if (mobile.Length == 0)
+            {
+                return Json(new { success = false, msg = "请填写手机号" });
+            }
+            if (!Regex.IsMatch(mobile, MobilePattern))
+            {
+                return Json(new { success = false, msg = "手机号格式不正确，请重新填写" });
+            }
+            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
+            {
+                return Json(new { success = false, msg = "请选择要使用的网盘Cookie" });
+            }
+
+            // 校验记录归属：网盘Cookie记录必须属于当前手机号（防止预览他人站点）
+            PanInviteExportEntity record = await new PanInviteExportService().GetEntity(recordId);
+            if (record == null)
+            {
+                return Json(new { success = false, msg = "所选网盘Cookie记录不存在，请重新选择" });
+            }
+            if (!string.Equals((record.Mobile ?? "").Trim(), mobile, StringComparison.Ordinal))
+            {
+                return Json(new { success = false, msg = "所选网盘Cookie与当前手机号不匹配" });
+            }
+
+            if (siteName.Length == 0)
+            {
+                return Json(new { success = false, msg = "请填写站点名称" });
+            }
+            if (siteName.Length > 30)
+            {
+                return Json(new { success = false, msg = "站点名称不能超过 30 个字符" });
+            }
+
+            // 生成本地静态站点（数据源=pan_source_share 转存分享记录，与"开始搭建"一致）
+            StaticSiteGenerator.GenerateResult gen;
+            try
+            {
+                gen = await StaticSiteGenerator.GenerateAsync(mobile, recordId, siteName, theme, hideEmptyCategories);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "预览生成失败，请稍后重试" });
+            }
+            if (gen == null || !gen.Success)
+            {
+                return Json(new { success = false, msg = string.IsNullOrWhiteSpace(gen?.Message) ? "预览生成失败，请稍后重试" : gen.Message });
+            }
+
+            string previewUrl = "/console/start/sitepreview?mobile=" + Uri.EscapeDataString(mobile) + "&recordId=" + recordId;
+            return Json(new
+            {
+                success = true,
+                msg = string.Format("预览站点已生成（共 {0} 个资源），正在打开预览…", gen.ItemCount),
+                previewUrl = previewUrl,
+            });
+        }
+
+        /// <summary>
+        /// 静态站点归属校验（预览/导出共用）：
+        /// 手机号格式 → 网盘Cookie记录存在 → 记录归属当前手机号 → 站点目录已生成。
+        /// 返回 null 表示校验通过；否则返回中文错误信息。
+        /// </summary>
+        private async Task<string> ValidateSiteAccess(string mobile, long recordId)
+        {
+            if (mobile.Length == 0)
+            {
+                return "请先验证邀请是否成功";
+            }
+            if (!Regex.IsMatch(mobile, MobilePattern))
+            {
+                return "手机号格式不正确，请重新验证邀请";
+            }
+            if (recordId <= 0)
+            {
+                return "请选择要使用的网盘Cookie";
+            }
+
+            PanInviteExportEntity record = await new PanInviteExportService().GetEntity(recordId);
+            if (record == null)
+            {
+                return "所选网盘Cookie记录不存在，请重新选择";
+            }
+            if (!string.Equals((record.Mobile ?? "").Trim(), mobile, StringComparison.Ordinal))
+            {
+                return "所选网盘Cookie与当前手机号不匹配";
+            }
+
+            string siteDir = StaticSiteGenerator.GetSiteDir(mobile, recordId);
+            if (!Directory.Exists(siteDir))
+            {
+                return "站点尚未生成，请先点击「开始搭建」";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 静态资源站点预览（GET /console/start/sitepreview）。
+        /// 归属校验后返回 category.html（单页分类 + 锚点）；
+        /// 为避免相对样式路径在预览路由下失效，把 assets/site.css 内联进页面后整体输出。
+        /// </summary>
+        [HttpGet]
+        [Route("console/start/sitepreview")]
+        public async Task<IActionResult> SitePreview(string mobile, string recordId)
+        {
+            mobile = (mobile ?? "").Trim();
+            recordId = (recordId ?? "").Trim();
+
+            if (!long.TryParse(recordId, out long id) || id <= 0)
+            {
+                return Json(new { success = false, msg = "参数错误，请重新搭建站点" });
+            }
+
+            string err = await ValidateSiteAccess(mobile, id);
+            if (err != null)
+            {
+                return Json(new { success = false, msg = err });
+            }
+
+            string siteDir = StaticSiteGenerator.GetSiteDir(mobile, id);
+            string htmlPath = Path.Combine(siteDir, "category.html");
+            if (!System.IO.File.Exists(htmlPath))
+            {
+                return Json(new { success = false, msg = "站点文件缺失，请重新搭建" });
+            }
+
+            try
+            {
+                string html = System.IO.File.ReadAllText(htmlPath, Encoding.UTF8);
+                string cssPath = Path.Combine(siteDir, "assets", "site.css");
+                if (System.IO.File.Exists(cssPath))
+                {
+                    string css = System.IO.File.ReadAllText(cssPath, Encoding.UTF8);
+                    string linkTag = "<link rel=\"stylesheet\" href=\"assets/site.css\">";
+                    if (html.Contains(linkTag, StringComparison.Ordinal))
+                    {
+                        html = html.Replace(linkTag, "<style>\n" + css + "\n</style>", StringComparison.Ordinal);
+                    }
+                }
+                // 内联后无需再加载外部样式；直接以 HTML 输出，保证预览路由下样式完整
+                return Content(html, "text/html; charset=utf-8");
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "预览失败，请稍后重试" });
+            }
+        }
+
+        /// <summary>
+        /// 静态资源站点整站导出（GET /console/start/siteexport）。
+        /// 归属校验后把站点目录（index.html + category.html + assets/site.css）打包为 zip 下载，
+        /// 可直接解压部署到任意静态托管。
+        /// </summary>
+        [HttpGet]
+        [Route("console/start/siteexport")]
+        public async Task<IActionResult> SiteExport(string mobile, string recordId)
+        {
+            mobile = (mobile ?? "").Trim();
+            recordId = (recordId ?? "").Trim();
+
+            if (!long.TryParse(recordId, out long id) || id <= 0)
+            {
+                return Json(new { success = false, msg = "参数错误，请重新搭建站点" });
+            }
+
+            string err = await ValidateSiteAccess(mobile, id);
+            if (err != null)
+            {
+                return Json(new { success = false, msg = err });
+            }
+
+            string siteDir = StaticSiteGenerator.GetSiteDir(mobile, id);
+            if (!System.IO.File.Exists(Path.Combine(siteDir, "category.html")))
+            {
+                return Json(new { success = false, msg = "站点文件缺失，请重新搭建" });
+            }
+
+            try
+            {
+                using (var ms = new MemoryStream())
+                {
+                    using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, true))
+                    {
+                        AddZipEntry(archive, siteDir, "index.html");
+                        AddZipEntry(archive, siteDir, "category.html");
+                        AddZipEntry(archive, Path.Combine(siteDir, "assets"), "site.css");
+                    }
+                    byte[] bytes = ms.ToArray();
+                    string fileName = "site-" + id + ".zip";
+                    return File(bytes, "application/zip", fileName);
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "导出失败，请稍后重试" });
+            }
+        }
+
+        /// <summary>把站点内的一个文件加入 zip 归档（entryName 为相对站点根目录的 / 分隔路径，如 "assets/site.css"）</summary>
+        private static void AddZipEntry(ZipArchive archive, string baseDir, string entryName)
+        {
+            string filePath = Path.Combine(baseDir, entryName.Replace('/', Path.DirectorySeparatorChar));
+            if (!System.IO.File.Exists(filePath))
+            {
+                return;
+            }
+            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+            using (var input = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (Stream output = entry.Open())
+            {
+                input.CopyTo(output);
+            }
+        }
+
+        /// <summary>
         /// 「一键转存并分享」面板的"开始转存"（POST /console/start/transfershare）。
         /// 校验顺序：验证码（一次性）→ 手机号/网盘Cookie记录 → 查询 pan_source 启用资源（Status=1 且未软删除）→
         /// 创建任务（同一手机号同一Cookie记录互斥）→ 后台线程逐条转存并分享。
@@ -406,6 +794,213 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
             // 后台线程执行转存（不阻塞请求），前端通过 transfershareprogress 轮询进度
             QuarkSourceShareTransferRunner.Start(jobId, recordId, mobile, token);
             return Json(new { success = true, msg = "转存任务已启动", jobId = jobId, total = items.Count });
+        }
+
+        /// <summary>
+        /// 「一键转存并分享」任务取消（POST /console/start/transfersharecancel）。
+        /// 仅允许取消自己（手机号 + 网盘Cookie记录）正在运行的任务；取消后已完成的条目分享记录保留。
+        /// 说明：单条转存约 1~5 秒，取消请求发出后当前正在处理的条目会跑完，再中断后续条目。
+        /// </summary>
+        [HttpPost]
+        [Route("console/start/transfersharecancel")]
+        public IActionResult TransferShareCancel(string jobId, string mobile, string cookieId)
+        {
+            jobId = (jobId ?? "").Trim();
+            mobile = (mobile ?? "").Trim();
+            cookieId = (cookieId ?? "").Trim();
+
+            if (mobile.Length == 0)
+            {
+                return Json(new { success = false, msg = "请先在「下级查询」页验证邀请成功" });
+            }
+            if (!Regex.IsMatch(mobile, MobilePattern))
+            {
+                return Json(new { success = false, msg = "手机号格式不正确，请重新验证邀请" });
+            }
+            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
+            {
+                return Json(new { success = false, msg = "请选择要使用的网盘Cookie" });
+            }
+
+            // 归属校验：只取消"该手机号 + 该Cookie记录"正在运行的任务，防越权取消他人任务
+            string userKey = mobile + "#" + recordId;
+            QuarkPanTransferState running = QuarkSourceShareTransferJobManager.GetLatestRunning(userKey);
+            if (running == null || string.IsNullOrWhiteSpace(running.JobId))
+            {
+                return Json(new { success = false, msg = "没有正在运行的转存任务" });
+            }
+            if (!string.Equals(running.JobId, jobId, StringComparison.OrdinalIgnoreCase))
+            {
+                return Json(new { success = false, msg = "任务标识不匹配，请刷新页面后重试" });
+            }
+
+            if (!QuarkSourceShareTransferJobManager.Cancel(jobId))
+            {
+                return Json(new { success = false, msg = "取消失败：任务可能已结束，请刷新查看结果" });
+            }
+            return Json(new { success = true, msg = "已取消转存分享任务" });
+        }
+
+        /// <summary>
+        /// 「一键转存并分享」残留任务清理（POST /console/start/transfersharecleanup）。
+        /// 页面加载 / Cookie下拉框刷新后由前端静默调用：若该"手机号 + 网盘Cookie记录"仍有正在运行的任务
+        /// （如刷新页面瞬间的自动取消请求未送达、浏览器异常退出的兜底场景），此处直接取消，
+        /// 避免后台任务在页面无人值守时继续转存资源。归属校验与取消接口一致。
+        /// </summary>
+        [HttpPost]
+        [Route("console/start/transfersharecleanup")]
+        public IActionResult TransferShareCleanup(string mobile, string cookieId)
+        {
+            mobile = (mobile ?? "").Trim();
+            cookieId = (cookieId ?? "").Trim();
+
+            if (mobile.Length == 0)
+            {
+                return Json(new { success = false, msg = "请先在「下级查询」页验证邀请成功" });
+            }
+            if (!Regex.IsMatch(mobile, MobilePattern))
+            {
+                return Json(new { success = false, msg = "手机号格式不正确，请重新验证邀请" });
+            }
+            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
+            {
+                return Json(new { success = false, msg = "请选择要使用的网盘Cookie" });
+            }
+
+            // 只清理"该手机号 + 该Cookie记录"正在运行的任务，防越权取消他人任务
+            string userKey = mobile + "#" + recordId;
+            QuarkPanTransferState running = QuarkSourceShareTransferJobManager.GetLatestRunning(userKey);
+            if (running == null || string.IsNullOrWhiteSpace(running.JobId))
+            {
+                return Json(new { success = true, msg = "没有需要清理的转存任务" });
+            }
+
+            QuarkSourceShareTransferJobManager.Cancel(running.JobId);
+            return Json(new { success = true, msg = "已取消残留的转存任务" });
+        }
+
+        /// <summary>
+        /// 「一键转存并分享」转存预览（GET /console/start/transfersharepreview）。
+        /// 点击"开始转存"前弹窗展示：本次将转存的资源总数，以及各资源分类的名称与数量。
+        /// 数据源与"开始转存"完全一致（pan_source 中 Status=1 且未软删除的资源），
+        /// 未绑定分类（SourceCategoryId 为空或 0）的资源归入「未分类」。
+        /// 说明：仅做只读统计，不校验验证码、不消费验证码，避免弹窗确认阶段把一次性验证码用掉。
+        /// </summary>
+        [HttpGet]
+        [Route("console/start/transfersharepreview")]
+        public async Task<IActionResult> TransferSharePreview(string mobile, string cookieId)
+        {
+            mobile = (mobile ?? "").Trim();
+            cookieId = (cookieId ?? "").Trim();
+
+            // 与"开始转存"保持一致：先做基本归属校验，防越权 / 防无谓调用
+            if (mobile.Length == 0)
+            {
+                return Json(new { success = false, msg = "请先在「下级查询」页验证邀请成功" });
+            }
+            if (!Regex.IsMatch(mobile, MobilePattern))
+            {
+                return Json(new { success = false, msg = "手机号格式不正确，请重新验证邀请" });
+            }
+            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
+            {
+                return Json(new { success = false, msg = "请选择要使用的网盘Cookie" });
+            }
+
+            PanInviteExportEntity record = await new PanInviteExportService().GetEntity(recordId);
+            if (record == null)
+            {
+                return Json(new { success = false, msg = "所选网盘Cookie记录不存在，请重新选择" });
+            }
+            if (!string.Equals((record.Mobile ?? "").Trim(), mobile, StringComparison.Ordinal))
+            {
+                return Json(new { success = false, msg = "所选网盘Cookie与当前手机号不匹配" });
+            }
+
+            // 数据源与"开始转存"一致：pan_source 启用资源（Status=1 且 IsDelete!=1）
+            List<PanSourceEntity> sources;
+            try
+            {
+                sources = await new PanSourceService().GetEnabledList();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "查询可转存资源失败，请稍后重试" });
+            }
+
+            List<PanSourceEntity> items = (sources ?? new List<PanSourceEntity>())
+                .Where(s => s.Id.HasValue)
+                .ToList();
+            if (items.Count == 0)
+            {
+                return Json(new { success = false, msg = "站点暂无启用的转存资源" });
+            }
+
+            // 分类ID → 分类名称 映射（与转存 Runner 的映射口径一致，读取失败按未分类处理）
+            Dictionary<long, string> categoryNameMap = new Dictionary<long, string>();
+            try
+            {
+                TData<List<PanSourceCategoryEntity>> categoryResult =
+                    await new PanSourceCategoryBLL().GetList(new PanSourceCategoryListParam());
+                if (categoryResult != null && categoryResult.Data != null)
+                {
+                    foreach (PanSourceCategoryEntity category in categoryResult.Data)
+                    {
+                        if (category == null || category.Id == null || category.Id.Value <= 0)
+                        {
+                            continue;
+                        }
+                        string name = (category.Name ?? string.Empty).Trim();
+                        if (name.Length > 0 && !categoryNameMap.ContainsKey(category.Id.Value))
+                        {
+                            categoryNameMap[category.Id.Value] = name;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // 分类读取失败不影响统计，分类名缺失的资源归入「未分类」
+                LogHelper.Error(ex);
+            }
+
+            // 按分类分组统计：未绑定（null/0）或名称缺失的资源归入「未分类」
+            Dictionary<string, int> countByName = new Dictionary<string, int>();
+            // 资源总大小：单位 M（FileSize 为 NULL 表示未分析，不计入总和）
+            long totalSizeM = 0;
+            string unclassifiedName = "未分类";
+            foreach (PanSourceEntity item in items)
+            {
+                if (item.FileSize.HasValue && item.FileSize.Value > 0)
+                {
+                    totalSizeM += item.FileSize.Value;
+                }
+                string name = string.Empty;
+                if (item.SourceCategoryId.HasValue && item.SourceCategoryId.Value > 0
+                    && categoryNameMap.TryGetValue(item.SourceCategoryId.Value, out string resolved))
+                {
+                    name = resolved;
+                }
+                if (name.Length == 0)
+                {
+                    name = unclassifiedName;
+                }
+                if (!countByName.TryGetValue(name, out int count))
+                {
+                    countByName[name] = 0;
+                }
+                countByName[name] = count + 1;
+            }
+
+            // 按数量降序输出，「未分类」固定在最后（更贴近用户视角）
+            List<object> categories = countByName
+                .OrderBy(t => t.Key == unclassifiedName)
+                .ThenByDescending(t => t.Value)
+                .Select(t => (object)new { name = t.Key, count = t.Value })
+                .ToList();
+
+            return Json(new { success = true, msg = "获取成功", total = items.Count, totalSizeM = totalSizeM, categories = categories });
         }
 
         /// <summary>

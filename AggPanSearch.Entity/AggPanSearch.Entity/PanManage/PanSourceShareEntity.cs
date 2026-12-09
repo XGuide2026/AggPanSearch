@@ -8,7 +8,7 @@ namespace AggPanSearch.Entity.PanManage
 {
     /// <summary>
     /// 描 述：前台用户"一键转存并分享"记录实体类
-    /// 注：字段全部来自 pan_source（本地资源表），另外新增 Mobile（手机号）、PanInviteExportId（网盘CookieID，即 pan_inviteexport 主键）
+    /// 注：字段全部来自 pan_source（本地资源表），另外新增 Mobile（手机号）、PanInviteExportId（网盘CookieID，即 pan_invitecookie 主键）
     /// </summary>
     [Table("pan_source_share")]
     public class PanSourceShareEntity : BaseModifyEntity
@@ -76,11 +76,11 @@ namespace AggPanSearch.Entity.PanManage
         /// <summary>资源有效期：网盘分享页原文（如 永久有效）</summary>
         public string ShareValidityPeriod { get; set; }
 
-        /// <summary>手机号（用户标识，与 pan_inviteexport.Mobile 一致）</summary>
+        /// <summary>手机号（用户标识，与 pan_invitecookie.Mobile 一致）</summary>
         [StringLength(20, ErrorMessage = "手机号长度不能超过20个字符")]
         public string Mobile { get; set; }
 
-        /// <summary>网盘CookieID（pan_inviteexport 主键）</summary>
+        /// <summary>网盘CookieID（pan_invitecookie 主键）</summary>
         public long? PanInviteExportId { get; set; }
     }
 }

@@ -51,7 +51,7 @@ namespace AggPanSearch.Business.PanManage.Quark
 
     /// <summary>
     /// 描 述：「检查分类」业务逻辑。
-    /// 流程：用选中的网盘Cookie（pan_inviteexport 记录）读取该网盘根目录 →
+    /// 流程：用选中的网盘Cookie（pan_invitecookie 记录）读取该网盘根目录 →
     /// 校验是否存在「采集资源」文件夹 → 读取其下子文件夹 →
     /// 与后台「资源分类」（pan_source_category）名称逐一比对，缺失即检查失败。
     /// </summary>
@@ -84,7 +84,7 @@ namespace AggPanSearch.Business.PanManage.Quark
             QuarkFolderCheckResult result = await CheckCoreAsync(recordId, mobile, token).ConfigureAwait(false);
             result.CheckTime = DateTime.Now;
 
-            // 记录本次检查结果到 pan_inviteexport.CheckCategoryMsg / CheckCategoryTime
+            // 记录本次检查结果到 pan_invitecookie.CheckCategoryMsg / CheckCategoryTime
             // （写库失败不影响检查结果返回）
             if (result.RecordId > 0)
             {
@@ -311,7 +311,7 @@ namespace AggPanSearch.Business.PanManage.Quark
         }
 
         /// <summary>
-        /// 拼接「检查分类」结果摘要，写入 pan_inviteexport.CheckCategoryMsg。
+        /// 拼接「检查分类」结果摘要，写入 pan_invitecookie.CheckCategoryMsg。
         /// 内容包含：检查时间、检查是否通过、根目录是否存在「采集资源」文件夹、
         /// 「采集资源」下的文件夹名称清单（超出部分只列前若干个）、缺失的分类名称。
         /// </summary>

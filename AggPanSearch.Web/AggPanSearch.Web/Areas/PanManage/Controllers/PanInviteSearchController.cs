@@ -17,6 +17,7 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
     {
         private PanInviteSearchBLL panInviteSearchBLL = new PanInviteSearchBLL();
         private PanInviteSuccessBLL panInviteSuccessBLL = new PanInviteSuccessBLL();
+        private PanSourceShareBLL panSourceShareBLL = new PanSourceShareBLL();
 
         #region 视图功能
 
@@ -49,6 +50,17 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         public async Task<ActionResult> GetSuccessPageListJson(PanInviteSuccessListParam param, Pagination pagination)
         {
             TData<List<PanInviteSuccessEntity>> obj = await panInviteSuccessBLL.GetPageList(param, pagination);
+            return Json(obj);
+        }
+
+        /// <summary>
+        /// 获取"下级分享转存"分页（pan_source_share）
+        /// </summary>
+        [HttpGet]
+        [AuthorizeFilter]
+        public async Task<ActionResult> GetSourceSharePageListJson(PanSourceShareListParam param, Pagination pagination)
+        {
+            TData<List<PanSourceShareEntity>> obj = await panSourceShareBLL.GetPageList(param, pagination);
             return Json(obj);
         }
 
@@ -86,6 +98,17 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         public async Task<ActionResult> DeleteSuccessFormJson(string ids)
         {
             TData obj = await panInviteSuccessBLL.DeleteForm(ids);
+            return Json(obj);
+        }
+
+        /// <summary>
+        /// 删除选中的转存分享记录（pan_source_share）
+        /// </summary>
+        [HttpPost]
+        [AuthorizeFilter]
+        public async Task<ActionResult> DeleteSourceShareFormJson(string ids)
+        {
+            TData obj = await panSourceShareBLL.DeleteForm(ids);
             return Json(obj);
         }
 
