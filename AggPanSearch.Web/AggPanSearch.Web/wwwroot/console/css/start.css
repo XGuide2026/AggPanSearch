@@ -199,6 +199,34 @@ select.st-input {
     width: 100%;
 }
 
+/* 生成前容器为空，不留空隙 */
+.st-site-links:empty {
+    margin-top: 0;
+}
+
+/* 搭建成功后的下载提示文字：普通文本 + 蓝色下划线下载链接（替代"下载部署包"按钮） */
+.st-site-tip {
+    flex: 1 1 100%;
+    font-size: 13px;
+    color: var(--theme-text-secondary, #888);
+    line-height: 1.6;
+}
+
+/* 明确到 .st-site-tip-link 并覆盖 :link/:visited，避免被 bootstrap 全局 a 样式（text-decoration:none）覆盖 */
+.st-site-tip a.st-site-tip-link,
+.st-site-tip a.st-site-tip-link:link,
+.st-site-tip a.st-site-tip-link:visited {
+    color: #2d8cf0;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.st-site-tip a.st-site-tip-link:hover,
+.st-site-tip a.st-site-tip-link:active {
+    color: #1f6fd0;
+    text-decoration: underline;
+}
+
 .st-site-btn {
     display: inline-flex;
     align-items: center;
@@ -227,6 +255,12 @@ select.st-input {
     text-decoration: none;
 }
 
+/* 「选择数据列」必选列（资源名称、分享链接）：禁用但保持可读，避免浏览器默认灰色过淡 */
+.st-check input[type="checkbox"]:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+}
+
 /* 「一键搭建静态资源站点」的"查看预览"链接按钮：弱化于"开始搭建"主按钮 */
 .st-preview-link {
     display: inline-flex;
@@ -251,6 +285,7 @@ select.st-input {
 .st-preview-link:hover {
     color: var(--theme-primary, #ff6b6b);
     background: rgba(255, 107, 107, .08);
+    background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 8%, transparent);
     text-decoration: none;
 }
 
@@ -321,6 +356,136 @@ select.st-input {
     margin-left: 6px;
 }
 
+/* "新人快速开通网盘推广权限"卡片的 card-sub 内：查询下级验证结果行
+   是下级 → 绿色"验证成功" + 主色"退出账号"链接；不是下级 → 橙色"未邀请" */
+.st-coldstart-verify {
+    display: block;
+    margin-top: 4px;
+    font-weight: 600;
+    color: var(--theme-text, #333);
+}
+
+.st-coldstart-verify .st-verify-ok {
+    margin-left: 4px;
+    color: #34c28d;
+}
+
+.st-coldstart-verify .st-verify-no {
+    margin-left: 4px;
+    color: #e5a23c;
+}
+
+.st-coldstart-verify .st-verify-tip {
+    margin-left: 10px;
+    font-weight: 500;
+    color: var(--theme-text, #333);
+}
+
+.st-coldstart-verify .st-logout {
+    margin-left: 10px;
+    font-weight: 500;
+    color: var(--theme-primary, #2b7ff5);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* "退出账号"确认弹窗（页面布局未引入 layer，自建模态框，与广告弹窗一致的动态建 DOM 模式；
+   类名用独立前缀 st-exit-*，避免与下方"确认转存弹窗"的 st-modal-* 同名类互相覆盖） */
+.st-exit-mask {
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, .55);
+    animation: st-exit-fade .2s ease;
+}
+
+.st-exit-box {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 360px;
+    background: var(--theme-surface, #fff);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+    animation: st-exit-in .25s ease;
+}
+
+.st-exit-title {
+    padding: 18px 20px 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--theme-text, #333);
+    text-align: center;
+}
+
+.st-exit-body {
+    padding: 12px 20px 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--theme-text, #333);
+    text-align: center;
+}
+
+.st-exit-body p {
+    margin: 0;
+}
+
+.st-exit-body .st-exit-tip {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--theme-text-secondary, #999);
+}
+
+.st-exit-btns {
+    display: flex;
+    border-top: 1px solid var(--theme-border, #f0f0f0);
+}
+
+.st-exit-btn {
+    flex: 1;
+    height: 46px;
+    border: none;
+    background: none;
+    font-size: 15px;
+    color: var(--theme-text-secondary, #666);
+    cursor: pointer;
+}
+
+.st-exit-btn + .st-exit-btn {
+    border-left: 1px solid var(--theme-border, #f0f0f0);
+}
+
+.st-exit-ok {
+    font-weight: 600;
+    color: var(--theme-primary, #2b7ff5);
+}
+
+.st-exit-ok:active {
+    background-color: rgba(0, 0, 0, .04);
+}
+
+.st-exit-cancel:active {
+    background-color: rgba(0, 0, 0, .04);
+}
+
+@keyframes st-exit-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes st-exit-in {
+    from { transform: scale(.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
 
 /* 提示文字中的行内链接（如"采集资源"）：主色 + 下划线，可点击辨识 */
 .st-form-tip a,
@@ -380,6 +545,7 @@ select.st-input {
     background: var(--theme-primary-gradient, linear-gradient(135deg, #ff6b6b, #ff8e53));
     background-color: var(--theme-primary, #ff6b6b);
     box-shadow: 0 4px 12px rgba(255, 107, 107, .28);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-primary, #ff6b6b) 28%, transparent);
 }
 
 /* 栏目内卡片不再需要额外的上间距（由 .st-row 的 gap 统一控制） */
@@ -404,7 +570,9 @@ select.st-input {
     vertical-align: middle;
     color: var(--theme-primary, #ff6b6b);
     background: rgba(255, 107, 107, .1);
+    background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 10%, transparent);
     border: 1px solid rgba(255, 107, 107, .25);
+    border: 1px solid color-mix(in srgb, var(--theme-primary, #ff6b6b) 25%, transparent);
 }
 
 .st-tag.is-new {
@@ -413,9 +581,37 @@ select.st-input {
     border-color: rgba(40, 167, 69, .25);
 }
 
+/* 访问密码标签：文中密码用主色小标签展示，醒目且便于单击选中复制 */
+.iv-item-desc .st-pwd-tag {
+    display: inline-block;
+    margin: 0 2px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    color: #fff;
+    background: var(--theme-primary, #ff6b6b);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+    vertical-align: 1px;
+    user-select: all;
+    -webkit-user-select: all;
+}
+
 /* 未开放功能的按钮：置灰且不可点击，避免点击无响应 */
 .st-submit[disabled],
 .st-submit[disabled]:hover {
+    opacity: .55;
+    cursor: not-allowed;
+    filter: grayscale(.2);
+}
+
+/* 表单锁定态（未验证邀请成功 / 查询结果不是下级）：
+   面板内输入框、下拉框整体置灰不可操作，引导用户先在「下级查询」页验证
+   （body 上由 setLockedForm 动态添加/移除 .st-form-locked） */
+.st-form-locked input[disabled],
+.st-form-locked select[disabled],
+.st-form-locked button[disabled] {
     opacity: .55;
     cursor: not-allowed;
     filter: grayscale(.2);
@@ -777,19 +973,32 @@ select.st-input {
     font-weight: 600;
     line-height: 1.5;
     color: var(--theme-text, #333);
+    cursor: pointer;
 }
 
+/* 伸缩图标：位于问题右侧（同行右端），展开时旋转 90° */
 .st-faq-q i {
     margin-top: 3px;
+    margin-left: auto;
     color: var(--theme-primary, #ff6b6b);
+    transition: transform .25s ease;
 }
 
+.st-faq-item.is-open .st-faq-q i {
+    transform: rotate(90deg);
+}
+
+/* 答案默认收起，点击问题后展开（is-open 类由页面脚本切换） */
 .st-faq-a {
+    display: none;
     margin-top: 6px;
-    padding-left: 18px;
     font-size: 13px;
     line-height: 1.7;
     color: var(--theme-text-secondary, #666);
+}
+
+.st-faq-item.is-open .st-faq-a {
+    display: block;
 }
 
 .st-faq-a a {
@@ -848,6 +1057,9 @@ select.st-input {
 }
 
 .st-theme-card {
+    /* border-box：flex-basis 计算包含内边距/边框，窄容器（如弹窗右栏）下两列也能精确排布，
+       否则 content-box 会因 padding+border 撑宽溢出而被迫换行为单列 */
+    box-sizing: border-box;
     flex: 0 0 calc(50% - 10px);
     min-width: 0;
     padding: 12px 14px;
@@ -869,6 +1081,7 @@ select.st-input {
 .st-theme-card.active {
     border-color: var(--theme-primary, #ff6b6b);
     box-shadow: 0 2px 12px rgba(255, 107, 107, .22);
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--theme-primary, #ff6b6b) 22%, transparent);
 }
 
 .st-theme-card-title {
@@ -898,12 +1111,46 @@ select.st-input {
     color: var(--theme-muted, #999);
 }
 
+/* ---------- 一键搭建静态资源站点：双列布局（左侧字段 | 右侧主题） ---------- */
+.st-site-form {
+    /* 覆盖 .st-cookie-form 的 720px 上限，双列铺满卡片宽度 */
+    max-width: none;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 28px;
+}
+
+.st-site-form-left,
+.st-site-form-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+/* 左右两列均分卡片宽度 */
+.st-site-form-left,
+.st-site-form-right {
+    flex: 1 1 0;
+}
+
 /* ---------- 移动端 ---------- */
 @media (max-width: 900px) {
     /* 两栏在窄屏下堆叠为单列 */
     .st-row {
         flex-direction: column;
         gap: 14px;
+    }
+
+    /* 搭建静态站点表单：双列在窄屏下堆叠为单列（左侧字段 → 右侧主题） */
+    .st-site-form {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .st-site-form-right {
+        flex: 0 0 auto;
+        width: 100%;
     }
 
     /* 堆叠后箭头指向下方 */
@@ -938,4 +1185,392 @@ select.st-input {
     .st-btn {
         width: 100%;
     }
+}
+
+/* ==========================================================================
+   面板文字整体放大 +2px（2026-12-10 需求）
+   覆盖范围：面板标题 / 标签 / 提示 / 按钮 / 弹窗 / FAQ / 页脚等面板内文字；
+   表单输入框内文本（.iv-input / .st-input / .st-textarea / 只读手机号框）保持不变
+   注：start.css 在 invite-search.css 之后加载，此处覆盖只影响 start 页面
+   ========================================================================== */
+
+/* 原 18px → 20px */
+.iv-card .card-head {
+    font-size: 20px;
+}
+
+/* 原 16px → 18px */
+.st-flow-arrow,
+.st-modal-title {
+    font-size: 18px;
+}
+
+/* 原 14px → 16px */
+.iv-item-title,
+.iv-lead,
+.st-check,
+.st-submit,
+.st-preview-link,
+.st-progress-title,
+.st-faq-q {
+    font-size: 16px;
+}
+
+/* 原 13px → 15px */
+.iv-card .card-sub,
+.st-label,
+.st-form-msg,
+.st-site-tip,
+.st-site-btn,
+.st-result-summary,
+.st-modal-total-unit,
+.st-modal-size,
+.st-modal-cat,
+.st-faq-a,
+.st-footer p,
+.st-theme-card-title {
+    font-size: 15px;
+}
+
+/* 原 12px → 14px */
+.iv-item-desc,
+.st-form-tip,
+.st-badge,
+.st-tag,
+.st-transfer-result,
+.st-cancel-btn,
+.st-step-no,
+.st-modal-tip,
+.st-theme-card-desc,
+.st-no {
+    font-size: 14px;
+}
+
+/* 原 20px → 22px */
+.st-modal-close {
+    font-size: 22px;
+}
+
+/* 原 38px → 40px */
+.st-modal-total-num {
+    font-size: 40px;
+}
+
+/* 原 10px → 12px（外链小图标） */
+.st-form-tip a[target="_blank"]::after {
+    font-size: 12px;
+}
+
+/* ==========================================================================
+   "新人快速开通网盘推广权限"面板（2026-12-10 需求）
+   1. 步骤序号圆标（.iv-flow-no）移到步骤卡片外侧（左侧垂直居中）
+   2. 步骤卡片内的按钮（.iv-item-btn）增高
+   注：仅用 .st-card 作用域覆盖，不影响 InviteSearch 页共用样式
+   ========================================================================== */
+
+/* 步骤卡片作为序号定位参考；宽度加宽（原 calc(50% - 8px)） */
+.st-card .iv-flow-item {
+    position: relative;
+    width: calc(70% - 8px);
+}
+
+/* 序号圆标：从卡片内部移出到卡片左侧外部，垂直居中 */
+/* 原 font-size 12px → 14px（+2px） */
+/* 2026-12-10 增加内边距：数字与圆边留白，圆标直径 22px → 30px，仍为正圆 */
+/* 修复：全局 box-sizing: border-box（invite-search.css 第 9 行）下，单独加 padding 会压缩
+   content 区（22px→14px），而基础 line-height:22px 的行盒溢出到圆底，数字跑到底部。
+   显式放大直径到 30px，并让 line-height 与 padding 压缩后的 content（30-4*2=22px）等高，
+   数字即可垂直居中，同时呈现 4px 内边距效果。 */
+.st-card .iv-flow-item > .iv-flow-no {
+    position: absolute;
+    left: -40px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    line-height: 22px;
+    padding: 4px;
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(255, 107, 107, .35);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--theme-primary, #ff6b6b) 35%, transparent);
+}
+
+/* 卡片内按钮：增高（原 padding 5px 14px / font-size 12px） */
+.st-card .iv-flow-item > .iv-item-btn {
+    padding: 10px 18px;
+    font-size: 14px;
+    border-radius: 8px;
+}
+
+/* 移动端：卡片占满整行，序号移到卡片顶部居中（完全位于卡片内部）
+   修复 2026-12-10：
+   1）原 top:-9px + translate(-50%,-50%) 会让圆标按自身 30px 高度再上移 15px，
+      导致序号大半悬于卡片顶部上方、紧贴顶边，视觉错乱；
+   2）原 margin-left:30px + width:calc(100% - 30px) 使卡片右移后，
+      left:50% 的序号水平中心整体偏右，不居中。
+   现改为：卡片取消左侧留白并满宽，顶部 padding 为序号预留空间，
+   序号在卡片宽度正中心完整显示，不与正文重叠。 */
+@media (max-width: 640px) {
+    .st-card .iv-flow-item {
+        margin-left: 0;
+        width: 100%;
+        padding-top: 38px;
+    }
+
+    .st-card .iv-flow-item > .iv-flow-no {
+        left: 50%;
+        top: 4px;
+        transform: translateX(-50%);
+    }
+}
+
+/* ==========================================================================
+   面板弹窗（iframe）：上传网盘Cookie / 一键搭建静态资源站点 / 一键导出资源表格
+   start 页"去上传 / 去使用"按钮触发，弹窗内 iframe 加载独立承载页
+   遮罩复用 .st-modal-mask（弹窗 HTML 中已引用）
+   ========================================================================== */
+.st-panel-modal {
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.st-panel-box {
+    position: relative;
+    width: 100%;
+    max-width: 1100px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--theme-surface, #fff);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+    animation: st-modal-in .25s ease;
+    overflow: hidden;
+}
+
+.st-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--theme-border, rgba(0, 0, 0, .06));
+    flex: none;
+}
+
+.st-panel-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--theme-text, #333);
+}
+
+.st-panel-close {
+    border: none;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--theme-text-secondary, #888);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.st-panel-close:hover {
+    color: var(--theme-primary, #ff6b6b);
+    background: rgba(255, 107, 107, .08);
+    background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 8%, transparent);
+}
+
+.st-panel-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.st-panel-frame {
+    display: block;
+    width: 100%;
+    /* 默认高度仅作 JS 自适应前的兜底；Index.cshtml 弹窗脚本会按承载页内容高度实时覆盖 */
+    height: 76vh;
+    border: none;
+    transition: height .2s ease;
+}
+
+@media (max-width: 640px) {
+    .st-panel-modal {
+        padding: 10px;
+    }
+
+    .st-panel-frame {
+        height: 84vh;
+    }
+}
+
+/* ---------- 一键导出资源表格：内容卡片收窄居中 ---------- */
+/* 弹窗盒子较宽（1100px），而该面板表单仅 720px，卡片铺满会显得过宽；
+   收窄到与表单同宽并水平居中，视觉更紧凑（仅作用于"一键导出资源表格"承载页） */
+#step-table.iv-card.st-card {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* ==========================================================================
+   加入转存互助群：必备条件 → 达标权益（2026-12-10）
+   原"3 步同级"改为两段式：左侧 1 个必备条件卡（主色渐变强调）→ 箭头
+   → 右侧"达标权益"2 个并列卡（去掉步骤序号，改用权益图标）
+   ========================================================================== */
+/* 卡片标题与副标题间距：原 4px → 14px */
+#step-flow .card-head {
+    margin-bottom: 14px;
+}
+
+/* 权益限制警告：红色文本 + 警告图标 */
+#step-flow .card-sub.st-card-sub-warn {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: #e53935;
+}
+
+#step-flow .card-sub.st-card-sub-warn i {
+    margin-top: 2px;
+    font-size: 15px;
+    color: #e53935;
+}
+
+.st-group-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) 28px minmax(0, 7fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+/* 必备条件卡：主题浅色渐变背景，突出"前置动作" */
+.st-group-cond {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    padding: 16px 16px 14px;
+    background: var(--theme-card-gradient, var(--theme-card, #f8fafc));
+    border: 1px solid var(--theme-border, #eef0f5);
+}
+
+.st-group-cond .iv-item-desc {
+    flex: 1;
+}
+
+.st-group-cond .iv-item-btn {
+    align-self: flex-start;
+    margin-top: 10px;
+}
+
+/* 达标权益区：区块标签 + 两个权益卡并列 */
+.st-group-rewards {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.st-group-rewards .iv-item-list {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    align-content: stretch;
+    gap: 8px;
+}
+
+.st-group-rewards li {
+    background: var(--theme-surface, #fff);
+}
+
+/* 两个权益卡之间的加号：表示"并列权益"，去掉卡片边框背景只留符号 */
+.st-group-rewards li.iv-item-plus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--theme-primary, #ff6b6b);
+    user-select: none;
+}
+
+.st-group-rewards li .iv-item-btn {
+    margin-top: auto;
+}
+
+/* 区块角标：必备条件（主色）/ 达标权益（浅主色） */
+.st-group-tag {
+    align-self: flex-start;
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 5px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+    color: #fff;
+    background: var(--theme-primary, #ff6b6b);
+}
+
+.st-group-tag--reward {
+    background: var(--theme-primary-light, #f39c6b);
+}
+
+/* 权益图标 */
+.st-group-ico {
+    font-size: 16px;
+    color: var(--theme-primary, #ff6b6b);
+}
+
+/* 条件 → 权益 箭头 */
+.st-group-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: var(--theme-primary, #ff6b6b);
+}
+
+@media (max-width: 640px) {
+    .st-group-flow {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .st-group-arrow {
+        transform: rotate(90deg);
+        font-size: 20px;
+    }
+
+    .st-group-rewards .iv-item-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   步骤卡片描述中的行内链接（.iv-item-desc a，如"静态站点示例""资源分类在线Excel示例"）：
+   主色 + 下划线，明确可点击；覆盖 bootstrap 全局 a 样式（text-decoration:none）
+   ========================================================================== */
+.iv-item-desc a,
+.iv-item-desc a:link,
+.iv-item-desc a:visited {
+    color: var(--theme-primary, #2b7ff5);
+    text-decoration: underline;
+}
+
+.iv-item-desc a:hover,
+.iv-item-desc a:active {
+    color: #1f6fd0;
+    text-decoration: underline;
 }

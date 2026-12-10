@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AggPanSearch.Business.PanManage
 {
     /// <summary>
-    /// 描 述：静态资源站点内置样式生成（index.html / category.html 内联引用，与 assets/site.css 内容一致）。
+    /// 描 述：静态资源站点内置样式生成（index.html 内联引用，与 assets/site.css 内容一致）。
     /// 布局：st-site-head（含标题/副标题/站内搜索框）→ st-page 左右两栏（左侧 st-cat-bar 分类粘性导航，右侧 st-main 内容区）。
     /// 分类 chips 为锚点链接，配合 html{scroll-behavior:smooth} 点击后平滑滚动到对应分类区块（.st-block）。
     /// 支持主题换肤：首个参数 theme 取 red/blue/green/dark（与后台"切换主题"一致），
@@ -113,16 +113,13 @@ a{text-decoration:none}
 .st-item .st-act{flex-shrink:0;padding:4px 12px;border-radius:999px;color:#fff;background:linear-gradient(135deg,#ff6b6b,#ff8e53);font-size:12px;transition:opacity .2s ease}
 .st-item:hover .st-act{opacity:.88}
 
-/* 分类区块（category.html 锚点 section） */
+/* 分类区块（index.html 锚点 section） */
 .st-block{margin-top:26px;scroll-margin-top:16px}
 .st-block:first-child{margin-top:0}
 .st-block .st-content{margin-top:0}
 
 /* 搜索空结果提示 */
 .st-empty{text-align:center;color:#9aa2b0;font-size:13px;padding:56px 16px;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-top:20px}
-
-/* 页脚 */
-.st-site-foot{text-align:center;color:#9aa2b0;font-size:12px;padding:26px 16px 30px;border-top:1px solid #f0f0f0;margin-top:20px}
 
 /* 回到顶部按钮：固定右下角，滚动后淡入，点击平滑回顶 */
 .st-top-btn{position:fixed;right:24px;bottom:36px;width:44px;height:44px;border:0;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#ff6b6b,#ff8e53);box-shadow:0 4px 14px rgba(255,107,107,.35);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .25s ease,visibility .25s ease,transform .25s ease;z-index:99}

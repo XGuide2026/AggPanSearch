@@ -1,0 +1,73 @@
+@{
+    // 弹窗承载页：由 start 页"加入"按钮以 iframe 弹窗方式打开
+    // 独立无布局页面（不显示站点头部/页脚/导航），屏蔽 SEO
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["CanonicalPath"] = null;
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="/lib/fontawesome/4.7.0/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261209u" />
+    <link rel="stylesheet" href="/console/css/start.css?v=20261210x" />
+    <style>
+        /* 主题变量：与前台 _Layout.cshtml 各主题取值一致，跟随后台"切换主题"设置（如海洋蓝） */
+        @await Html.PartialAsync("_ThemeVars")
+        body {
+            margin: 0;
+            background: var(--theme-background, #f2f4f8);
+            color: var(--theme-text, #333);
+        }
+    </style>
+</head>
+<body>
+    <div class="iv-page" style="padding:18px 16px 22px;">
+
+        <!-- 加入转存互助群：必备条件 → 达标权益 -->
+        <div class="iv-card st-card" id="step-flow">
+            <div class="card-head"><i class="fa fa-users"></i>加入互助群，免费获得网盘赠送的权益，新人冷启动必备</div>
+            <p class="card-sub st-card-sub-warn"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i>免费的网盘权益仅限用户参与网盘拉新，不允许靠转存互助群来获利、白嫖网盘会员、白嫖网盘容量</p>
+
+            <div class="st-group-flow">
+                <!-- 必备条件：唯一的动作项 -->
+                <div class="st-group-cond">
+                    <span class="st-group-tag">必备条件</span>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title">达标移动端转存 30 次</span>
+                    </div>
+                    <p class="iv-item-desc">加入转存互助群，按群内任务完成移动端转存，累计 30 次即视为达标，权益由网盘官方自动发放。</p>
+                </div>
+
+                <div class="st-group-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></div>
+
+                <!-- 达标权益：并列展示的两项结果 -->
+                <div class="st-group-rewards">
+                    <span class="st-group-tag st-group-tag--reward">达标权益</span>
+                    <ul class="iv-item-list">
+                        <li>
+                            <div class="iv-item-head">
+                                <i class="fa fa-gift st-group-ico"></i>
+                                <span class="iv-item-title">领取 15 天 SVIP</span>
+                            </div>
+                            <p class="iv-item-desc">网盘官方自动发放 15 天 SVIP，期间可高速下载、大容量转存。</p>
+                        </li>
+                        <li class="iv-item-plus" aria-hidden="true">+</li>
+                        <li>
+                            <div class="iv-item-head">
+                                <i class="fa fa-hdd-o st-group-ico"></i>
+                                <span class="iv-item-title">扩容至 20T</span>
+                            </div>
+                            <p class="iv-item-desc">新人默认仅 1T 容量，扩容20T后即可转存并分享更多资源。</p>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

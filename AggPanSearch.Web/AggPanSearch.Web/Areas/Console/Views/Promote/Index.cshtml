@@ -1,0 +1,241 @@
+@{
+    // 屏蔽 SEO：本页不在任何导航/页脚/站点地图中出现，也无对外入口链接
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["Title"] = "高效合规推广 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["SeoTitle"] = "高效合规推广 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["CanonicalPath"] = null;
+}
+@section Head {
+    @* 复用 invite-search.css 中的步骤条 / 面板 / 条目等基础样式 *@
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261209v" />
+    @* 与"新人快速冷启动"页保持一致的整体字体放大 +2px（start.css 中 .iv-item-title/.iv-item-desc 等为全局覆盖） *@
+    <link rel="stylesheet" href="/console/css/start.css?v=20261210z" />
+    <style>
+        /* 高效合规推广面板：面板标题 / 副标题 / 加入按钮与 start 页对齐
+           （start.css 已覆盖条目标题 16px / 描述 14px，此处补齐 start.css 未涉及的面板级类） */
+        .iv-panel-title {
+            font-size: 20px;
+        }
+
+        .iv-panel-sub {
+            font-size: 15px;
+        }
+
+        #step-promote .iv-item-btn {
+            font-size: 14px;
+            padding: 10px 18px;
+            border-radius: 8px;
+            /* 覆盖 invite-search.css 的 margin-top:auto，加大按钮与上方描述内容的间距 */
+            margin-top: 20px;
+        }
+    </style>
+}
+
+<div class="iv-page">
+    @* 流程步骤条：当前处于第 3 步"高效合规推广" *@
+    <nav class="iv-steps" aria-label="拉新流程">
+        <a class="iv-step" href="/console/invite" data-step="step-query">
+            <span class="iv-step-no">1</span>
+            <span class="iv-step-text">下级查询</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step" href="/console/start" data-step="step-coldstart">
+            <span class="iv-step-no">2</span>
+            <span class="iv-step-text">新人快速冷启动</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step is-active" href="/console/promote" data-step="step-promote">
+            <span class="iv-step-no">3</span>
+            <span class="iv-step-text">高效合规推广</span>
+        </a>
+    </nav>
+
+    <h1 class="iv-hero-title">高效合规推广</h1>
+
+    <!-- 推广面板：高效合规推广（多渠道合规推广，让资源被更多人看到） -->
+    <div class="iv-panels">
+        <div class="iv-panel" id="step-promote">
+            <h2 class="iv-panel-title"><i class="fa fa-bullhorn"></i>高效合规推广</h2>
+            @* 副标题内会由页面脚本按「下级查询」页保存的验证结果动态追加：下级{手机号}验证成功 / 下级{手机号}未邀请 *@
+            <p class="iv-panel-sub" id="promotePanelSub">多渠道合规推广，让资源被更多人看到</p>
+            <ul class="iv-item-list">
+                <li class="iv-item-full">
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>X创作助力群</span>
+                    </div>
+                    <p class="iv-item-desc">推特发帖，群内加热（点赞、收藏、评论），发帖效果更佳</p>
+                    <a class="iv-item-btn" href="https://www.kdocs.cn/l/caABN0YkNNzz?linkname=fyKGaBIQQV" target="_blank" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>高质量网盘交流群</span>
+                    </div>
+                    <p class="iv-item-desc">同行交流、分享推广方法、分享副业赚钱、资源共享、广告合作</p>
+                    <a class="iv-item-btn" href="https://www.kdocs.cn/l/caABN0YkNNzz?linkname=KI7wGqrJar" target="_blank" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>网盘资源分享群</span>
+                    </div>
+                    <p class="iv-item-desc">30+微信网盘资源资源群，这里大多数都是普通用户，支持你随意转发，尽量保持图文并茂，有详细介绍效果更佳。</p>
+                    <a class="iv-item-btn" href="https://www.kdocs.cn/l/caABN0YkNNzz?linkname=XRgigsmv3y" target="_blank" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>网盘资源共享群</span>
+                    </div>
+                    <p class="iv-item-desc">4+网盘资源共享群，1000+网盘推广同行，任意分享你的高质量网盘资源。</p>
+                    <a class="iv-item-btn" href="https://www.kdocs.cn/l/caABN0YkNNzz?linkname=WjO6DdbEik" target="_blank" rel="noopener">加入</a>
+                </li>
+                <li>
+                    <div class="iv-item-head">
+                        <span class="iv-item-title"><i class="fa fa-user"></i>国内自媒体加热群</span>
+                    </div>
+                    <p class="iv-item-desc">支持B站、微信公众号、小红书、知乎等冷启动助力！</p>
+                    <a class="iv-item-btn" href="https://www.kdocs.cn/l/caABN0YkNNzz?linkname=IqSwXIvQYI" target="_blank" rel="noopener">加入</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="/console/js/console-team.js?v=20261209a"></script>
+    <script>
+        // ---------- "高效合规推广"面板：iv-panel-sub 展示「查询下级」验证结果（与 start 页一致） ----------
+        // 数据来自「下级查询」页写入的 ConsoleTeam 共享存储：
+        //   是下级   → "下级{手机号}验证成功" + "退出账号"链接（点击清除保存的查询结果）+ "你可以使用以下4个权益"
+        //   不是下级 → "下级{手机号}未邀请" + "无法使用以下权益"
+        //   从未查询 → 仅展示默认提示文字
+        (function () {
+            'use strict';
+            var subEl = document.getElementById('promotePanelSub');
+            if (!subEl || !window.ConsoleTeam) { return; }
+
+            var TIP = '多渠道合规推广，让资源被更多人看到';
+
+            function escText(v) {
+                if (v === null || v === undefined) { return ''; }
+                var d = document.createElement('div');
+                d.textContent = String(v);
+                return d.innerHTML;
+            }
+
+            function render() {
+                var data = window.ConsoleTeam.load();
+                var html = escText(TIP);
+                if (data && data.mobile) {
+                    var mobile = escText(data.mobile);
+                    if (data.isInvite) {
+                        html += '<span class="st-coldstart-verify">下级' + mobile +
+                            '<span class="st-verify-ok">验证成功</span>' +
+                            '<a href="javascript:void(0)" class="st-logout" id="stLogoutLink" rel="noopener">退出账号</a>' +
+                            '<span class="st-verify-tip">你可以使用以下4个权益</span></span>';
+                    } else {
+                        html += '<span class="st-coldstart-verify">下级' + mobile +
+                            '<span class="st-verify-no">未邀请</span>' +
+                            '<a href="javascript:void(0)" class="st-logout" id="stLogoutLink" rel="noopener">退出账号</a>' +
+                            '<span class="st-verify-tip">无法使用以下权益</span></span>';
+                    }
+                }
+                subEl.innerHTML = html;
+            }
+
+            // 退出账号：先弹确认框，确认后再清除共享存储中的查询结果并恢复默认提示；
+            // 各面板（iframe 承载页）下次打开时自然回到"尚未查询"状态，需重新在「下级查询」页验证
+            subEl.addEventListener('click', function (e) {
+                var t = e.target;
+                if (!t || t.id !== 'stLogoutLink') { return; }
+                e.preventDefault();
+                var data = window.ConsoleTeam.load();
+                var mobile = (data && data.mobile) ? escText(data.mobile) : '';
+                showLogoutConfirm(mobile, function () {
+                    if (window.ConsoleTeam.clear()) { render(); }
+                });
+            });
+
+            // 自建确认弹窗（页面布局未引入 layer，沿用广告弹窗动态建 DOM 的模式）
+            function showLogoutConfirm(mobile, onConfirm) {
+                var old = document.getElementById('stLogoutModal');
+                if (old && old.parentNode) { old.parentNode.removeChild(old); }
+                var mask = document.createElement('div');
+                mask.className = 'st-exit-mask';
+                mask.id = 'stLogoutModal';
+                var h = '<div class="st-exit-box">'
+                    + '<div class="st-exit-title">退出提示</div>'
+                    + '<div class="st-exit-body">'
+                    + '<p>你确定退出当前账号' + mobile + '？</p>'
+                    + '<p class="st-exit-tip">如想重新登录，在下级查询页面重新查询结果即可！</p>'
+                    + '</div>'
+                    + '<div class="st-exit-btns">'
+                    + '<button type="button" class="st-exit-btn st-exit-cancel">取消</button>'
+                    + '<button type="button" class="st-exit-btn st-exit-ok">确认退出</button>'
+                    + '</div>'
+                    + '</div>';
+                mask.innerHTML = h;
+                document.body.appendChild(mask);
+
+                function close() {
+                    if (mask.parentNode) { mask.parentNode.removeChild(mask); }
+                }
+                mask.addEventListener('click', function (ev) {
+                    if (ev.target === mask) { close(); }
+                });
+                mask.querySelector('.st-exit-cancel').addEventListener('click', close);
+                mask.querySelector('.st-exit-ok').addEventListener('click', function () {
+                    close();
+                    if (typeof onConfirm === 'function') { onConfirm(); }
+                });
+            }
+
+            render();
+        })();
+    </script>
+    <script>
+        // ---------- 步骤条滚动高亮：交互与下级查询页一致 ----------
+        (function () {
+            'use strict';
+            var steps = Array.prototype.slice.call(document.querySelectorAll('.iv-step'));
+            if (steps.length === 0) { return; }
+
+            function setActive(id) {
+                for (var i = 0; i < steps.length; i++) {
+                    steps[i].classList.toggle('is-active', steps[i].getAttribute('data-step') === id);
+                }
+            }
+
+            for (var i = 0; i < steps.length; i++) {
+                (function (step) {
+                    step.addEventListener('click', function (e) {
+                        var href = step.getAttribute('href') || '';
+                        // 跨页链接（如 /console/start、/console/start）：交给浏览器默认跳转
+                        if (href.charAt(0) === '/') { return; }
+                        var id = step.getAttribute('data-step');
+                        var target = document.getElementById(id);
+                        if (!target) { return; }
+                        e.preventDefault();
+                        setActive(id);
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        if (window.history && history.replaceState) {
+                            history.replaceState(null, '', '#' + id);
+                        }
+                    });
+                })(steps[i]);
+            }
+
+            if ('IntersectionObserver' in window) {
+                var observer = new IntersectionObserver(function (entries) {
+                    for (var i = 0; i < entries.length; i++) {
+                        if (entries[i].isIntersecting) {
+                            setActive(entries[i].target.id);
+                        }
+                    }
+                }, { rootMargin: '-140px 0px -55% 0px', threshold: 0 });
+                for (var j = 0; j < steps.length; j++) {
+                    var t = document.getElementById(steps[j].getAttribute('data-step'));
+                    if (t) { observer.observe(t); }
+                }
+            }
+        })();
+    </script>
+}

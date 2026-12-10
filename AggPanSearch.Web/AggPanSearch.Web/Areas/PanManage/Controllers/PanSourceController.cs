@@ -12,6 +12,7 @@ using AggPanSearch.Web.Controllers;
 using AggPanSearch.Entity.PanManage;
 using AggPanSearch.Business.PanManage;
 using AggPanSearch.Model.Param.PanManage;
+using AggPanSearch.Service.PanManage;
 
 namespace AggPanSearch.Web.Areas.PanManage.Controllers
 {
@@ -113,6 +114,217 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         {
             TData obj = await panSourceBLL.DeleteForm(ids);
             return Json(obj);
+        }
+
+        /// <summary>
+        /// 「本地资源」导出（POST /PanManage/PanSource/ExportTableJson）。
+        /// 复用前台「一键导出资源表格」的同一套生成器（ResourceTableExcelBuilder / ResourceTableMarkdownBuilder），
+        /// 读取本地资源表（pan_source）按当前筛选（关键词 + 资源分类）导出：
+        /// - xlsx：每个资源分类一个工作表（Sheet）的工作簿，列为「资源名称、分享链接」；
+        /// - md：一个总 md（所有分类资源汇总）+ 每个有资源的分类一个 md 文件组成 zip 包，列为「资源名称、分享链接、文件大小、资源图片、资源介绍」。
+        /// 失败返回 JSON {success,msg}，不泄露内部细节。
+        /// </summary>
+        [HttpPost]
+        [AuthorizeFilter("pan:pansource:search")]
+        public async Task<ActionResult> ExportTableJson(string keyword, long? source_category_id, string format)
+        {
+            keyword = (keyword ?? "").Trim();
+            format = (format ?? "").Trim().ToLowerInvariant();
+            if (format != "md") format = "xlsx";
+
+            // 分类筛选与页面侧栏口径一致：''/null 全部、0 未分类、具体分类 Id。
+            // pan_source.SourceCategoryId 为 int 列，雪花 ID 超出 int 范围时不可能有归属资源，直接导出空。
+            int? categoryId = null;
+            if (source_category_id.HasValue)
+            {
+                long v = source_category_id.Value;
+                if (v == 0) categoryId = 0;
+                else if (v > 0 && v <= int.MaxValue) categoryId = (int)v;
+                else return Json(new { success = false, msg = "没有可导出的资源数据" });
+            }
+
+            List<PanSourceEntity> items;
+            try
+            {
+                TData<List<PanSourceEntity>> obj = await panSourceBLL.GetList(new PanSourceListParam
+                {
+                    keyword = keyword,
+                    source_category_id = categoryId
+                });
+                items = obj == null || obj.Tag != 1 || obj.Data == null
+                    ? new List<PanSourceEntity>()
+                    : obj.Data;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "查询资源失败，请稍后重试" });
+            }
+            if (items.Count == 0)
+            {
+                return Json(new { success = false, msg = "没有可导出的资源数据，请调整筛选条件后重试" });
+            }
+
+            // 网站网址（pan_conf.web_address）：图片相对路径拼成完整地址；未配置时保留原路径，不影响导出
+            string webAddress = await GetWebAddress();
+
+            // 分类名称映射（读取失败不影响导出，分类名缺失的资源归入「未分类」）
+            var categoryNameMap = await GetCategoryNameMap();
+
+            // 按分类分组：未绑定分类（null/0/名称缺失）归入「未分类」，固定在最后
+            const string unclassified = "未分类";
+            var sheetsByName = new Dictionary<string, ResourceTableExcelBuilder.Sheet>(StringComparer.Ordinal);
+            var sheetOrder = new List<string>();
+            foreach (var item in items.OrderByDescending(t => t.BaseCreateTime ?? DateTime.MinValue))
+            {
+                string catName = string.Empty;
+                if (item.SourceCategoryId.HasValue && item.SourceCategoryId.Value > 0
+                    && categoryNameMap.TryGetValue(item.SourceCategoryId.Value, out string resolvedCat))
+                {
+                    catName = resolvedCat;
+                }
+                if (catName.Length == 0)
+                {
+                    catName = unclassified;
+                }
+                if (!sheetsByName.TryGetValue(catName, out ResourceTableExcelBuilder.Sheet sheet))
+                {
+                    sheet = new ResourceTableExcelBuilder.Sheet { Name = catName };
+                    sheetsByName[catName] = sheet;
+                    sheetOrder.Add(catName);
+                }
+                sheet.Rows.Add(MapTableRow(item, webAddress));
+            }
+            var sheets = sheetOrder
+                .OrderBy(t => t == unclassified ? 1 : 0)
+                .ThenBy(t => t, StringComparer.Ordinal)
+                .Select(t => sheetsByName[t])
+                .ToList();
+
+            if (format == "md")
+            {
+                // Markdown 导出（含 HTML 飞书文件夹）：列：资源名称、分享链接、文件大小、资源图片、资源介绍
+                byte[] mdZipBytes;
+                try
+                {
+                    mdZipBytes = ResourceTableExportHelper.BuildMarkdownZip(sheets,
+                        new List<string> { "title", "url", "size", "image", "intro" });
+                }
+                catch (Exception ex)
+                {
+                    LogHelper.Error(ex);
+                    return Json(new { success = false, msg = "Markdown 文件生成失败，请稍后重试" });
+                }
+                if (mdZipBytes == null || mdZipBytes.Length == 0)
+                {
+                    return Json(new { success = false, msg = "Markdown 文件生成失败，请稍后重试" });
+                }
+                return File(mdZipBytes, "application/zip", ResourceTableExportHelper.SanitizeFileName("本地资源", "本地资源") + ".zip");
+            }
+
+            // Excel 列：资源名称、分享链接
+            byte[] bytes;
+            try
+            {
+                bytes = ResourceTableExcelBuilder.BuildXlsx(sheets, new List<string> { "title", "url" });
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "表格生成失败，请稍后重试" });
+            }
+            if (bytes == null || bytes.Length == 0)
+            {
+                return Json(new { success = false, msg = "表格生成失败，请稍后重试" });
+            }
+            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "本地资源.xlsx");
+        }
+
+        /// <summary>
+        /// 「本地资源」下载静态资源站点（POST /PanManage/PanSource/DownloadStaticSiteZip）。
+        /// 数据源：pan_source 启用资源（Status=1 且非软删除），站点内容与前端「静态站点示例」一致
+        /// （单页 + 分类锚点 + 站内搜索），生成 index.html + assets/site.css 组成 ZIP 压缩包下载，
+        /// 解压后可直接部署为静态站点。无可用资源时返回 JSON {success,msg}。
+        /// </summary>
+        [HttpPost]
+        [AuthorizeFilter("pan:pansource:search")]
+        public async Task<ActionResult> DownloadStaticSiteZip()
+        {
+            byte[] zipBytes;
+            try
+            {
+                zipBytes = await StaticSiteGenerator.GenerateDownloadZipAsync(null);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "静态资源站点生成失败，请稍后重试" });
+            }
+            if (zipBytes == null || zipBytes.Length == 0)
+            {
+                return Json(new { success = false, msg = "没有可导出的资源数据，请先添加启用状态的本地资源" });
+            }
+            return File(zipBytes, "application/zip", "静态资源站点.zip");
+        }
+
+        /// <summary>读取网站网址配置（pan_conf.web_address），失败返回空串。</summary>
+        private async Task<string> GetWebAddress()
+        {
+            try
+            {
+                var confList = await new PanConfService().GetList(new PanConfListParam { ConfKey = "web_address" });
+                var confRow = confList?.FirstOrDefault(t => string.Equals(t.ConfKey?.Trim(), "web_address", StringComparison.OrdinalIgnoreCase));
+                return confRow?.ConfValue?.Trim() ?? string.Empty;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return string.Empty;
+            }
+        }
+
+        /// <summary>读取资源分类 Id→名称 映射（Id 为雪花 bigint），失败返回空字典。</summary>
+        private async Task<Dictionary<long, string>> GetCategoryNameMap()
+        {
+            var map = new Dictionary<long, string>();
+            try
+            {
+                var catObj = await new PanSourceCategoryBLL().GetList(new PanSourceCategoryListParam());
+                if (catObj != null && catObj.Data != null)
+                {
+                    foreach (var c in catObj.Data)
+                    {
+                        if (c == null || c.Id == null || c.Id.Value <= 0) continue;
+                        string catName = (c.Name ?? string.Empty).Trim();
+                        if (catName.Length > 0 && !map.ContainsKey(c.Id.Value))
+                        {
+                            map[c.Id.Value] = catName;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+            }
+            return map;
+        }
+
+        /// <summary>把本地资源记录映射为导出表格的一行（字段口径与前台「一键导出资源表格」一致）</summary>
+        private static ResourceTableExcelBuilder.Row MapTableRow(PanSourceEntity item, string webAddress)
+        {
+            return new ResourceTableExcelBuilder.Row
+            {
+                Title = (item.Title ?? string.Empty).Trim(),
+                PanType = ResourceTableExportHelper.PanTypeName(item.IsType),
+                Url = (item.Url ?? string.Empty).Trim(),
+                Code = (item.Code ?? string.Empty).Trim(),
+                FileSize = ResourceTableExportHelper.FormatTableSize(item.FileSize),
+                FileCount = item.FileCount.HasValue && item.FileCount.Value > 0 ? item.FileCount.Value.ToString() : string.Empty,
+                Validity = (item.ShareValidityPeriod ?? string.Empty).Trim(),
+                Image = ResourceTableExportHelper.FirstTableImage(item.VodPic, webAddress),
+                Intro = ResourceTableExportHelper.CleanTableIntro(item.VodContent),
+            };
         }
         #endregion
 

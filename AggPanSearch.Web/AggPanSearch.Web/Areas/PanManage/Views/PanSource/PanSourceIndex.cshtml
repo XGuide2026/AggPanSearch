@@ -195,6 +195,11 @@
         <a id="btnDelete" class="btn btn-danger disabled" onclick="deleteForm()"><i class="fa fa-remove"></i> 删除</a>
         @* 资源图片生成：打开独立弹窗，按图片生成模式生成图片并在弹窗内统一管理、保存（仅支持单选） *@
         <a id="btnScreenshot" class="btn btn-default disabled" onclick="startScreenshot()"><i class="fa fa-camera"></i> 图片生成</a>
+        @* 资源导出：复用前台「一键导出资源表格」的同一套生成器，受当前关键词与分类筛选影响 *@
+        <a id="btnExportExcel" class="btn btn-default" onclick="exportSources('xlsx')"><i class="fa fa-file-excel-o"></i> 导出Excel文件</a>
+        <a id="btnExportMd" class="btn btn-default" onclick="exportSources('md')"><i class="fa fa-file-text-o"></i> 导出Markdown文件</a>
+        @* 静态资源站点下载：数据源与前端「静态站点示例」一致（pan_source 启用资源），生成 index.html + assets/site.css 的 zip 包，不受筛选条件影响 *@
+        <a id="btnDownloadStaticSite" class="btn btn-default" onclick="downloadStaticSite()"><i class="fa fa-globe"></i> 下载静态资源站点</a>
     </div>
     @* 右列容器：资源分类侧栏与图文卡片表格并排，整体沿用 collect-card-table 的卡片外壳
        （保留 #gridTable：分页、勾选、请求仍由 bootstrap-table 负责，卡片化由 renderCard 的单卡片列 +
@@ -568,6 +573,76 @@
 
         function deleteSourceRow(id) {
             deleteRows(id);
+        }
+
+        // 导出本地资源：格式 xlsx（列：资源名称、分享链接）/ md（列：资源名称、分享链接、文件大小、资源图片、资源介绍）。
+        // 携带当前筛选（关键词 + 分类侧栏），复用前台「一键导出资源表格」的生成器（ResourceTableExcelBuilder /
+        // ResourceTableMarkdownBuilder / ResourceTableHtmlBuilder）；md 压缩包内含「Markdown格式」与「HTML格式(可支持上传到飞书)」两个文件夹；
+        // 成功返回文件流直接触发下载，失败返回 JSON 时提示错误，不影响当前页面。
+        function exportSources(format) {
+            var label = format === 'md' ? 'Markdown 文件' : 'Excel 文件';
+            var params = new URLSearchParams();
+            params.append('keyword', $.trim($('#keyword').val() || ''));
+            params.append('source_category_id', currentSourceCategoryId === '' ? '' : currentSourceCategoryId);
+            params.append('format', format);
+            ys.msgSuccess('正在生成' + label + '，请稍候…');
+            fetch('@Url.Content("~/PanManage/PanSource/ExportTableJson")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: params.toString()
+            }).then(function (r) {
+                var contentType = (r.headers && r.headers.get('content-type')) || '';
+                if (contentType.indexOf('application/json') >= 0) {
+                    return r.json().then(function (res) {
+                        ys.msgError((res && res.msg) || '导出失败，请稍后重试');
+                    });
+                }
+                var fileName = '本地资源' + (format === 'md' ? '.zip' : '.xlsx');
+                return r.blob().then(function (blob) {
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+                    ys.msgSuccess('导出成功，文件已开始下载');
+                });
+            }).catch(function () {
+                ys.msgError('导出失败，请稍后重试');
+            });
+        }
+
+        // 下载静态资源站点：数据源为 pan_source 启用资源（与前端「静态站点示例」一致），
+        // 不受当前关键词/分类筛选影响；生成 index.html + assets/site.css 的 zip 包直接触发下载。
+        function downloadStaticSite() {
+            ys.msgSuccess('正在生成静态资源站点，请稍候…');
+            fetch('@Url.Content("~/PanManage/PanSource/DownloadStaticSiteZip")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: ''
+            }).then(function (r) {
+                var contentType = (r.headers && r.headers.get('content-type')) || '';
+                if (contentType.indexOf('application/json') >= 0) {
+                    return r.json().then(function (res) {
+                        ys.msgError((res && res.msg) || '下载失败，请稍后重试');
+                    });
+                }
+                return r.blob().then(function (blob) {
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = '静态资源站点.zip';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+                    ys.msgSuccess('静态资源站点已生成，文件开始下载');
+                });
+            }).catch(function () {
+                ys.msgError('下载失败，请稍后重试');
+            });
         }
 
         // ==================== 资源图片生成弹窗入口 ====================

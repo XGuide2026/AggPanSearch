@@ -1,0 +1,85 @@
+@{
+    // 弹窗承载页主题变量：与前台 Areas/UserFrontend/Views/Shared/_Layout.cshtml 中
+    // [data-theme] 各主题的取值一一对应，使 iframe 内 start.css / invite-search.css
+    // 的主配色跟随后台"网盘管理-切换主题"设置（如海洋蓝 blue），不再硬编码暖红。
+    // 非法主题值统一回退暖红（与 _Layout.cshtml 行为一致）。
+    var config = ViewData["Config"] as SiteConfig ?? new SiteConfig();
+    var themeName = config.Theme;
+    if (themeName != "red" && themeName != "blue" && themeName != "green" && themeName != "dark")
+    {
+        themeName = "red";
+    }
+}
+@if (themeName == "blue")
+{
+<text>:root {
+    --theme-primary: #4a90e2;
+    --theme-primary-light: #5fa3f0;
+    --theme-primary-gradient: linear-gradient(135deg, #4a90e2 0%, #5fa3f0 100%);
+    --theme-primary-hover: #3a7bc8;
+    --theme-secondary-gradient: linear-gradient(135deg, #5fa3f0 0%, #7eb8f7 100%);
+    --theme-tertiary-gradient: linear-gradient(135deg, #7eb8f7 0%, #9dcdff 100%);
+    --theme-background: #f0f4f8;
+    --theme-surface: #ffffff;
+    --theme-card: #f0f8ff;
+    --theme-card-gradient: linear-gradient(135deg, #f0f8ff 0%, #e6f2ff 100%);
+    --theme-text: #2c3e50;
+    --theme-text-secondary: #5a6c7d;
+    --theme-border: #e1e8ed;
+}</text>
+}
+else if (themeName == "green")
+{
+<text>:root {
+    --theme-primary: #27ae60;
+    --theme-primary-light: #2ecc71;
+    --theme-primary-gradient: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+    --theme-primary-hover: #229954;
+    --theme-secondary-gradient: linear-gradient(135deg, #2ecc71 0%, #58d68d 100%);
+    --theme-tertiary-gradient: linear-gradient(135deg, #58d68d 0%, #82e0aa 100%);
+    --theme-background: #f0f7f4;
+    --theme-surface: #ffffff;
+    --theme-card: #f0faf4;
+    --theme-card-gradient: linear-gradient(135deg, #f0faf4 0%, #e6f5eb 100%);
+    --theme-text: #1e3a2f;
+    --theme-text-secondary: #4a6356;
+    --theme-border: #d4e6dc;
+}</text>
+}
+else if (themeName == "dark")
+{
+<text>:root {
+    --theme-primary: #6366f1;
+    --theme-primary-light: #8b5cf6;
+    --theme-primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    --theme-primary-hover: #4f46e5;
+    --theme-secondary-gradient: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);
+    --theme-tertiary-gradient: linear-gradient(135deg, #a78bfa 0%, #c4b5fd 100%);
+    --theme-background: #0f0f1a;
+    --theme-surface: #1a1a2e;
+    --theme-card: #252538;
+    --theme-card-gradient: linear-gradient(135deg, #252538 0%, #1e1e32 100%);
+    --theme-text: #f0f0f5;
+    --theme-text-secondary: #a0a0b0;
+    --theme-border: #3a3a4a;
+    --theme-text-muted: #808090;
+}</text>
+}
+else
+{
+<text>:root {
+    --theme-primary: @config.HomeTheme;
+    --theme-primary-light: @config.HomeTheme;
+    --theme-primary-gradient: linear-gradient(135deg, @config.HomeTheme 0%, @config.HomeTheme 100%);
+    --theme-primary-hover: @config.HomeTheme;
+    --theme-secondary-gradient: linear-gradient(135deg, @config.HomeTheme 0%, @config.HomeTheme 100%);
+    --theme-tertiary-gradient: linear-gradient(135deg, @config.HomeTheme 0%, @config.HomeTheme 100%);
+    --theme-background: @config.HomeBackground;
+    --theme-surface: @config.OtherBackground;
+    --theme-card: @config.HomeBackground;
+    --theme-card-gradient: linear-gradient(135deg, @config.HomeBackground 0%, @config.OtherBackground 100%);
+    --theme-text: @config.HomeColor;
+    --theme-text-secondary: @config.HomeColor;
+    --theme-border: #f0f0f0;
+}</text>
+}

@@ -21,10 +21,10 @@ namespace AggPanSearch.Business.PanManage
         /// <summary>可访问的站点地址（托管通道配置并发布成功时返回）</summary>
         public string SiteUrl { get; set; } = string.Empty;
 
-        /// <summary>本站预览地址（相对路径，浏览器直接打开可预览 category.html）</summary>
+        /// <summary>本站预览地址（相对路径，浏览器直接打开可预览 index.html）</summary>
         public string PreviewUrl { get; set; } = string.Empty;
 
-        /// <summary>本站整站下载地址（相对路径，导出 index.html + category.html + assets/site.css 的 zip）</summary>
+        /// <summary>本站整站下载地址（相对路径，导出 index.html + assets/site.css 的 zip）</summary>
         public string DownloadUrl { get; set; } = string.Empty;
 
         /// <summary>本次搭建使用的网盘Cookie记录 id</summary>
@@ -34,7 +34,7 @@ namespace AggPanSearch.Business.PanManage
     /// <summary>
     /// 描 述：静态资源站点搭建服务（前台"一键搭建静态资源站点"面板）。
     /// 流程：保存日志 → 调用 <see cref="StaticSiteGenerator"/> 生成本地静态站点
-    /// （App_Data/static-sites/{mobile}/{recordId}/，含 index.html + category.html + assets/site.css）
+    /// （App_Data/static-sites/{mobile}/{recordId}/，含 index.html + assets/site.css）
     /// → 返回本站预览/下载地址；若 appsettings 已配置 StaticSiteHosting:ApiUrl / SiteUrlTemplate，
     /// 再调 <see cref="PublishCoreAsync"/> 上传托管并回填公开访问地址。
     /// </summary>

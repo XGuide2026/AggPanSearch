@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -15,8 +16,8 @@ namespace AggPanSearch.Business.PanManage
     /// <summary>
     /// 描 述：静态资源站点生成器（前台"一键搭建静态资源站点"面板）。
     /// 数据源：pan_source_share 转存分享记录（该手机号 + 该网盘Cookie记录下已转存分享的资源）；
-    /// 输出目录：App_Data/static-sites/{mobile}/{recordId}/，含 index.html + category.html + assets/site.css。
-    /// category.html 为单页 + 锚点形态：顶部锚点导航，页内每个分类一个 section（id=cat-N），样式内联与 site.css 一致。
+    /// 输出目录：App_Data/static-sites/{mobile}/{recordId}/，含 index.html + assets/site.css。
+    /// index.html 为单页 + 锚点形态：顶部锚点导航，页内每个分类一个 section（id=cat-N）。
     /// </summary>
     public static class StaticSiteGenerator
     {
@@ -47,6 +48,15 @@ namespace AggPanSearch.Business.PanManage
                 return result;
             }
 
+            // 0. 读取网站网址（pan_conf.web_address）：生成静态站点必须配置，用于把资源图片的相对路径拼成绝对地址；
+            //    未配置或读取失败（表不存在/数据库不可用）时直接返回失败，避免产出图片无法加载的站点。
+            string webAddress = await LoadWebAddress();
+            if (webAddress.Length == 0)
+            {
+                result.Message = "请先在后台「基础设置」中配置「网站网址（web_address）」，生成站点需要用它拼接资源图片的完整地址";
+                return result;
+            }
+
             // 1. 取数据：该用户 + 该网盘Cookie记录下的转存分享记录（非软删除）
             List<PanSourceShareEntity> shares;
             try
@@ -67,6 +77,46 @@ namespace AggPanSearch.Business.PanManage
             }
 
             // 2. 分类名称映射（读取失败不影响生成，分类名缺失的资源归入「未分类」）
+            var categoryNameMap = await LoadCategoryNameMap();
+
+            // 3. 分组：未绑定分类（null/0/名缺失）归入「未分类」，按名称排序，「未分类」固定末尾
+            var blocks = BuildBlocks(shares, categoryNameMap, hideEmptyCategories);
+
+            // 4. 写文件
+            string siteDir = GetSiteDir(mobile, recordId);
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(siteDir, "assets"));
+                File.WriteAllText(Path.Combine(siteDir, "index.html"),
+                    BuildIndexHtml(siteName, blocks, shares.Count, TotalSizeMb(shares), webAddress), new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(siteDir, "assets", "site.css"), StaticSiteCss.Build(theme), new UTF8Encoding(false));
+                // 部署包只保留单页 index.html：清理旧版本遗留的 category.html，避免解压后出现多余文件
+                string legacyCategory = Path.Combine(siteDir, "category.html");
+                if (System.IO.File.Exists(legacyCategory))
+                {
+                    try { System.IO.File.Delete(legacyCategory); } catch (Exception ex) { LogHelper.Error(ex); }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                result.Message = "写入站点失败，请稍后重试";
+                return result;
+            }
+
+            result.Success = true;
+            result.Message = "站点生成成功";
+            result.SiteDir = siteDir;
+            result.ItemCount = shares.Count;
+            result.CategoryCount = blocks.Count;
+            return result;
+        }
+
+        /// <summary>
+        /// 读取分类名称映射（pan_source_category.Id → Name）。读取失败不影响生成，分类名缺失的资源归入「未分类」。
+        /// </summary>
+        private static async Task<Dictionary<long, string>> LoadCategoryNameMap()
+        {
             var categoryNameMap = new Dictionary<long, string>();
             try
             {
@@ -86,8 +136,16 @@ namespace AggPanSearch.Business.PanManage
             {
                 LogHelper.Error(ex);
             }
+            return categoryNameMap;
+        }
 
-            // 3. 分组：未绑定分类（null/0/名缺失）归入「未分类」，按名称排序，「未分类」固定末尾
+        /// <summary>
+        /// 按分类名称分组：未绑定分类（null/0/名缺失）归入「未分类」。
+        /// hideEmptyCategories=false 时补全空分类（导航完整）；true 时过滤掉空分类。
+        /// 按名称排序，「未分类」固定末尾；返回前为每个分类分配锚点序号 Index。
+        /// </summary>
+        private static List<CategoryBlock> BuildBlocks(List<PanSourceShareEntity> shares, Dictionary<long, string> categoryNameMap, bool hideEmptyCategories)
+        {
             const string unclassified = "未分类";
             var blocks = new List<CategoryBlock>();
             var indexByName = new Dictionary<string, CategoryBlock>();
@@ -135,31 +193,165 @@ namespace AggPanSearch.Business.PanManage
                 anchor += 1;
                 b.Index = anchor;
             }
+            return blocks;
+        }
 
-            // 4. 写文件
-            string siteDir = GetSiteDir(mobile, recordId);
+        /// <summary>
+        /// 生成"静态站点示例"页面 HTML（start 页「静态站点示例」链接的目标页面）。
+        /// 数据源：本站 pan_source 启用资源（Status=1 且非软删除），按 pan_source_category 分组。
+        /// 复用 BuildIndexHtml 骨架产出单页+锚点站点，但仅内存生成、不落盘；
+        /// <head> 内注入 robots noindex 元标签，禁止搜索引擎抓取收录。
+        /// 站点名称传空时默认「52盘搜」；web_address 未配置时图片仅显示相对路径，不阻断页面。
+        /// </summary>
+        public static async Task<string> GenerateExampleHtmlAsync(string siteName)
+        {
+            // 1. 数据源：本站启用资源
+            List<PanSourceEntity> sources;
             try
             {
-                Directory.CreateDirectory(Path.Combine(siteDir, "assets"));
-                string indexHtml = BuildIndexHtml(siteName, blocks, shares.Count, TotalSizeMb(shares));
-                string categoryHtml = BuildCategoryHtml(siteName, blocks, shares.Count, TotalSizeMb(shares));
-                File.WriteAllText(Path.Combine(siteDir, "index.html"), indexHtml, new UTF8Encoding(false));
-                File.WriteAllText(Path.Combine(siteDir, "category.html"), categoryHtml, new UTF8Encoding(false));
-                File.WriteAllText(Path.Combine(siteDir, "assets", "site.css"), StaticSiteCss.Build(theme), new UTF8Encoding(false));
+                sources = await new PanSourceService().GetEnabledList();
             }
             catch (Exception ex)
             {
                 LogHelper.Error(ex);
-                result.Message = "写入站点失败，请稍后重试";
-                return result;
+                return string.Empty;
+            }
+            sources = sources ?? new List<PanSourceEntity>();
+            if (sources.Count == 0)
+            {
+                return string.Empty;
             }
 
-            result.Success = true;
-            result.Message = "站点生成成功";
-            result.SiteDir = siteDir;
-            result.ItemCount = shares.Count;
-            result.CategoryCount = blocks.Count;
-            return result;
+            // 2. 转成 share 实体列（BuildBlocks/BuildItemHtml 共用字段），按分类分组
+            string webAddress = await LoadWebAddress();
+            var categoryNameMap = await LoadCategoryNameMap();
+            List<PanSourceShareEntity> shares = sources.Select(s => new PanSourceShareEntity
+            {
+                Code = s.Code,
+                OriginalUrl = s.OriginalUrl,
+                Fid = s.Fid,
+                IsType = s.IsType,
+                IsTop = s.IsTop,
+                SourceCategoryId = s.SourceCategoryId,
+                Title = s.Title,
+                Url = s.Url,
+                VodContent = s.VodContent,
+                VodPic = s.VodPic,
+                FileCount = s.FileCount,
+                FileSize = s.FileSize,
+                ShareValidityPeriod = s.ShareValidityPeriod,
+                BaseCreateTime = s.BaseCreateTime,
+            }).ToList();
+            var blocks = BuildBlocks(shares, categoryNameMap, hideEmptyCategories: false);
+
+            // 3. 构建 HTML（示例页固定标题「52盘搜」，主题海洋蓝，与 StepSite 主题卡一致）
+            string name = string.IsNullOrWhiteSpace(siteName) ? "52盘搜" : siteName;
+            string html = BuildIndexHtml(name, blocks, shares.Count, TotalSizeMb(shares), webAddress);
+
+            // 4. <head> 注入 noindex，禁止搜索引擎抓取收录
+            string headMeta = "<meta name=\"robots\" content=\"noindex, nofollow\">\n";
+            html = html.Replace("<meta name=\"viewport\"", headMeta + "<meta name=\"viewport\"");
+
+            // 5. 内联 CSS：示例页由控制器在 /console/start/site-example 路由直接输出，
+            //    相对引用 assets/site.css 会解析到不存在的 /console/start/assets/site.css 导致样式全部失效。
+            //    与 sitepreview 预览路由的处理方式一致，把外部样式内联进 <style>；
+            //    主题固定为海洋蓝（blue），与 build/sitepreview 的 theme 参数解耦。
+            string linkTag = "<link rel=\"stylesheet\" href=\"assets/site.css\">";
+            if (html.Contains(linkTag, StringComparison.Ordinal))
+            {
+                string css = StaticSiteCss.Build("blue");
+                html = html.Replace(linkTag, "<style>\n" + css + "\n</style>", StringComparison.Ordinal);
+            }
+            return html;
+        }
+
+        /// <summary>
+        /// 生成"静态资源站点"下载 ZIP（后台「本地资源」页"下载静态资源站点"按钮）。
+        /// 数据源：本站 pan_source 启用资源（Status=1 且非软删除），按 pan_source_category 分组，
+        /// 站点内容与前端「静态站点示例」一致（单页 + 锚点 + 站内搜索），站点名称默认「52盘搜」，
+        /// 主题默认海洋蓝（blue），与示例页保持一致。
+        /// 与 GenerateAsync 的区别：数据源是本站公共资源而非某手机号转存记录，且不落盘、直接内存打包返回。
+        /// 返回 ZIP 文件字节（含 index.html + assets/site.css），无可用资源时返回空字节数组。
+        /// </summary>
+        public static async Task<byte[]> GenerateDownloadZipAsync(string siteName, string theme = "blue")
+        {
+            // 1. 数据源：本站启用资源
+            List<PanSourceEntity> sources;
+            try
+            {
+                sources = await new PanSourceService().GetEnabledList();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Array.Empty<byte>();
+            }
+            sources = sources ?? new List<PanSourceEntity>();
+            if (sources.Count == 0)
+            {
+                return Array.Empty<byte>();
+            }
+
+            // 2. 转成 share 实体列（BuildBlocks/BuildItemHtml 共用字段），按分类分组
+            string webAddress = await LoadWebAddress();
+            var categoryNameMap = await LoadCategoryNameMap();
+            List<PanSourceShareEntity> shares = sources.Select(s => new PanSourceShareEntity
+            {
+                Code = s.Code,
+                OriginalUrl = s.OriginalUrl,
+                Fid = s.Fid,
+                IsType = s.IsType,
+                IsTop = s.IsTop,
+                SourceCategoryId = s.SourceCategoryId,
+                Title = s.Title,
+                Url = s.Url,
+                VodContent = s.VodContent,
+                VodPic = s.VodPic,
+                FileCount = s.FileCount,
+                FileSize = s.FileSize,
+                ShareValidityPeriod = s.ShareValidityPeriod,
+                BaseCreateTime = s.BaseCreateTime,
+            }).ToList();
+            var blocks = BuildBlocks(shares, categoryNameMap, hideEmptyCategories: false);
+
+            // 3. 构建 HTML（固定标题「52盘搜」，与静态站点示例一致）
+            string name = string.IsNullOrWhiteSpace(siteName) ? "52盘搜" : siteName;
+            string html = BuildIndexHtml(name, blocks, shares.Count, TotalSizeMb(shares), webAddress);
+
+            // 4. 主题 CSS 单独成文件（index.html 通过相对引用 assets/site.css 加载）
+            string css = StaticSiteCss.Build(string.IsNullOrWhiteSpace(theme) ? "blue" : theme);
+
+            // 5. 打包 ZIP：index.html + assets/site.css，UTF-8（无 BOM）写入
+            try
+            {
+                using (var ms = new MemoryStream())
+                {
+                    using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, true))
+                    {
+                        CreateZipEntry(archive, "index.html", html);
+                        CreateZipEntry(archive, "assets/site.css", css);
+                    }
+                    ms.Flush();
+                    ms.Position = 0;
+                    return ms.ToArray();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Array.Empty<byte>();
+            }
+        }
+
+        /// <summary>以 UTF-8（无 BOM）写入一个文本条目到 ZIP 归档</summary>
+        private static void CreateZipEntry(ZipArchive archive, string entryName, string content)
+        {
+            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+            byte[] bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content ?? string.Empty);
+            using (Stream stream = entry.Open())
+            {
+                stream.Write(bytes, 0, bytes.Length);
+            }
         }
 
         /// <summary>
@@ -202,10 +394,52 @@ namespace AggPanSearch.Business.PanManage
         }
 
         /// <summary>
-        /// 资源图片：库中可能以 ; / , / | 分隔存多张，列表只取第一张；
-        /// 相对路径（无前导 / 且非 url/data:）补前导斜杠，与前台 _ResourceList 处理一致。
+        /// 读取后台「基础设置」的网站网址（pan_conf.web_address）。
+        /// 配置值可为完整 URL（http(s)://域名）或纯域名（example.com）；读取失败返回空串。
         /// </summary>
-        private static string FirstImage(PanSourceShareEntity item)
+        private static async Task<string> LoadWebAddress()
+        {
+            try
+            {
+                var list = await new PanConfService().GetList(new PanConfListParam { ConfKey = "web_address" });
+                var row = list?.FirstOrDefault(t => string.Equals(t.ConfKey?.Trim(), "web_address", StringComparison.OrdinalIgnoreCase));
+                return row?.ConfValue?.Trim() ?? string.Empty;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// 把站内相对路径拼成绝对地址：https:// + 网站网址 + 原路径。
+        /// 已在开头带协议（http/https/data:）的外链图片原样返回；
+        /// 网站网址未带协议时统一补 https://（与 sitemap 域名解析口径一致）。
+        /// </summary>
+        private static string ToAbsoluteImageUrl(string path, string webAddress)
+        {
+            if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            {
+                return path;
+            }
+            string baseUrl = (webAddress ?? string.Empty).Trim().TrimEnd('/');
+            if (baseUrl.Length == 0) return path;
+            if (!baseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                && !baseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                baseUrl = "https://" + baseUrl;
+            }
+            return baseUrl + (path.StartsWith("/") ? path : "/" + path);
+        }
+
+        /// <summary>
+        /// 资源图片：库中可能以 ; / , / | 分隔存多张，列表只取第一张；
+        /// 相对路径（无前导 / 且非 url/data:）补前导斜杠，再按 webAddress 拼成绝对地址（https:// + 网站网址），
+        /// 保证静态站点解压部署后图片不依赖所在目录、可直接加载。
+        /// </summary>
+        private static string FirstImage(PanSourceShareEntity item, string webAddress)
         {
             string raw = (item.VodPic ?? string.Empty).Trim();
             if (raw.Length == 0) return string.Empty;
@@ -218,17 +452,16 @@ namespace AggPanSearch.Business.PanManage
             {
                 first = "/" + first;
             }
-            return first;
+            return ToAbsoluteImageUrl(first, webAddress);
         }
 
-        /// <summary>分类 chips 导航（锚点：isRoot=true 时同页 #cat-N，否则指向 category.html#cat-N）</summary>
-        private static string BuildChips(List<CategoryBlock> blocks, bool isRoot)
+        /// <summary>分类 chips 导航（单页锚点，指向同页 #cat-N 分类区块）</summary>
+        private static string BuildChips(List<CategoryBlock> blocks)
         {
-            string prefix = isRoot ? string.Empty : "category.html";
             var sb = new StringBuilder();
             foreach (var b in blocks)
             {
-                sb.Append("<a class=\"st-cat-chip\" href=\"").Append(prefix).Append("#cat-").Append(b.Index).Append("\">")
+                sb.Append("<a class=\"st-cat-chip\" href=\"#cat-").Append(b.Index).Append("\">")
                   .Append(Enc(b.Name))
                   .Append("<span class=\"st-cat-count\">").Append(b.Items.Count).Append("</span></a>");
             }
@@ -315,9 +548,9 @@ namespace AggPanSearch.Business.PanManage
                  + "})();</script>";
         }
 
-        private static string BuildItemHtml(PanSourceShareEntity item, string catName)
+        private static string BuildItemHtml(PanSourceShareEntity item, string catName, string webAddress)
         {
-            string img = FirstImage(item);
+            string img = FirstImage(item, webAddress);
             string url = Enc(item.Url ?? string.Empty);
             string title = Enc(item.Title ?? string.Empty);
             var sb = new StringBuilder(256);
@@ -357,46 +590,18 @@ namespace AggPanSearch.Business.PanManage
             return sb.ToString();
         }
 
-        private static string BuildIndexHtml(string siteName, List<CategoryBlock> blocks, int total, int totalSizeMb)
-        {
-            string name = Enc(string.IsNullOrWhiteSpace(siteName) ? "我的资源站" : siteName);
-            var sb = new StringBuilder(1024);
-            sb.AppendLine("<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">");
-            sb.AppendLine("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-            sb.AppendLine("<title>").Append(name).AppendLine(" - 网盘资源站</title>");
-            sb.AppendLine("<link rel=\"stylesheet\" href=\"assets/site.css\"></head><body>");
-            sb.AppendLine("<header class=\"st-site-head\"><div class=\"st-site-head-inner\">");
-            sb.AppendLine("<h1 class=\"st-site-title\">").Append(name).AppendLine("</h1>");
-            sb.AppendLine("<p class=\"st-site-sub\">共 ").Append(total)
-              .Append(" 个精选网盘资源 · 总容量 ").Append(FormatSize(totalSizeMb)).AppendLine("</p>");
-            sb.AppendLine("</div>");
-            sb.Append(BuildSearchBox());
-            sb.AppendLine("</header>");
-            sb.AppendLine("<div class=\"st-page\"><aside class=\"st-cat-bar\"><div class=\"st-cat-bar-head\">资源分类</div><div class=\"st-cat-chips\">");
-            sb.Append("<a class=\"st-cat-chip active\" href=\"category.html#top\">全部资源<span class=\"st-cat-count\">").Append(total).Append("</span></a>");
-            sb.AppendLine(BuildChips(blocks, isRoot: false));
-            sb.AppendLine("</div></aside><main class=\"st-main\" id=\"top\"><div class=\"st-content\">");
-            sb.AppendLine("<h2 class=\"st-content-head\">全部资源</h2><div class=\"st-list\">");
-            foreach (var b in blocks)
-            {
-                foreach (var item in b.Items) sb.Append(BuildItemHtml(item, b.Name));
-            }
-            sb.AppendLine("</div></div><div class=\"st-empty\" id=\"stSearchEmpty\" style=\"display:none\">未找到匹配的资源，换个关键词试试</div></main></div>");
-            sb.AppendLine("<footer class=\"st-site-foot\">本站由资源导航工具生成 · 数据更新于 ")
-              .Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).AppendLine("</footer>");
-            sb.Append(BuildTopButton());
-            sb.Append(BuildSearchScript());
-            sb.AppendLine("</body></html>");
-            return sb.ToString();
-        }
-
-        private static string BuildCategoryHtml(string siteName, List<CategoryBlock> blocks, int total, int totalSizeMb)
+        /// <summary>
+        /// 构建站点唯一页面 index.html（单页 + 锚点形态）：
+        /// 左侧分类导航锚点定位，页内每个分类一个 section（id=cat-N），
+        /// 顶部"全部资源"锚点回顶（#top），并内联站内搜索/复制链接脚本。
+        /// </summary>
+        private static string BuildIndexHtml(string siteName, List<CategoryBlock> blocks, int total, int totalSizeMb, string webAddress)
         {
             string name = Enc(string.IsNullOrWhiteSpace(siteName) ? "我的资源站" : siteName);
             var sb = new StringBuilder(2048);
             sb.AppendLine("<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">");
             sb.AppendLine("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-            sb.AppendLine("<title>资源分类 - ").Append(name).AppendLine("</title>");
+            sb.AppendLine("<title>").Append(name).AppendLine(" - 网盘资源站</title>");
             sb.AppendLine("<link rel=\"stylesheet\" href=\"assets/site.css\"></head><body>");
             sb.AppendLine("<header class=\"st-site-head\"><div class=\"st-site-head-inner\">");
             sb.AppendLine("<h1 class=\"st-site-title\">").Append(name).AppendLine("</h1>");
@@ -407,7 +612,7 @@ namespace AggPanSearch.Business.PanManage
             sb.AppendLine("</header>");
             sb.AppendLine("<div class=\"st-page\"><aside class=\"st-cat-bar\"><div class=\"st-cat-bar-head\">资源分类</div><div class=\"st-cat-chips\">");
             sb.Append("<a class=\"st-cat-chip active\" href=\"#top\">全部资源<span class=\"st-cat-count\">").Append(total).Append("</span></a>");
-            sb.AppendLine(BuildChips(blocks, isRoot: true));
+            sb.AppendLine(BuildChips(blocks));
             sb.AppendLine("</div></aside><main class=\"st-main\" id=\"top\">");
             foreach (var b in blocks)
             {
@@ -415,12 +620,10 @@ namespace AggPanSearch.Business.PanManage
                 sb.Append("<h2 class=\"st-content-head\">").Append(Enc(b.Name))
                   .Append("<span class=\"st-cat-count\">").Append(b.Items.Count).Append(" 个资源</span></h2>");
                 sb.Append("<div class=\"st-list\">");
-                foreach (var item in b.Items) sb.Append(BuildItemHtml(item, b.Name));
+                foreach (var item in b.Items) sb.Append(BuildItemHtml(item, b.Name, webAddress));
                 sb.AppendLine("</div></div></section>");
             }
             sb.AppendLine("<div class=\"st-empty\" id=\"stSearchEmpty\" style=\"display:none\">未找到匹配的资源，换个关键词试试</div></main></div>");
-            sb.AppendLine("<footer class=\"st-site-foot\">本站由资源导航工具生成 · 数据更新于 ")
-              .Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).AppendLine("</footer>");
             sb.Append(BuildTopButton());
             sb.Append(BuildSearchScript());
             sb.AppendLine("</body></html>");
