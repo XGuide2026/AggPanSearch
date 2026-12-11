@@ -9,8 +9,8 @@
 @using PanCloudTypeRegistry = AggPanSearch.Web.Controllers.PanCloudTypeRegistry
 @section Head {
     @* 复用 invite-search.css 中的步骤条 / 卡片 / 面板等基础样式 *@
-    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261209u" />
-    <link rel="stylesheet" href="/console/css/start.css?v=20261210z" />
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261213d" />
+    <link rel="stylesheet" href="/console/css/start.css?v=20261213n" />
 }
 
 <div class="iv-page">
@@ -34,56 +34,50 @@
 
     <h1 class="iv-hero-title">新人快速冷启动</h1>
 
-    <!-- 常用工具 -->
+    <!-- 常用工具（两个面板并排 2 列） -->
+    <div class="st-cols">
     <div class="iv-card st-card">
         <div class="card-head"><i class="fa fa-rocket"></i>新人快速开通网盘推广权限</div>
         @* card-sub 内会由页面脚本按「下级查询」页保存的验证结果动态追加：下级{手机号}验证成功 / 下级{手机号}未邀请 *@
-        <p class="card-sub" id="stColdstartSub">按流程完成 1 → 2 → 3 → 4，新用户批量导出1T优质资源 > 快速开通网盘推广权限 > 获取 SVIP + 最高 80T 容量</p>
+        <p class="card-sub" id="stColdstartSub"></p>
 
         <ol class="iv-flow">
             <li class="iv-flow-item">
-                <span class="iv-flow-no">1</span>
                 <div class="iv-flow-body">
                     <div class="iv-item-title"><i class="fa fa-cloud-upload"></i>上传你的网盘Cookie，批量转存并分享本站的“资源分类”</div>
-                    <p class="iv-item-desc">一键转存本站的资源分类中1T的所有资源，600+个高质量资源，服务端不保存你的Cookie</p>
+                    <p class="iv-item-desc">一键转存本站的资源分类中1T的所有资源，680+个高质量资源，服务端不保存你的Cookie</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="cookie" rel="noopener">去上传</a>
                 </div>
-                <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="cookie" rel="noopener">去上传</a>
             </li>
-            <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
             <li class="iv-flow-item">
-                <span class="iv-flow-no">2</span>
                 <div class="iv-flow-body">
                     <div class="iv-item-title"><i class="fa fa-sitemap"></i>一键搭建静态资源站点，提高申请推广权限成功率</div>
                     <p class="iv-item-desc">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，作为推广资质获取推广权限，上传 网盘Cookie 后即可一键导出本站"资源分类"。
                         <br />
-                        本站资源分类的静态资源站点（花生壳AI版搭建）👉
+                        本站资源分类（cloudflare搭建）👉
                         <a href="https://52pansou.gicp.fun" target="_blank" rel="nofollow noopener">静态站点示例</a>
                     </p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="site" rel="noopener">去使用</a>
                 </div>
-                <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="site" rel="noopener">去使用</a>
             </li>
-            <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
             <li class="iv-flow-item">
-                <span class="iv-flow-no">3</span>
                 <div class="iv-flow-body">
                     <div class="iv-item-title"><i class="fa fa-file-excel-o"></i>一键导出资源表格，网盘博主整理文档、表格必备</div>
-                    <p class="iv-item-desc">上传夸克网盘 Cookie 即可一键导出本站"资源分类"下载 1T 资源（新人仅有 1T 容量），后续可随时增加，支持Excel\Markdown
+                    <p class="iv-item-desc">上传你的夸克网盘 Cookie ，即可一键批量转存导出本站"资源分类"下载 1T 资源（新人仅有 1T 容量），后续可随时增加，支持Excel\Markdown
                         <br />
-                        本站资源分类的表格文档，访问密码为<span class="st-pwd-tag">52pansou</span> 
-                        <br />
-                        <a href="https://my.feishu.cn/wiki/V9aqwIxQai31jbktzJGcFEXinGe">资源分类在线Excel示例</a><a href="https://my.feishu.cn/wiki/FFURwwPjEiYnEUk0UqQc9gDSncf" target="_blank" style="margin-left:5px">资源分类在线文档示例</a>
+                        本站资源分类：👉
+                        <a href="https://my.feishu.cn/wiki/V9aqwIxQai31jbktzJGcFEXinGe">在线Excel示例</a>
+                        访问密码为<span class="st-pwd-tag">52pansou</span>
                     </p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="table" rel="noopener">去使用</a>
                 </div>
-                <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="table" rel="noopener">去使用</a>
             </li>
-            <li class="iv-flow-arrow" aria-hidden="true"><i class="fa fa-angle-down"></i></li>
             <li class="iv-flow-item">
-                <span class="iv-flow-no">4</span>
                 <div class="iv-flow-body">
                     <div class="iv-item-title"><i class="fa fa-comments-o"></i>加入转存互助群，新人快速获取15天SVIP+20T扩容</div>
                     <p class="iv-item-desc">加入转存互助群，按群内任务完成"移动端30次"转存，快速达标解锁 15 天 SVIP，20T扩容可转存分享更多资源</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="group" rel="noopener">加入</a>
                 </div>
-                <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="group" rel="noopener">加入</a>
             </li>
         </ol>
     </div>
@@ -100,13 +94,18 @@
             </div>
 
             <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">为什么我的夸克网盘没有1T？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">新用户下载夸克网盘App就有1T，有效期是1个月，如果没有1T，可以试试注销账号，7天之后再注册就有1T</div>
+            </div>
+
+            <div class="st-faq-item">
                 <div class="st-faq-q" role="button" tabindex="0">为什么要搭建静态资源站点？<i class="fa fa-angle-right"></i></div>
-                <div class="st-faq-a">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，申请网盘推广权限时作为资质上传</div>
+                <div class="st-faq-a">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，申请网盘推广权限时作为资质上传，并不是必须的</div>
             </div>
 
             <div class="st-faq-item">
                 <div class="st-faq-q" role="button" tabindex="0">如何搭建静态资源站点？<i class="fa fa-angle-right"></i></div>
-                <div class="st-faq-a">上传你的网盘Cookie,即可导出本站的资源分类静态网页，可通过“花生壳AI版”上传静态资源文件，有固定的访问域名，当然仅仅针对普通用户</div>
+                <div class="st-faq-a">上传你的网盘Cookie,即可导出本站的资源分类静态网页，可使用“cloudflare”免费部署静态资源文件，有固定的访问域名，当然仅仅针对普通用户</div>
             </div>
 
             <div class="st-faq-item">
@@ -116,7 +115,7 @@
 
             <div class="st-faq-item">
                 <div class="st-faq-q" role="button" tabindex="0">为什么要加入微信转存互助群？<i class="fa fa-angle-right"></i></div>
-                <div class="st-faq-a">参与网盘拉新的新人仅有1T并没有免费会员领取，群里助力完成移动端30次可解锁15天SVIP+20T容量，可继续转存更多的资源！</div>
+                <div class="st-faq-a">这是必须的，参与网盘拉新的新人仅有1T并没有免费会员领取，群里助力完成移动端30次可解锁15天SVIP+20T容量，可继续转存更多的资源！</div>
             </div>
 
             <div class="st-faq-item">
@@ -128,11 +127,6 @@
             </div>
         </div>
     </div>
-
-    <!-- 底部引导 -->
-    <div class="st-footer">
-        <p>已完成冷启动？接着去<a href="/console/promote">高效合规推广</a>，用多渠道流量放大你的推广收益。</p>
-        <a class="iv-btn st-btn" href="/console/invite">查询我的下级</a>
     </div>
 
     <!-- 面板弹窗：iframe 承载"上传网盘Cookie / 一键搭建静态资源站点 / 一键导出资源表格" -->
@@ -255,13 +249,11 @@
         // 数据来自「下级查询」页写入的 ConsoleTeam 共享存储：
         //   是下级   → "下级{手机号}验证成功" + "退出账号"链接（点击清除保存的查询结果）+ "你可以使用以下4个权益"
         //   不是下级 → "下级{手机号}未邀请" + "无法使用以下权益"
-        //   从未查询 → 仅展示默认提示文字
+        //   从未查询 → 不展示提示内容
         (function () {
             'use strict';
             var subEl = document.getElementById('stColdstartSub');
             if (!subEl || !window.ConsoleTeam) { return; }
-
-            var TIP = '按流程完成 1 → 2 → 3 → 4，新用户批量导出1T优质资源 > 快速开通网盘推广权限 > 获取 SVIP + 最高 80T 容量';
 
             function escText(v) {
                 if (v === null || v === undefined) { return ''; }
@@ -272,14 +264,14 @@
 
             function render() {
                 var data = window.ConsoleTeam.load();
-                var html = escText(TIP);
+                var html = '';
                 if (data && data.mobile) {
                     var mobile = escText(data.mobile);
                     if (data.isInvite) {
                         html += '<span class="st-coldstart-verify">下级' + mobile +
                             '<span class="st-verify-ok">验证成功</span>' +
                             '<a href="javascript:void(0)" class="st-logout" id="stLogoutLink" rel="noopener">退出账号</a>' +
-                            '<span class="st-verify-tip">你可以使用以下4个权益</span></span>';
+                            '<span class="st-verify-tip">你可享受以下4个权益</span></span>';
                     } else {
                         html += '<span class="st-coldstart-verify">下级' + mobile +
                             '<span class="st-verify-no">未邀请</span>' +
@@ -290,7 +282,7 @@
                 subEl.innerHTML = html;
             }
 
-            // 退出账号：先弹确认框，确认后再清除共享存储中的查询结果并恢复默认提示；
+            // 退出账号：先弹确认框，确认后再清除共享存储中的查询结果，提示内容清空；
             // 各面板（iframe 承载页）下次打开时自然回到"尚未查询"状态，需重新在「下级查询」页验证
             subEl.addEventListener('click', function (e) {
                 var t = e.target;

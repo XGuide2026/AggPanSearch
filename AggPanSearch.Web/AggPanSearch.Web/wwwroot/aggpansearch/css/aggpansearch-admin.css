@@ -47,10 +47,55 @@
     -webkit-overflow-scrolling: touch;
 }
 
-/* 列表页模板本身按 100% 高度布局，改为 border-box 避免出现多余的纵向滚动条 */
-.admin-main > .container-div,
+/* 列表页模板本身按 100% 高度布局，改为 border-box 避免出现多余的纵向滚动条；
+   容器高度放开为 auto + min-height:100%，内容超过一屏时随内容增高、由 admin-main 滚动，
+   避免子级 .row 被固定 100% 高度后内容溢出容器底部（多列表页共用同一结构，统一兜底） */
+.admin-main > .container-div {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 100%;
+    padding: 20px 35px;
+}
+
 .admin-main > .admin-split > .container-div {
     box-sizing: border-box;
+    padding: 20px 35px;
+}
+
+/* 容器内 .row 放开固定高度：短内容时撑满一屏，长内容时随内容增高；
+   同时清除 Bootstrap .row 的 -15px 负边距：它本用于抵消 .col-* 的 15px 内边距，
+   但 container-div 已有 35px 横向内边距，负边距会让 row 侵入 padding 区、
+   看起来像 padding 没生效、子内容顶到容器边缘 */
+.admin-main > .container-div > .row,
+.admin-main > .admin-split > .container-div > .row {
+    height: auto;
+    min-height: 100%;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+/* 搜索区（.row 的第一个 .col-sm-12 子元素，即 #searchDiv）不再保留 Bootstrap 15px 左右内边距：
+   container-div 已有 35px 横向内边距，搜索表单顶到内容区左侧、视觉更整齐 */
+.admin-main > .container-div > .row > .col-sm-12:first-child,
+.admin-main > .admin-split > .container-div > .row > .col-sm-12:first-child {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* 「我的下级」tab（#tabMyTeam）内容区首个 .row：与列表页容器直接子级 .row 处理一致，
+   去掉 Bootstrap -15px 负边距，避免白色卡片/搜索区从内容区左右边缘伸出 */
+#tabMyTeam > .row {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* 搜索区 #searchDiv 去掉顶部外边距与内边距：覆盖 .search-collapse 默认的
+   margin-top:10px; padding-top:5px，内容区上方已有间距，搜索区不再叠加顶部留白 */
+#searchDiv {
+    margin-top: 0;
+    padding-top: 0;
 }
 
 /* 左右分栏页：左侧固定宽度栏 + 右侧内容区，不再支持拖拽伸缩，高度撑满窗口 */
@@ -205,6 +250,11 @@ body.theme-light.skin-purple {
     line-height: 32px;
     white-space: nowrap;
     float: none; /* 覆盖 aggpansearch.css 的 float:left */
+}
+
+/* 搜索按钮保留左侧间距：搜索区已去掉左右内边距，换行或处于行首时 #btnSearch 不与容器左缘贴合 */
+:is(#searchDiv, #cookieSearchList, #tgChannelSearchList) #btnSearch {
+    margin-left: 15px;
 }
 
 /* 标签等宽，保证同一行控件左边界对齐 */

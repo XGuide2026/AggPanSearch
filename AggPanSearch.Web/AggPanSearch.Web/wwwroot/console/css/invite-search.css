@@ -155,6 +155,45 @@
     margin: 0 10px;
 }
 
+/* ---------- 两个主面板并排成一行（查询卡片 + 需求/方法面板） ---------- */
+.iv-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+/* 半宽面板内：查询卡片左右分栏改为上下排列、需求列表改单列，避免内容被挤压 */
+.iv-cols .iv-form-row {
+    grid-template-columns: 1fr;
+    padding: 0;
+}
+
+.iv-cols .iv-form-left .iv-btn {
+    width: 100%;
+    margin: 0;
+}
+
+.iv-cols .iv-item-list {
+    grid-template-columns: 1fr;
+}
+
+/* 需求/方法面板：字号整体加大 2px，与左侧查询面板保持一致 */
+.iv-cols .iv-panel-title {
+    font-size: 19px;
+}
+
+.iv-cols .iv-panel-sub {
+    font-size: 14px;
+}
+
+.iv-cols .iv-item-title {
+    font-size: 16px;
+}
+
+.iv-cols .iv-item-desc {
+    font-size: 14px;
+}
+
 /* ---------- 查询卡片 ---------- */
 .iv-card {
     position: relative;
@@ -364,6 +403,11 @@
 /* 默认隐藏但固定高度占位（visibility + height 实现），避免点击查询后布局跳动 */
 .iv-result {
     position: relative;
+    /* 处于 flex 列（表单左列）中：禁止被拉伸/压缩，保持固定占位高度 */
+    flex: none;
+    /* flex 容器：42px 占位高度内文本/徽章垂直居中 */
+    display: flex;
+    align-items: center;
     visibility: hidden;
     height: 42px;
     overflow: hidden;
@@ -373,12 +417,13 @@
     display: flex;
     /* 纵向居中：文本、徽章、错误提示在同一条基线上垂直对齐 */
     align-items: center;
+    /* 占满结果区行宽，文本/徽章保持左对齐 */
+    width: 100%;
     gap: 10px;
     flex-wrap: wrap;
     font-size: 14px;
     line-height: 1.6;
     color: var(--theme-text, #333);
-    margin-bottom: 12px;
 }
 
 /* 子元素统一垂直居中（徽章 / 错误提示等） */
@@ -576,11 +621,11 @@
     color: #fff;
 }
 
-/* 流程卡片内的按钮：取消 margin-top:auto 的下推效果，改为在卡片中垂直居中 */
-.iv-flow-item > .iv-item-btn {
-    margin-top: 0;
-    align-self: center;
-    display: inline-flex;
+/* 流程卡片内的按钮：位于简介（.iv-item-desc）下方，水平居中 */
+.iv-flow-body .iv-item-btn {
+    display: flex;
+    width: fit-content;
+    margin: 10px auto 0;
     align-items: center;
     justify-content: center;
     line-height: 1.4;
@@ -596,6 +641,27 @@
 /* 第二个面板"高效合规推广"：描述文字最低 2 行高度（2 × 1.6em），让条目高度更整齐 */
 .iv-item-list:not(.iv-item-list--row) .iv-item-desc {
     min-height: 3.2em;
+}
+
+/* ---------- 中窄屏：两个主面板恢复上下排列，内部布局恢复左右分栏/两列 ---------- */
+@media (max-width: 900px) {
+    .iv-cols {
+        grid-template-columns: 1fr;
+    }
+
+    .iv-cols .iv-form-row {
+        grid-template-columns: 1fr 1.1fr;
+        padding: 0 6px;
+    }
+
+    .iv-cols .iv-form-left .iv-btn {
+        width: calc(100% - 48px);
+        margin: auto 24px 0;
+    }
+
+    .iv-cols .iv-item-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 /* ---------- 移动端 ---------- */
@@ -648,6 +714,21 @@
         gap: 16px;
     }
 
+    /* 面板单列排列时：内部布局覆盖回单列，避免被中窄屏断点的两列规则影响 */
+    .iv-cols .iv-form-row {
+        grid-template-columns: 1fr;
+        padding: 0;
+    }
+
+    .iv-cols .iv-form-left .iv-btn {
+        width: 100%;
+        margin: 0;
+    }
+
+    .iv-cols .iv-item-list {
+        grid-template-columns: 1fr;
+    }
+
     .iv-form-left {
         gap: 10px;
     }
@@ -690,16 +771,11 @@
         grid-template-columns: 1fr;
     }
 
-    /* 纵向流程：窄屏下按钮换行到下一行并水平居中；步骤卡片占满宽度 */
+    /* 纵向流程：窄屏下步骤卡片占满宽度（按钮已在 .iv-flow-body 中水平居中） */
     .iv-flow-item {
         flex-wrap: wrap;
         gap: 10px;
         padding: 12px 14px;
         width: 100%;
-    }
-
-    .iv-flow-item .iv-item-btn {
-        margin: 0 auto;
-        align-self: center;
     }
 }

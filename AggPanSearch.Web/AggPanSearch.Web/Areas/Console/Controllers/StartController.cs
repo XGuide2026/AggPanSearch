@@ -1309,6 +1309,8 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
                 {
                     return Json(new { success = false, msg = "Markdown 文件生成失败，请稍后重试" });
                 }
+                // 导出成功即视为「已导出资源表格」：置 IsExportTable=1 并回写导出时间（打标失败不影响下载返回）
+                await MarkExportTableSafely(recordId);
                 // zip 包：总 md + 各分类 md，下载名为"表格名称.zip"
                 return File(mdZipBytes, "application/zip", SanitizeFileName(tableName) + ".zip");
             }
@@ -1328,6 +1330,9 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
                 return Json(new { success = false, msg = "表格生成失败，请稍后重试" });
             }
 
+            // 导出成功即视为「已导出资源表格」：置 IsExportTable=1 并回写导出时间（打标失败不影响下载返回）
+            await MarkExportTableSafely(recordId);
+
             string fileName = SanitizeFileName(tableName) + ".xlsx";
             return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
@@ -1339,6 +1344,22 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
         private static byte[] BuildMarkdownZip(List<ResourceTableExcelBuilder.Sheet> sheets, List<string> columnKeys)
         {
             return ResourceTableExportHelper.BuildMarkdownZip(sheets, columnKeys);
+        }
+
+        /// <summary>
+        /// 导出资源表格成功后的落库标记：置 IsExportTable=1 并回写导出时间 ExportTableTime。
+        /// 与静态站点打标（MarkExportSite）一致，标记失败仅记录日志，不影响文件下载返回。
+        /// </summary>
+        private async Task MarkExportTableSafely(long recordId)
+        {
+            try
+            {
+                await new PanInviteExportBLL().MarkExportTable(recordId, DateTime.Now);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+            }
         }
 
         /// <summary>

@@ -18,6 +18,19 @@
     margin-top: 18px;
 }
 
+/* ---------- 两个主面板并排 2 列（2026-12-12；2026-12-13 调整为 3:2） ---------- */
+.st-cols {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 18px;
+    align-items: start;
+}
+
+/* 网格内卡片不再叠加纵向间距（覆盖 .st-card + .st-card 的 margin-top） */
+.st-cols .st-card + .st-card {
+    margin-top: 0;
+}
+
 /* 卡片内的条目列表上方留白，与卡片标题区拉开距离 */
 .st-card .iv-item-list {
     margin-top: 4px;
@@ -1010,33 +1023,6 @@ select.st-input {
     text-decoration: underline;
 }
 
-/* ---------- 底部引导 ---------- */
-.st-footer {
-    margin-top: 18px;
-    padding: 18px 20px;
-    border-radius: 14px;
-    text-align: center;
-    background: var(--theme-surface, #fff);
-    border: 1px solid var(--theme-border, #f0f0f0);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .05);
-}
-
-.st-footer p {
-    margin: 0 0 12px;
-    font-size: 13px;
-    line-height: 1.7;
-    color: var(--theme-text-secondary, #666);
-}
-
-.st-footer a {
-    color: var(--theme-primary, #2b7ff5);
-    text-decoration: none;
-}
-
-.st-footer a:hover {
-    text-decoration: underline;
-}
-
 .st-btn {
     display: inline-block;
     width: auto;
@@ -1162,6 +1148,12 @@ select.st-input {
     .st-card + .st-row {
         margin-top: 14px;
     }
+
+    /* 两个主面板恢复上下排列 */
+    .st-cols {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
 }
 
 @media (max-width: 640px) {
@@ -1176,10 +1168,6 @@ select.st-input {
 
     .st-card .card-sub {
         margin-bottom: 14px;
-    }
-
-    .st-footer {
-        padding: 16px 14px;
     }
 
     .st-btn {
@@ -1227,7 +1215,6 @@ select.st-input {
 .st-modal-size,
 .st-modal-cat,
 .st-faq-a,
-.st-footer p,
 .st-theme-card-title {
     font-size: 15px;
 }
@@ -1262,66 +1249,32 @@ select.st-input {
 }
 
 /* ==========================================================================
-   "新人快速开通网盘推广权限"面板（2026-12-10 需求）
-   1. 步骤序号圆标（.iv-flow-no）移到步骤卡片外侧（左侧垂直居中）
-   2. 步骤卡片内的按钮（.iv-item-btn）增高
-   注：仅用 .st-card 作用域覆盖，不影响 InviteSearch 页共用样式
-   ========================================================================== */
+  "新人快速开通网盘推广权限"面板（2026-12-10 需求；2026-12-13 调整版式）
+  卡片为纵向内容：标题 → 简介 → 按钮（水平居中），无序号、无步骤箭头
+  注：仅用 .st-card 作用域覆盖，不影响 InviteSearch 页共用样式
+  ========================================================================== */
 
-/* 步骤卡片作为序号定位参考；宽度加宽（原 calc(50% - 8px)） */
+/* 步骤卡片占满整行（基础样式为宽度一半并水平居中） */
+.st-card .iv-flow {
+    align-items: stretch;
+}
+
 .st-card .iv-flow-item {
-    position: relative;
-    width: calc(70% - 8px);
+    width: 100%;
+    /* 步骤箭头已移除，卡片之间用间距分隔 */
+    margin-bottom: 16px;
 }
 
-/* 序号圆标：从卡片内部移出到卡片左侧外部，垂直居中 */
-/* 原 font-size 12px → 14px（+2px） */
-/* 2026-12-10 增加内边距：数字与圆边留白，圆标直径 22px → 30px，仍为正圆 */
-/* 修复：全局 box-sizing: border-box（invite-search.css 第 9 行）下，单独加 padding 会压缩
-   content 区（22px→14px），而基础 line-height:22px 的行盒溢出到圆底，数字跑到底部。
-   显式放大直径到 30px，并让 line-height 与 padding 压缩后的 content（30-4*2=22px）等高，
-   数字即可垂直居中，同时呈现 4px 内边距效果。 */
-.st-card .iv-flow-item > .iv-flow-no {
-    position: absolute;
-    left: -40px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 30px;
-    height: 30px;
-    line-height: 22px;
-    padding: 4px;
-    font-size: 14px;
-    box-shadow: 0 2px 8px rgba(255, 107, 107, .35);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--theme-primary, #ff6b6b) 35%, transparent);
+.st-card .iv-flow-item:last-child {
+    margin-bottom: 0;
 }
 
-/* 卡片内按钮：增高（原 padding 5px 14px / font-size 12px） */
-.st-card .iv-flow-item > .iv-item-btn {
+/* 卡片内按钮：增高（原 padding 5px 14px / font-size 12px）；
+   水平居中沿用基础 .iv-flow-body .iv-item-btn 的 flex + margin:10px auto 0 */
+.st-card .iv-flow-item .iv-item-btn {
     padding: 10px 18px;
     font-size: 14px;
     border-radius: 8px;
-}
-
-/* 移动端：卡片占满整行，序号移到卡片顶部居中（完全位于卡片内部）
-   修复 2026-12-10：
-   1）原 top:-9px + translate(-50%,-50%) 会让圆标按自身 30px 高度再上移 15px，
-      导致序号大半悬于卡片顶部上方、紧贴顶边，视觉错乱；
-   2）原 margin-left:30px + width:calc(100% - 30px) 使卡片右移后，
-      left:50% 的序号水平中心整体偏右，不居中。
-   现改为：卡片取消左侧留白并满宽，顶部 padding 为序号预留空间，
-   序号在卡片宽度正中心完整显示，不与正文重叠。 */
-@media (max-width: 640px) {
-    .st-card .iv-flow-item {
-        margin-left: 0;
-        width: 100%;
-        padding-top: 38px;
-    }
-
-    .st-card .iv-flow-item > .iv-flow-no {
-        left: 50%;
-        top: 4px;
-        transform: translateX(-50%);
-    }
 }
 
 /* ==========================================================================

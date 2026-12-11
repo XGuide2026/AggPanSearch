@@ -22,9 +22,6 @@
             </ul>
         </div>
     </div>
-    <div class="btn-group-sm hidden-xs" id="shareToolbar">
-        <a id="btnShareDelete" class="btn btn-danger disabled" onclick="deleteShareForm()"><i class="fa fa-remove"></i> 删除</a>
-    </div>
     <div class="col-sm-12 select-table table-striped">
         <table id="shareGridTable" data-mobile-responsive="true"></table>
     </div>
@@ -54,7 +51,6 @@
         $('#shareGridTable').ysTable({
             url: queryUrl,
             columns: [
-                { checkbox: true, visible: true },
                 { field: 'Id', title: 'Id', visible: false },
                 { field: 'Mobile', title: '手机号', width: 110 },
                 { field: 'Title', title: '资源名称', width: 200 },
@@ -115,27 +111,5 @@
 
     function searchShareGrid() {
         $('#shareGridTable').ysTable('search');
-    }
-
-    function deleteShareForm() {
-        var selectedRow = $('#shareGridTable').bootstrapTable('getSelections');
-        if (ys.checkRowDelete(selectedRow)) {
-            ys.confirm('确认要删除选中的' + selectedRow.length + '条转存分享记录吗？', function () {
-                var ids = ys.getIds(selectedRow);
-                ys.ajax({
-                    url: '@Url.Content("~/PanManage/PanInviteSearch/DeleteSourceShareFormJson")' + '?ids=' + ids,
-                    type: 'post',
-                    success: function (obj) {
-                        if (obj.Tag == 1) {
-                            ys.msgSuccess(obj.Message);
-                            searchShareGrid();
-                        }
-                        else {
-                            ys.msgError(obj.Message);
-                        }
-                    }
-                });
-            });
-        }
     }
 </script>

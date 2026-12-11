@@ -8,16 +8,16 @@
     <div class="row">
         <div class="col-sm-12 invite-tab-panel">
             <ul class="nav nav-tabs" id="inviteMainTabs">
-                <li><a href="#tabMyTeam" data-toggle="tab"><i class="fa fa-users"></i> 我的下级</a></li>
-                <li class="active"><a href="#tabRecord" data-toggle="tab"><i class="fa fa-history"></i> 查询记录</a></li>
+                <li class="active"><a href="#tabMyTeam" data-toggle="tab"><i class="fa fa-users"></i> 我的下级</a></li>
+                <li><a href="#tabRecord" data-toggle="tab"><i class="fa fa-history"></i> 查询记录</a></li>
                 <li><a href="#tabCookie" data-toggle="tab"><i class="fa fa-cookie"></i> 下级网盘Cookie</a></li>
                 <li><a href="#tabShare" data-toggle="tab"><i class="fa fa-share-alt"></i> 下级分享转存</a></li>
             </ul>
             <div class="tab-content m-t-md">
-                <div class="tab-pane fade" id="tabMyTeam">
+                <div class="tab-pane fade in active" id="tabMyTeam">
                     @await Html.PartialAsync("_MyTeam")
                 </div>
-                <div class="tab-pane fade in active" id="tabRecord">
+                <div class="tab-pane fade" id="tabRecord">
                     @await Html.PartialAsync("_SearchRecord")
                 </div>
                 <div class="tab-pane fade" id="tabCookie">
