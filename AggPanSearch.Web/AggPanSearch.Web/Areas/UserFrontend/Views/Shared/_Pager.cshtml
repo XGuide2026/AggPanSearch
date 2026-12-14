@@ -1,0 +1,49 @@
+@using AggPanSearch.Web.Areas.UserFrontend.Models
+@model PagerModel
+@{
+    // 数字分页条：分类页与首页共用，只负责渲染（页码窗口算法在 PagerModel.BuildPages）。
+    // 首页不承接翻页，TargetUrl 传 /category，点击任一页码即跳到分类页对应分页。
+    var pager = Model ?? new PagerModel();
+}
+@if (pager.Visible)
+{
+    <nav class="uf-pager" aria-label="分页导航">
+        @if (pager.PageNo > 1)
+        {
+            <a class="pg" href="@pager.BuildUrl(1)">首页</a>
+            <a class="pg" href="@pager.BuildUrl(pager.PageNo - 1)" rel="prev">上一页</a>
+        }
+        else
+        {
+            <span class="pg disabled" aria-disabled="true">首页</span>
+            <span class="pg disabled" aria-disabled="true">上一页</span>
+        }
+
+        @foreach (int? pageNumber in pager.BuildPages())
+        {
+            if (pageNumber == null)
+            {
+                <span class="pg-dots" aria-hidden="true">…</span>
+            }
+            else if (pageNumber.Value == pager.PageNo)
+            {
+                <span class="pg active" aria-current="page">@pageNumber.Value</span>
+            }
+            else
+            {
+                <a class="pg" href="@pager.BuildUrl(pageNumber.Value)">@pageNumber.Value</a>
+            }
+        }
+
+        @if (pager.PageNo < pager.TotalPages)
+        {
+            <a class="pg" href="@pager.BuildUrl(pager.PageNo + 1)" rel="next">下一页</a>
+            <a class="pg" href="@pager.BuildUrl(pager.TotalPages)">末页</a>
+        }
+        else
+        {
+            <span class="pg disabled" aria-disabled="true">下一页</span>
+            <span class="pg disabled" aria-disabled="true">末页</span>
+        }
+    </nav>
+}

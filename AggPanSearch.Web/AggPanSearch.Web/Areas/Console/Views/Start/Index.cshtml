@@ -1,0 +1,363 @@
+@{
+    // 屏蔽 SEO：与"下级查询"页一致，本页不在导航/页脚/站点地图中出现
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["Title"] = "新人快速冷启动 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["SeoTitle"] = "新人快速冷启动 - " + ((SiteConfig)ViewData["Config"]).AppName;
+    ViewData["CanonicalPath"] = null;
+}
+@* 网盘类型下拉：直接引用注册表，避免整包 using 引起控制器命名冲突 *@
+@using PanCloudTypeRegistry = AggPanSearch.Web.Controllers.PanCloudTypeRegistry
+@section Head {
+    @* 复用 invite-search.css 中的步骤条 / 卡片 / 面板等基础样式 *@
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261213d" />
+    <link rel="stylesheet" href="/console/css/start.css?v=20261213n" />
+}
+
+<div class="iv-page">
+    @* 流程步骤条：当前处于第 2 步"新人快速冷启动" *@
+    <nav class="iv-steps" aria-label="拉新流程">
+        <a class="iv-step" href="/console/invite" data-step="step-query">
+            <span class="iv-step-no">1</span>
+            <span class="iv-step-text">下级查询</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step is-active" href="/console/start" data-step="step-coldstart">
+            <span class="iv-step-no">2</span>
+            <span class="iv-step-text">新人快速冷启动</span>
+        </a>
+        <span class="iv-step-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+        <a class="iv-step" href="/console/promote" data-step="step-promote">
+            <span class="iv-step-no">3</span>
+            <span class="iv-step-text">高效合规推广</span>
+        </a>
+    </nav>
+
+    <h1 class="iv-hero-title">新人快速冷启动</h1>
+
+    <!-- 常用工具（两个面板并排 2 列） -->
+    <div class="st-cols">
+    <div class="iv-card st-card">
+        <div class="card-head"><i class="fa fa-rocket"></i>新人快速开通网盘推广权限</div>
+        @* card-sub 内会由页面脚本按「下级查询」页保存的验证结果动态追加：下级{手机号}验证成功 / 下级{手机号}未邀请 *@
+        <p class="card-sub" id="stColdstartSub"></p>
+
+        <ol class="iv-flow">
+            <li class="iv-flow-item">
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-cloud-upload"></i>上传你的网盘Cookie，批量转存并分享本站的“资源分类”</div>
+                    <p class="iv-item-desc">一键转存本站的资源分类中1T的所有资源，680+个高质量资源，服务端不保存你的Cookie</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="cookie" rel="noopener">去上传</a>
+                </div>
+            </li>
+            <li class="iv-flow-item">
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-sitemap"></i>一键搭建静态资源站点，提高申请推广权限成功率</div>
+                    <p class="iv-item-desc">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，作为推广资质获取推广权限，上传 网盘Cookie 后即可一键导出本站"资源分类"。
+                        <br />
+                        本站资源分类（cloudflare搭建）👉
+                        <a href="https://52pansou.gicp.fun" target="_blank" rel="nofollow noopener">静态站点示例</a>
+                    </p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="site" rel="noopener">去使用</a>
+                </div>
+            </li>
+            <li class="iv-flow-item">
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-file-excel-o"></i>一键导出资源表格，网盘博主整理文档、表格必备</div>
+                    <p class="iv-item-desc">上传你的夸克网盘 Cookie ，即可一键批量转存导出本站"资源分类"下载 1T 资源（新人仅有 1T 容量），后续可随时增加，支持Excel\Markdown
+                        <br />
+                        本站资源分类：👉
+                        <a href="https://my.feishu.cn/wiki/V9aqwIxQai31jbktzJGcFEXinGe">在线Excel示例</a>
+                        访问密码为<span class="st-pwd-tag">52pansou</span>
+                    </p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="table" rel="noopener">去使用</a>
+                </div>
+            </li>
+            <li class="iv-flow-item">
+                <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-comments-o"></i>加入转存互助群，新人快速获取15天SVIP+20T扩容</div>
+                    <p class="iv-item-desc">加入转存互助群，按群内任务完成"移动端30次"转存，快速达标解锁 15 天 SVIP，20T扩容可转存分享更多资源</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="group" rel="noopener">加入</a>
+                </div>
+            </li>
+        </ol>
+    </div>
+
+    <!-- 常见问题 -->
+    <div class="iv-card st-card">
+        <div class="card-head"><i class="fa fa-question-circle"></i>常见问题</div>
+        <p class="card-sub">新人必看的6个问题</p>
+
+        <div class="st-faq">
+            <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">手机号查不到下级，是不是没注册成功？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">请确认你是用我的<a href="https://dt.bd.cn/#/pages/login/register?invite_code=024629" target="_blank">邀请链接</a>注册的任推邦账号。查询方式：打开页面 <a href="/console/invite">下级查询</a>，输入对方注册手机号即可。</div>
+            </div>
+
+            <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">为什么我的夸克网盘没有1T？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">新用户下载夸克网盘App就有1T，有效期是1个月，如果没有1T，可以试试注销账号，7天之后再注册就有1T</div>
+            </div>
+
+            <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">为什么要搭建静态资源站点？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，申请网盘推广权限时作为资质上传，并不是必须的</div>
+            </div>
+
+            <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">如何搭建静态资源站点？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">上传你的网盘Cookie,即可导出本站的资源分类静态网页，可使用“cloudflare”免费部署静态资源文件，有固定的访问域名，当然仅仅针对普通用户</div>
+            </div>
+
+            <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">上传 Cookie 会不会有风险？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">Cookie 仅用于读取你自己的网盘资源目录，请仅在自己可信的设备上使用；如发现异常请立即在网盘后台重置 Cookie。</div>
+            </div>
+
+            <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">为什么要加入微信转存互助群？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">这是必须的，参与网盘拉新的新人仅有1T并没有免费会员领取，群里助力完成移动端30次可解锁15天SVIP+20T容量，可继续转存更多的资源！</div>
+            </div>
+
+            <div class="st-faq-item">
+                <div class="st-faq-q" role="button" tabindex="0">想成为我的下级，但注册后查不到？<i class="fa fa-angle-right"></i></div>
+                <div class="st-faq-a">需重新注销任推邦（[我的] &gt; [设置中心] &gt; [账号与安全] &gt; [账号注销]），等待 7 天后用新手机号重新注册，并通过我的邀请链接进入。
+                    <br/>
+                    或者重新再搞一套账号注册任推邦。
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- 面板弹窗：iframe 承载"上传网盘Cookie / 一键搭建静态资源站点 / 一键导出资源表格" -->
+    <div id="stepPanelModal" class="st-panel-modal" style="display:none;" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="stepPanelTitle">
+        <div class="st-modal-mask"></div>
+        <div class="st-panel-box" role="document">
+            <div class="st-panel-head">
+                <span class="st-panel-title" id="stepPanelTitle"></span>
+                <button type="button" class="st-panel-close" id="stepPanelClose" aria-label="关闭">&times;</button>
+            </div>
+            <div class="st-panel-body">
+                <iframe id="stepPanelFrame" class="st-panel-frame" title="面板内容" src="about:blank"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @* 共享存储：读取"下级查询"页保存的手机号（覆盖式保存，取最近一次成功查询结果） *@
+    <script src="/console/js/console-team.js?v=20261209a"></script>
+    <script>
+        // ---------- 弹窗（iframe）：上传网盘Cookie / 一键搭建静态资源站点 / 一键导出资源表格 / 加入转存互助群 ----------
+        // 四个面板均承载在独立页面，通过 iframe 弹窗打开：
+        //   StepCookie.cshtml：上传网盘Cookie + 一键转存并分享
+        //   StepSite.cshtml：一键搭建静态资源站点
+        //   StepTable.cshtml：一键导出资源表格
+        //   StepGroup.cshtml：加入转存互助群（三步完成冷启动）
+        (function () {
+            'use strict';
+            var PANEL_MAP = {
+                cookie: { url: '/console/start/step-cookie', title: '上传网盘Cookie / 一键转存并分享' },
+                site: { url: '/console/start/step-site', title: '一键搭建静态资源站点' },
+                table: { url: '/console/start/step-table', title: '一键导出资源表格' },
+                group: { url: '/console/start/step-group', title: '加入转存互助群' }
+            };
+
+            var modalEl = document.getElementById('stepPanelModal');
+            var iframeEl = document.getElementById('stepPanelFrame');
+            var titleEl = document.getElementById('stepPanelTitle');
+            var closeBtn = document.getElementById('stepPanelClose');
+            var maskEl = modalEl ? modalEl.querySelector('.st-modal-mask') : null;
+
+            // 打开弹窗并加载对应 iframe 承载页
+            function openPanel(key) {
+                var conf = PANEL_MAP[key];
+                if (!conf) { return; }
+                if (titleEl) { titleEl.textContent = conf.title; }
+                if (iframeEl) { iframeEl.src = conf.url; }
+                if (modalEl) {
+                    modalEl.style.display = 'flex';
+                    modalEl.setAttribute('aria-hidden', 'false');
+                }
+                document.body.classList.add('st-panel-open');
+            }
+
+            // 关闭弹窗：隐藏弹窗并清空 iframe，避免下次打开时沿用旧状态
+            function closePanel() {
+                stopFrameFit();
+                if (modalEl) {
+                    modalEl.style.display = 'none';
+                    modalEl.setAttribute('aria-hidden', 'true');
+                }
+                if (iframeEl) { iframeEl.src = 'about:blank'; }
+                document.body.classList.remove('st-panel-open');
+            }
+
+            // ---------- 弹窗高度自适应：iframe 高度贴合承载页内容 ----------
+            // 三个承载页内容高度不一，固定 76vh 会让内容较矮的面板（如"一键搭建静态资源站点"）
+            // 底部留大量空白。定时读取 iframe 内部文档实际高度并同步给 iframe，
+            // 内容新增提示/下载链接等会实时更新；同时保留视口上限，内容较高的面板不超出屏幕。
+            var frameFitTimer = null;
+            var lastFitH = 0;
+            function fitFrameHeight() {
+                var doc = iframeEl && iframeEl.contentDocument;
+                if (!doc || !doc.body) { return; }
+                var h = doc.documentElement.scrollHeight || doc.body.scrollHeight || 0;
+                if (!h) { return; }
+                // 上限 = 视口高度 × 比例：弹窗头部约 50px，叠加后仍不超出 .st-panel-box 的 92vh
+                var isMobile = window.matchMedia('(max-width: 640px)').matches;
+                var maxH = window.innerHeight * (isMobile ? 0.82 : 0.86);
+                var target = Math.min(h, maxH);
+                if (Math.abs(target - lastFitH) > 1) {
+                    lastFitH = target;
+                    iframeEl.style.height = target + 'px';
+                }
+            }
+            function startFrameFit() {
+                if (!iframeEl) { return; }
+                stopFrameFit();
+                // 关闭弹窗时 iframe 重置为 about:blank 也会触发 load，弹窗未打开则无需自适应
+                if (!modalEl || modalEl.style.display !== 'flex') { return; }
+                fitFrameHeight();
+                frameFitTimer = setInterval(fitFrameHeight, 300);
+            }
+            function stopFrameFit() {
+                if (frameFitTimer) { clearInterval(frameFitTimer); frameFitTimer = null; }
+            }
+            if (iframeEl) { iframeEl.addEventListener('load', startFrameFit); }
+
+            // 流程按钮（去上传 / 去使用）点击后打开对应弹窗
+            var triggers = document.querySelectorAll('[data-open-panel]');
+            for (var i = 0; i < triggers.length; i++) {
+                triggers[i].addEventListener('click', function (e) {
+                    e.preventDefault();
+                    openPanel(this.getAttribute('data-open-panel'));
+                });
+            }
+
+            if (closeBtn) { closeBtn.addEventListener('click', closePanel); }
+            if (maskEl) { maskEl.addEventListener('click', closePanel); }
+            if (modalEl) {
+                modalEl.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') { closePanel(); }
+                });
+            }
+        })();
+    </script>
+    <script>
+        // ---------- "新人快速开通网盘推广权限"卡片：card-sub 展示「查询下级」验证结果 ----------
+        // 数据来自「下级查询」页写入的 ConsoleTeam 共享存储：
+        //   是下级   → "下级{手机号}验证成功" + "退出账号"链接（点击清除保存的查询结果）+ "你可以使用以下4个权益"
+        //   不是下级 → "下级{手机号}未邀请" + "无法使用以下权益"
+        //   从未查询 → 不展示提示内容
+        (function () {
+            'use strict';
+            var subEl = document.getElementById('stColdstartSub');
+            if (!subEl || !window.ConsoleTeam) { return; }
+
+            function escText(v) {
+                if (v === null || v === undefined) { return ''; }
+                var d = document.createElement('div');
+                d.textContent = String(v);
+                return d.innerHTML;
+            }
+
+            function render() {
+                var data = window.ConsoleTeam.load();
+                var html = '';
+                if (data && data.mobile) {
+                    var mobile = escText(data.mobile);
+                    if (data.isInvite) {
+                        html += '<span class="st-coldstart-verify">下级' + mobile +
+                            '<span class="st-verify-ok">验证成功</span>' +
+                            '<a href="javascript:void(0)" class="st-logout" id="stLogoutLink" rel="noopener">退出账号</a>' +
+                            '<span class="st-verify-tip">你可享受以下4个权益</span></span>';
+                    } else {
+                        html += '<span class="st-coldstart-verify">下级' + mobile +
+                            '<span class="st-verify-no">未邀请</span>' +
+                            '<a href="javascript:void(0)" class="st-logout" id="stLogoutLink" rel="noopener">退出账号</a>' +
+                            '<span class="st-verify-tip">无法使用以下权益</span></span>';
+                    }
+                }
+                subEl.innerHTML = html;
+            }
+
+            // 退出账号：先弹确认框，确认后再清除共享存储中的查询结果，提示内容清空；
+            // 各面板（iframe 承载页）下次打开时自然回到"尚未查询"状态，需重新在「下级查询」页验证
+            subEl.addEventListener('click', function (e) {
+                var t = e.target;
+                if (!t || t.id !== 'stLogoutLink') { return; }
+                e.preventDefault();
+                var data = window.ConsoleTeam.load();
+                var mobile = (data && data.mobile) ? escText(data.mobile) : '';
+                showLogoutConfirm(mobile, function () {
+                    if (window.ConsoleTeam.clear()) { render(); }
+                });
+            });
+
+            // 自建确认弹窗（页面布局未引入 layer，沿用广告弹窗动态建 DOM 的模式）
+            function showLogoutConfirm(mobile, onConfirm) {
+                var old = document.getElementById('stLogoutModal');
+                if (old && old.parentNode) { old.parentNode.removeChild(old); }
+                var mask = document.createElement('div');
+                mask.className = 'st-exit-mask';
+                mask.id = 'stLogoutModal';
+                var h = '<div class="st-exit-box">'
+                    + '<div class="st-exit-title">退出提示</div>'
+                    + '<div class="st-exit-body">'
+                    + '<p>你确定退出当前账号' + mobile + '？</p>'
+                    + '<p class="st-exit-tip">如想重新登录，在下级查询页面重新查询结果即可！</p>'
+                    + '</div>'
+                    + '<div class="st-exit-btns">'
+                    + '<button type="button" class="st-exit-btn st-exit-cancel">取消</button>'
+                    + '<button type="button" class="st-exit-btn st-exit-ok">确认退出</button>'
+                    + '</div>'
+                    + '</div>';
+                mask.innerHTML = h;
+                document.body.appendChild(mask);
+
+                function close() {
+                    if (mask.parentNode) { mask.parentNode.removeChild(mask); }
+                }
+                mask.addEventListener('click', function (ev) {
+                    if (ev.target === mask) { close(); }
+                });
+                mask.querySelector('.st-exit-cancel').addEventListener('click', close);
+                mask.querySelector('.st-exit-ok').addEventListener('click', function () {
+                    close();
+                    if (typeof onConfirm === 'function') { onConfirm(); }
+                });
+            }
+
+            render();
+        })();
+    </script>
+    <script>
+        // ---------- 常见问题：点击问题展开/收起答案 ----------
+        // 结构与样式：.st-faq-q（问题，可点击）在右侧带伸缩图标，.st-faq-a 默认隐藏；
+        // 点击问题在 .st-faq-item 上切换 is-open，展开时图标旋转 90°。支持键盘回车/空格操作。
+        (function () {
+            'use strict';
+            var items = document.querySelectorAll('.st-faq-item');
+            Array.prototype.forEach.call(items, function (item) {
+                var q = item.querySelector('.st-faq-q');
+                var a = item.querySelector('.st-faq-a');
+                if (!q || !a) { return; }
+
+                function toggle(forceOpen) {
+                    var willOpen = (typeof forceOpen === 'boolean') ? forceOpen : !item.classList.contains('is-open');
+                    item.classList.toggle('is-open', willOpen);
+                    q.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                }
+
+                q.addEventListener('click', function () { toggle(); });
+                q.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggle();
+                    }
+                });
+            });
+        })();
+    </script>
+}

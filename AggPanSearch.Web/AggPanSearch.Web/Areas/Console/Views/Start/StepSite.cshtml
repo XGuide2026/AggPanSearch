@@ -1,0 +1,458 @@
+@{
+    // 弹窗承载页：由 start 页"去使用"按钮以 iframe 弹窗方式打开
+    // 独立无布局页面（不显示站点头部/页脚/导航），屏蔽 SEO
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["CanonicalPath"] = null;
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="/lib/fontawesome/4.7.0/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261209u" />
+    <link rel="stylesheet" href="/console/css/start.css?v=20261210x" />
+    <style>
+        /* 主题变量：与前台 _Layout.cshtml 各主题取值一致，跟随后台"切换主题"设置（如海洋蓝） */
+        @await Html.PartialAsync("_ThemeVars")
+        body {
+            margin: 0;
+            background: var(--theme-background, #f2f4f8);
+            color: var(--theme-text, #333);
+        }
+    </style>
+</head>
+<body>
+    <div class="iv-page" style="padding:18px 16px 22px;">
+
+        <!-- 一键搭建静态资源站点 -->
+        <div class="iv-card st-card" id="step-site">
+            <div class="card-head"><i class="fa fa-sitemap"></i>一键搭建静态资源站点</div>
+            <p class="card-sub">0 基础也能搭建可对外访问的静态资源站点，作为网盘推广所需的"个人媒体平台"资质</p>
+
+            <div class="st-cookie-form st-site-form">
+                <div class="st-site-form-left">
+                    <div class="st-field">
+                        <div class="st-label-row">
+                            <label class="st-label" for="siteMobile">手机号</label>
+                            <span class="st-badge no" id="siteMobileBadge">尚未查询</span>
+                        </div>
+                        <input id="siteMobile" class="iv-input st-input st-mobile-input" type="text" readonly placeholder="请先验证邀请是否成功" autocomplete="off" />
+                        @* 手机号来源说明（与"上传网盘Cookie"面板一致：查询成功后自动回填手机号并加载该手机号的网盘Cookie列表） *@
+                        <div class="st-result-summary" id="siteMobileStatus">
+                            <span class="st-result-text">该手机号来自「下级查询」页的查询结果，查询成功为下级后自动填入并加载对应的网盘Cookie。</span>
+                        </div>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="siteCookie">网盘Cookie-名称<span class="st-req">*</span></label>
+                        <select id="siteCookie" class="iv-input st-input">
+                            <option value="">请先验证邀请是否成功</option>
+                        </select>
+                    </div>
+                    <div class="st-field">
+                        @* 显示分类：all=显示全部已配置分类（含无资源分类），nonEmpty=不显示无资源分类；preview/build 均携带 *@
+                        <label class="st-label" for="siteShowCat">显示分类</label>
+                        <select id="siteShowCat" class="iv-input st-input">
+                            <option value="all">显示所有分类</option>
+                            <option value="nonEmpty">不显示无资源分类</option>
+                        </select>
+                        <p class="st-form-tip">「显示所有分类」会展示资源后台的全部分类（含暂无资源的分类）；「不显示无资源分类」只展示至少包含一条资源的分类，资源为空的分区自动隐藏。</p>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="siteName">站点名称<span class="st-req">*</span></label>
+                        <input id="siteName" class="iv-input st-input" type="text" maxlength="30" placeholder="请输入站点名称，例如：52盘搜" autocomplete="off" />
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" for="siteCaptcha">验证码</label>
+                        <div class="iv-captcha-row">
+                            <input id="siteCaptcha" class="iv-input iv-captcha-input" type="text" maxlength="4" inputmode="numeric" placeholder="验证码" autocomplete="off" />
+                            <img id="siteCaptchaImg" class="iv-captcha-img" alt="验证码" title="点击刷新验证码" src="/console/start/sitecaptcha" />
+                        </div>
+                        <span id="buildSiteMsg" class="st-form-msg"></span>
+                    </div>
+                    <div class="st-actions">
+                        <button id="btnBuildSite" class="iv-btn st-submit" type="button">开始生成</button>
+                        <a id="btnPreviewSite" class="st-preview-link" href="javascript:void(0);" role="button" aria-disabled="false"><i class="fa fa-eye"></i>查看预览</a>
+                    </div>
+                    @* 生成成功后的操作链接（下载部署包）：固定在「开始生成」按钮下方，由 JS 动态填充 *@
+                    <div class="st-site-links" id="buildSiteLinks"></div>
+                </div>
+                <div class="st-site-form-right">
+                    <div class="st-field">
+                        @* 选择主题：卡片式单选，结构与后台"切换主题"一致；主题用于生成站点的配色，preview/build 均携带 *@
+                        <label class="st-label" for="siteThemeList">选择主题</label>
+                        <div class="st-theme-list" id="siteThemeList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    @* 共享存储：读取"下级查询"页保存的手机号（覆盖式保存，取最近一次成功查询结果） *@
+    <script src="/console/js/console-team.js?v=20261209a"></script>
+    <script>
+        // ---------- 一键搭建静态资源站点：手机号 + 网盘Cookie下拉框 ----------
+        // 手机号：与"上传网盘Cookie"面板同源（来自「下级查询」页的 ConsoleTeam 存储，只读回填 + 状态徽章）；
+        // 下拉框：按回填的手机号检索已提交的网盘Cookie记录，服务端按上传时间倒序返回，默认选中最新添加的一条。
+        (function () {
+            'use strict';
+            var listUrl = '/console/start/cookielist';
+            var mobileEl = document.getElementById('siteMobile');
+            var badgeEl = document.getElementById('siteMobileBadge');
+            var cookieEl = document.getElementById('siteCookie');
+            if (!mobileEl || !cookieEl) { return; }
+
+            // 设置状态徽章（ok 绿 / no 橙），与「上传网盘Cookie」面板一致
+            function setStatus(type, text) {
+                if (!badgeEl) { return; }
+                badgeEl.className = 'st-badge ' + type;
+                badgeEl.textContent = text;
+            }
+
+            // 回填手机号：查询成功且是下级 → 回填并标记"下级验证成功"（绿色），自动加载 Cookie 列表，表单可用；
+            // 查询了但不是下级 / 从未查询 → 手机号留空，状态标记"未查询到下级 / 尚未查询"（橙色），表单整体禁用。
+            // 表单锁定：未验证成功（未查询 / 不是下级）时禁用输入框、下拉框与按钮，需先在「下级查询」页验证。
+            function setLockedForm(locked) {
+                var fields = ['siteMobile', 'siteCookie', 'siteShowCat', 'siteName', 'siteCaptcha', 'btnBuildSite'];
+                for (var i = 0; i < fields.length; i++) {
+                    var el = document.getElementById(fields[i]);
+                    if (el) { el.disabled = locked; }
+                }
+                // "查看预览"是链接按钮，不能用 disabled，改 aria-disabled + 复用 is-busy 禁用态（置灰 + 禁止点击）
+                var preview = document.getElementById('btnPreviewSite');
+                if (preview) {
+                    preview.setAttribute('aria-disabled', locked ? 'true' : 'false');
+                    if (locked) { preview.classList.add('is-busy'); }
+                    else { preview.classList.remove('is-busy'); }
+                }
+                if (locked) { document.body.classList.add('st-form-locked'); }
+                else { document.body.classList.remove('st-form-locked'); }
+            }
+
+            function initMobileState() {
+                var data = window.ConsoleTeam ? window.ConsoleTeam.load() : null;
+                var mobile = data ? (data.mobile || '') : '';
+                if (data && data.isInvite) {
+                    mobileEl.value = mobile;
+                    setStatus('ok', '下级验证成功');
+                    setLockedForm(false);
+                    loadCookies();
+                } else if (data && !data.isInvite) {
+                    mobileEl.value = '';
+                    setStatus('no', '未查询到下级');
+                    setLockedForm(true);
+                    setOptions('请先验证邀请是否成功');
+                } else {
+                    mobileEl.value = '';
+                    setStatus('no', '尚未查询');
+                    setLockedForm(true);
+                    setOptions('请先验证邀请是否成功');
+                }
+            }
+
+            function setOptions(text) {
+                cookieEl.innerHTML = '';
+                var opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = text;
+                cookieEl.appendChild(opt);
+            }
+
+            function loadCookies() {
+                var mobile = (mobileEl.value || '').trim();
+                if (!mobile) { setOptions('请先验证邀请是否成功'); return; }
+
+                setOptions('加载中…');
+                fetch(listUrl + '?mobile=' + encodeURIComponent(mobile), {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.success) {
+                            setOptions('加载失败，请重试');
+                            return;
+                        }
+                        var list = res.list || [];
+                        if (!list.length) {
+                            setOptions('该手机号暂无已提交的网盘Cookie');
+                            return;
+                        }
+                        // 服务端按上传时间倒序返回（GetListByMobile 中 OrderByDescending(CreateTime)），
+                        // 第一条即最新添加；先插入一个"请选择"占位项，再默认选中列表中的第一条。
+                        cookieEl.innerHTML = '';
+                        var placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = '请选择已提交的网盘Cookie';
+                        cookieEl.appendChild(placeholder);
+
+                        list.forEach(function (item) {
+                            var opt = document.createElement('option');
+                            opt.value = item.id;
+                            // 名称：用户自定义名称，未填写时回退显示手机号
+                            opt.textContent = item.name || item.mobile || ('记录#' + item.id);
+                            opt.title = (item.mobile || '') + ' ' + (item.panType || '') + ' ' + (item.createTime || '');
+                            cookieEl.appendChild(opt);
+                        });
+                        // 默认选中最新的（即第一条真实记录，下标 0 是"请选择"占位项）
+                        if (cookieEl.options.length > 1) {
+                            cookieEl.selectedIndex = 1;
+                        }
+                    })
+                    .catch(function () { setOptions('加载失败，请重试'); });
+            }
+
+            initMobileState();
+            // 暴露给上传Cookie面板：上传成功后刷新下拉框（新提交的记录立即可选且仍默认最新）
+            window.refreshSiteCookieList = loadCookies;
+
+            // 接收父页面转发的"网盘Cookie已上传"通知，刷新下拉框
+            window.addEventListener('message', function (e) {
+                if (!e.data || e.data.type !== 'console-start:refresh-cookie') { return; }
+                if (typeof window.refreshSiteCookieList === 'function') {
+                    window.refreshSiteCookieList();
+                }
+            });
+        })();
+
+        // ---------- 一键搭建静态资源站点：验证码 ----------
+        // 与"上传网盘Cookie"、"一键转存并分享"面板的验证码相互独立（不同 Session 键 / 不同接口）
+        (function () {
+            'use strict';
+            var captchaUrl = '/console/start/sitecaptcha';
+            var captchaEl = document.getElementById('siteCaptcha');
+            var captchaImgEl = document.getElementById('siteCaptchaImg');
+            if (!captchaEl || !captchaImgEl) { return; }
+
+            function refreshCaptcha() {
+                captchaImgEl.src = captchaUrl + '?t=' + new Date().getTime();
+            }
+            captchaImgEl.addEventListener('click', refreshCaptcha);
+            refreshCaptcha();
+        })();
+
+        // ---------- 一键搭建静态资源站点：查看预览 / 开始搭建 ----------
+        // 两个操作共享同一套表单校验（手机号→网盘Cookie→站点名称→验证码，验证码一次性，失败或成功后都会刷新），
+        // 仅接口不同：「查看预览」只生成本地站点用于查看效果，不发布托管；「开始搭建」正式搭建并可下载部署包。
+        (function () {
+            'use strict';
+            var buildUrl = '/console/start/buildsite';
+            var previewUrl = '/console/start/previewsite';
+            var mobileEl = document.getElementById('siteMobile');
+            var cookieEl = document.getElementById('siteCookie');
+            var nameEl = document.getElementById('siteName');
+            var showCatEl = document.getElementById('siteShowCat');
+            var captchaEl = document.getElementById('siteCaptcha');
+            var captchaImgEl = document.getElementById('siteCaptchaImg');
+            var btnEl = document.getElementById('btnBuildSite');
+            var previewLinkEl = document.getElementById('btnPreviewSite');
+            var msgEl = document.getElementById('buildSiteMsg');
+            if (!mobileEl || !cookieEl || !nameEl || !captchaEl || !btnEl || !previewLinkEl || !msgEl) { return; }
+
+            var mobileRegex = /^1[3-9]\d{9}$/;
+            var busy = false;
+
+            // 主题配置（与后台"切换主题"pan_conf_theme 及 StaticSiteCss.ThemeMap 取值一致）
+            var themeList = [
+                { name: 'red', title: '暖红', color1: '#ff6b6b', color2: '#ff8e53', desc: '暖色氛围强，默认主题' },
+                { name: 'blue', title: '海洋蓝', color1: '#409eff', color2: '#a0cfff', desc: '清爽蓝色调，内容密度高' },
+                { name: 'green', title: '森林绿', color1: '#0ea47a', color2: '#8fd8c4', desc: '自然护眼，长时间浏览舒适' },
+                { name: 'dark', title: '暗夜黑', color1: '#1f2430', color2: '#4a5265', desc: '深色模式，夜间浏览不刺眼' }
+            ];
+            var currentTheme = 'red';
+            var themeListEl = document.getElementById('siteThemeList');
+
+            // 渲染主题卡片并同步选中态（结构与后台"切换主题"一致：标题 + 色条 + 描述）
+            function renderThemeList() {
+                if (!themeListEl) { return; }
+                var html = '';
+                for (var i = 0; i < themeList.length; i++) {
+                    var t = themeList[i];
+                    html += '<div class="st-theme-card' + (t.name === currentTheme ? ' active' : '') + '" data-theme="' + t.name + '" role="radio" aria-checked="' + (t.name === currentTheme) + '" tabindex="0">';
+                    html += '<div class="st-theme-card-title">' + t.title + '</div>';
+                    html += '<div class="st-theme-card-colors">';
+                    html += '<i style="background:' + t.color1 + ';"></i>';
+                    html += '<i style="background:' + t.color2 + ';"></i>';
+                    html += '</div>';
+                    html += '<div class="st-theme-card-desc">' + t.desc + '</div>';
+                    html += '</div>';
+                }
+                themeListEl.innerHTML = html;
+            }
+            if (themeListEl) {
+                themeListEl.addEventListener('click', function (e) {
+                    var card = e.target.closest('.st-theme-card');
+                    if (card) { selectTheme(card); }
+                });
+                themeListEl.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Enter' && e.key !== ' ') { return; }
+                    var card = e.target.closest('.st-theme-card');
+                    if (card) { e.preventDefault(); selectTheme(card); }
+                });
+            }
+
+            function selectTheme(card) {
+                currentTheme = card.getAttribute('data-theme') || 'red';
+                var cards = themeListEl.querySelectorAll('.st-theme-card');
+                for (var i = 0; i < cards.length; i++) {
+                    var active = cards[i] === card;
+                    cards[i].classList.toggle('active', active);
+                    cards[i].setAttribute('aria-checked', active ? 'true' : 'false');
+                }
+            }
+            renderThemeList();
+
+            function refreshCaptcha() {
+                captchaImgEl.src = '/console/start/sitecaptcha?t=' + new Date().getTime();
+            }
+
+            function showMsg(text, isOk) {
+                msgEl.textContent = text || '';
+                msgEl.className = 'st-form-msg' + (isOk ? ' is-ok' : (text ? ' is-error' : ''));
+            }
+
+            // 搭建成功后的操作链接（预览站点 / 下载部署包）
+            function addSiteLink(href, text, isBlank) {
+                var a = document.createElement('a');
+                a.className = 'st-site-btn' + (isBlank ? ' st-site-btn-preview' : '');
+                a.href = href;
+                if (isBlank) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+                a.textContent = text;
+                return a;
+            }
+
+            // 公共表单校验：返回 { mobile, cookieId, siteName, theme, captcha }；不通过时返回 null 并就地提示
+            function validateForm() {
+                var form = {
+                    mobile: (mobileEl.value || '').trim(),
+                    cookieId: (cookieEl.value || '').trim(),
+                    siteName: (nameEl.value || '').trim(),
+                    theme: currentTheme || 'red',
+                    showCat: (showCatEl && showCatEl.value) || 'all',
+                    captcha: (captchaEl.value || '').trim()
+                };
+                // 手机号只读（来自"下级查询"页验证结果）：未验证 / 不是下级 → 不允许操作
+                if (!form.mobile) { showMsg('请先验证邀请是否成功', false); return null; }
+                if (!mobileRegex.test(form.mobile)) { showMsg('手机号格式不正确，请重新验证', false); return null; }
+                if (!form.cookieId) { showMsg('请选择要使用的网盘Cookie', false); cookieEl.focus(); return null; }
+                if (!form.siteName) { showMsg('请填写站点名称', false); nameEl.focus(); return null; }
+                if (form.siteName.length > 30) { showMsg('站点名称不能超过 30 个字符', false); nameEl.focus(); return null; }
+                if (!form.captcha) { showMsg('请填写验证码', false); captchaEl.focus(); return null; }
+                return form;
+            }
+
+            // 验证码一次性：无论成功失败都刷新并清空
+            function resetCaptcha() {
+                refreshCaptcha();
+                captchaEl.value = '';
+            }
+
+            // 按钮互斥：操作进行中同时禁用「查看预览」与「开始搭建」
+            function setBusy(b) {
+                busy = b;
+                btnEl.disabled = b;
+                previewLinkEl.setAttribute('aria-disabled', b ? 'true' : 'false');
+                if (b) { previewLinkEl.classList.add('is-busy'); }
+                else { previewLinkEl.classList.remove('is-busy'); }
+            }
+
+            function doPreview() {
+                if (busy) { return; }
+                var form = validateForm();
+                if (!form) { return; }
+                setBusy(true);
+                showMsg('正在生成预览…', true);
+
+                fetch(previewUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'mobile=' + encodeURIComponent(form.mobile)
+                        + '&cookieId=' + encodeURIComponent(form.cookieId)
+                        + '&siteName=' + encodeURIComponent(form.siteName)
+                        + '&theme=' + encodeURIComponent(form.theme)
+                        + '&showCat=' + encodeURIComponent(form.showCat)
+                        + '&captcha=' + encodeURIComponent(form.captcha)
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        var isOk = !!(res && res.success);
+                        // 成功时 buildSiteMsg 不展示提示文字（预览页将直接打开）；失败时保留错误提示
+                        if (isOk) { showMsg('', true); }
+                        else { showMsg(res && res.msg ? res.msg : '预览失败', false); }
+                        if (isOk && res.previewUrl) {
+                            // 新窗口打开预览页
+                            window.open(res.previewUrl, '_blank', 'noopener');
+                        }
+                        resetCaptcha();
+                    })
+                    .catch(function () {
+                        showMsg('请求失败，请稍后重试', false);
+                        resetCaptcha();
+                    })
+                    .finally(function () { setBusy(false); });
+            }
+
+            function doBuild() {
+                if (busy) { return; }
+                var form = validateForm();
+                if (!form) { return; }
+                setBusy(true);
+                showMsg('提交中…', true);
+
+                fetch(buildUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'mobile=' + encodeURIComponent(form.mobile)
+                        + '&cookieId=' + encodeURIComponent(form.cookieId)
+                        + '&siteName=' + encodeURIComponent(form.siteName)
+                        + '&theme=' + encodeURIComponent(form.theme)
+                        + '&showCat=' + encodeURIComponent(form.showCat)
+                        + '&captcha=' + encodeURIComponent(form.captcha)
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        var isOk = !!(res && res.success);
+                        if (!isOk) {
+                            showMsg(res && res.msg ? res.msg : '提交失败', false);
+                            resetCaptcha();
+                            return;
+                        }
+                        // 成功：buildSiteMsg 不展示提示文字，改为「点击下载 {站点名称}.zip」入口
+                        showMsg('', true);
+                        var box = document.getElementById('buildSiteLinks');
+                        if (box) { box.innerHTML = ''; }
+                        // 已发布出可访问地址时追加"打开站点"入口
+                        if (res.url) { box.appendChild(addSiteLink(res.url, '打开站点', false)); }
+                        // 已生成本地站点时：展示下载提示「静态网页已生成成功，点击下载 {站点名称}.zip」
+                        if (res.downloadUrl) {
+                            var tip = document.createElement('div');
+                            tip.className = 'st-site-tip';
+                            tip.appendChild(document.createTextNode('静态网页已生成成功，点击下载 '));
+                            var a = document.createElement('a');
+                            a.className = 'st-site-tip-link';
+                            a.href = res.downloadUrl;
+                            a.textContent = (form.siteName || '站点') + '.zip';
+                            tip.appendChild(a);
+                            box.appendChild(tip);
+                        }
+                        resetCaptcha();
+                    })
+                    .catch(function () {
+                        showMsg('请求失败，请稍后重试', false);
+                        resetCaptcha();
+                    })
+                    .finally(function () { setBusy(false); });
+            }
+
+            previewLinkEl.addEventListener('click', function (e) {
+                e.preventDefault();
+                doPreview();
+            });
+            btnEl.addEventListener('click', doBuild);
+        })();
+    </script>
+</body>
+</html>

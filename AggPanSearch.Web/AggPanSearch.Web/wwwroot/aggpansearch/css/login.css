@@ -1,0 +1,235 @@
+﻿html {
+    height: 100%
+}
+
+body.login {
+    height: auto;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0;
+    box-sizing: border-box;
+    background: url(../../image/login-background.jpg) no-repeat center fixed;
+    -webkit-background-size: cover;
+    -moz-background-size: cover;
+    -o-background-size: cover;
+    background-size: cover;
+    color: rgba(255,255,255,.95)
+}
+
+.login-panel {
+    width: 750px;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+    .login-panel .section {
+        width: 420px;
+        margin: 0 auto;
+    }
+
+    /* 副标题绝对定位的参照容器（form 的直接父级） */
+    .login-panel .col-sm-12 {
+        position: relative;
+    }
+
+    .login-panel .logopanel {
+        float: none;
+        width: auto;
+        padding: 0;
+        background: 0 0
+    }
+
+    .login-panel .login-info ul {
+        list-style: none;
+        padding: 0;
+        margin: 20px 0
+    }
+
+    .login-panel .form-control {
+        display: block;
+        margin-top: 15px
+    }
+
+    .login-panel .uname {
+        background: #fff url(../../image/user.png) no-repeat 95% center;
+        color: #333
+    }
+
+    .login-panel .pword {
+        background: #fff url(../../image/locked.png) no-repeat 95% center;
+        color: #333
+    }
+
+    .login-panel .code {
+        background: #fff no-repeat 95% center;
+        color: #333;
+        margin: 0 0 15px 0;
+    }
+
+    .login-panel .btn {
+        margin-top: 15px
+    }
+
+    .login-panel form {
+        background: rgba(255,255,255,.2);
+        border: 1px solid rgba(255,255,255,.3);
+        -moz-box-shadow: 0 3px 0 rgba(12,12,12,.03);
+        -webkit-box-shadow: 0 3px 0 rgba(12,12,12,.03);
+        box-shadow: 0 3px 0 rgba(12,12,12,.03);
+        -moz-border-radius: 3px;
+        -webkit-border-radius: 3px;
+        border-radius: 3px;
+        padding: 30px
+    }
+
+.login-info ul {
+    line-height: 25px;
+    margin-top: 50px;
+    font-size: 13px
+}
+
+/*弹出框里面文字的颜色*/
+.layui-layer-content {
+    color: #676a6c;
+}
+
+@media screen and (max-width:768px) {
+    .login-panel {
+        margin: 0;
+        width: 100% !important;
+        max-width: 360px;
+        padding: 0 20px
+    }
+
+        .login-panel .section {
+            width: 100%;
+            margin: 0 auto;
+        }
+
+    .form-control {
+        margin-bottom: 10px
+    }
+
+    .login-panel .login-info ul {
+        display: none;
+    }
+}
+
+@media screen and (max-width:320px) {
+    .login-panel {
+        margin: 0;
+        width: 100%;
+        padding: 0 20px
+    }
+
+        .login-panel .section {
+            width: 100%;
+            margin: 0 auto;
+        }
+}
+
+.checkbox-custom {
+    position: relative;
+    padding: 0 15px 0 25px;
+    margin-bottom: 7px;
+    margin-top: 0;
+    display: inline-block
+}
+
+    .checkbox-custom input[type="checkbox"] {
+        opacity: 0;
+        position: absolute;
+        cursor: pointer;
+        z-index: 2;
+        margin: -6px 0 0 0;
+        top: 50%;
+        left: 3px
+    }
+
+    .checkbox-custom label:before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        margin-top: -9px;
+        width: 18px;
+        height: 17px;
+        display: inline-block;
+        border-radius: 2px;
+        border: 1px solid #bbb;
+        background: #fff
+    }
+
+    .checkbox-custom input[type="checkbox"]:checked + label:after {
+        position: absolute;
+        display: inline-block;
+        font-family: 'Glyphicons Halflings';
+        content: "\e013";
+        top: 42%;
+        left: 3px;
+        margin-top: -5px;
+        font-size: 11px;
+        line-height: 1;
+        width: 16px;
+        height: 16px;
+        color: #333
+    }
+
+    .checkbox-custom label {
+        cursor: pointer;
+        line-height: 1.2;
+        font-weight: normal;
+        margin-bottom: 0;
+        text-align: left
+    }
+
+/* 登录页标题、副标题、账号提示（仅登录面板作用域） */
+.login-panel .no-margin {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 32px !important
+}
+
+.login-panel .m-t-md {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    text-align: center;
+    margin: 0 0 16px 0;
+    line-height: 1.4
+}
+
+.login-panel .m-t-md-en {
+    display: block;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: .5px
+}
+
+.login-panel .m-t-md-cn {
+    display: block;
+    margin-top: 8px;
+    font-size: 17px;
+    line-height: 1.5;
+    opacity: .95
+}
+
+.login-panel .login-tip {
+    font-size: 13px;
+    color: rgba(255,255,255,.85);
+    margin-bottom: 0
+}
+
+/* 窄屏/矮屏回退：副标题回到文档流，避免被视口顶部裁切 */
+@media screen and (max-width:768px), screen and (max-height:680px) {
+    .login-panel .m-t-md {
+        position: static;
+        margin: 0 0 16px 0
+    }
+}

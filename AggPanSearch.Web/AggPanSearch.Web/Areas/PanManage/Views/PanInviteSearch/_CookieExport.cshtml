@@ -1,0 +1,215 @@
+@* 网盘类型下拉：引用注册表，避免整包 using 引起控制器命名冲突 *@
+@using PanCloudTypeRegistry = AggPanSearch.Web.Controllers.PanCloudTypeRegistry
+@{
+    // 网盘类型下拉项（与前台"上传网盘Cookie"面板共用同一份类型清单）
+    var panTypeOptions = string.Join(",", PanCloudTypeRegistry.All.Select(t => "{ Key: \"" + t.Text + "\", Value: \"" + t.Text + "\" }"));
+}
+<div class="row">
+    <div id="cookieSearchList" class="col-sm-12 search-collapse">
+        <div class="select-list">
+            <ul>
+                <li>
+                    <label>手机号：</label>
+                    <input id="cookieMobile" col="keyword" type="text" />
+                </li>
+                <li>
+                    <label>网盘类型：</label>
+                    <span id="cookiePanType" col="panType" class="select-wrap"></span>
+                </li>
+                <li class="select-time">
+                    <label>上传时间：</label>
+                    <input id="cookieStartTime" col="startTime" type="text" class="time-input" placeholder="开始时间" />
+                    <span>-</span>
+                    <input id="cookieEndTime" col="endTime" type="text" class="time-input" placeholder="结束时间" />
+                </li>
+                <li>
+                    <a id="btnCookieSearch" class="btn btn-primary btn-sm" onclick="searchCookieGrid()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="btn-group-sm" id="cookieToolbar">
+        <a id="btnCookieDelete" class="btn btn-danger" onclick="deleteCookieForm()"><i class="fa fa-remove"></i> 删除</a>
+        <a id="btnCookieClear" class="btn btn-warning" onclick="clearCookieForm()"><i class="fa fa-trash"></i> 清空</a>
+    </div>
+    <div class="col-sm-12 select-table table-striped">
+        <table id="cookieGridTable" data-mobile-responsive="true"></table>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(function () {
+        initCookieGrid();
+        // 网盘类型：与前台"上传网盘Cookie"面板共用同一份类型清单
+        $("#cookiePanType").ysComboBox({
+            data: [@Html.Raw(panTypeOptions)],
+            search: false
+        });
+        laydate.render({ elem: '#cookieStartTime', format: 'yyyy-MM-dd' });
+        laydate.render({ elem: '#cookieEndTime', format: 'yyyy-MM-dd' });
+    });
+
+    // ==================== 下级网盘Cookie（pan_invitecookie） ====================
+    function initCookieGrid() {
+        var queryUrl = '@Url.Content("~/PanManage/PanInviteExport/GetPageListJson")';
+        $('#cookieGridTable').ysTable({
+            url: queryUrl,
+            toolbar: '#cookieToolbar',
+            columns: [
+                { checkbox: true, visible: true },
+                { field: 'Id', title: 'Id', visible: false },
+                { field: 'Mobile', title: '手机号', width: 110 },
+                { field: 'Name', title: '名称', width: 100 },
+                { field: 'PanType', title: '网盘类型', width: 90 },
+                {
+                    field: 'Cookie', title: '网盘Cookie', width: 180,
+                    formatter: function (value, row, index) {
+                        // Cookie 已加密存储，列表仅展示摘要，不回显密文
+                        if (ys.isNullOrEmpty(value)) {
+                            return '';
+                        }
+                        return '<span class="text-muted">已加密(' + String(value).length + '位)</span>';
+                    }
+                },
+                {
+                    field: 'IsExportSite', title: '导出静态站点', align: 'center', width: 100,
+                    formatter: function (value, row, index) {
+                        return String(value) == '1'
+                            ? '<span class="badge badge-success">是</span>'
+                            : '<span class="badge badge-default">否</span>';
+                    }
+                },
+                {
+                    field: 'ExportSiteTime', title: '导出静态站点时间', align: 'center', width: 160, formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '-';
+                        }
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
+                    }
+                },
+                {
+                    field: 'IsExportTable', title: '导出资源表格', align: 'center', width: 100,
+                    formatter: function (value, row, index) {
+                        return String(value) == '1'
+                            ? '<span class="badge badge-success">是</span>'
+                            : '<span class="badge badge-default">否</span>';
+                    }
+                },
+                {
+                    field: 'ExportTableTime', title: '导出资源表格时间', align: 'center', width: 160, formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '-';
+                        }
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
+                    }
+                },
+                { field: 'Ip', title: '来源IP', width: 120 },
+                {
+                    field: 'CreateTime', title: '上传时间', width: 160, formatter: function (value, row, index) {
+                        return ys.formatDate(value, "yyyy-MM-dd HH:mm:ss");
+                    }
+                },
+                {
+                    // 独立 field，避免与隐藏的 Id 列重复导致 bootstrap-table 渲染异常；
+                    // 渲染用 row.Id（BaseEntity.Id 已序列化为字符串，无雪花 ID 精度问题）
+                    field: 'CheckValidity', title: '检测有效性', align: 'center', width: 100,
+                    formatter: function (value, row, index) {
+                        var id = (row && row.Id !== undefined && row.Id !== null) ? String(row.Id) : '';
+                        if (id === '') {
+                            return '';
+                        }
+                        return '<a href="javascript:;" onclick="checkCookieValidity(\'' + id + '\', this)" title="检测该网盘 Cookie 的登录态是否有效">检测</a>';
+                    }
+                }
+            ],
+            queryParams: function (params) {
+                var pagination = $('#cookieGridTable').ysTable('getPagination', params);
+                var queryString = $('#cookieSearchList').getWebControls(pagination);
+                return queryString;
+            }
+        });
+    }
+
+    function searchCookieGrid() {
+        $('#cookieGridTable').ysTable('search');
+    }
+
+    // 删除选中的下级网盘Cookie记录
+    function deleteCookieForm() {
+        var selectedRow = $('#cookieGridTable').bootstrapTable('getSelections');
+        if (ys.checkRowDelete(selectedRow)) {
+            ys.confirm('确认要删除选中的' + selectedRow.length + '条记录吗？', function () {
+                var ids = ys.getIds(selectedRow);
+                ys.ajax({
+                    url: '@Url.Content("~/PanManage/PanInviteExport/DeleteFormJson")' + '?ids=' + ids,
+                    type: 'post',
+                    success: function (obj) {
+                        if (obj.Tag == 1) {
+                            ys.msgSuccess(obj.Message);
+                            searchCookieGrid();
+                        }
+                        else {
+                            ys.msgError(obj.Message);
+                        }
+                    }
+                });
+            });
+        }
+    }
+
+    // 清空全部下级网盘Cookie记录（truncate，不可恢复）
+    function clearCookieForm() {
+        ys.confirm('清空记录不可恢复，确认清空全部网盘Cookie记录吗？', function () {
+            ys.ajax({
+                url: '@Url.Content("~/PanManage/PanInviteExport/ClearFormJson")',
+                type: 'post',
+                success: function (obj) {
+                    if (obj.Tag == 1) {
+                        ys.msgSuccess('清空成功');
+                        searchCookieGrid();
+                    }
+                    else {
+                        ys.msgError(obj.Message);
+                    }
+                }
+            });
+        });
+    }
+
+    // 检测单条网盘 Cookie 的登录态是否有效（夸克接口较慢，最长约 60 秒）。
+    // 直接用 $.ajax 而不走 ys.ajax：检测接口是 POST，ys.ajax 成功后会自动刷新表格，
+    // 本页存在全局 searchGrid（查询记录页签），会被误触发；同时避免「正在处理中」遮罩阻塞。
+    function checkCookieValidity(id, el) {
+        var $el = $(el);
+        if ($el.data('checking')) {
+            return;
+        }
+        $el.data('checking', true).text('检测中...');
+        $.ajax({
+            url: '@Url.Content("~/PanManage/PanInviteExport/CheckCookieJson")',
+            type: 'post',
+            dataType: 'json',
+            timeout: 65000,
+            data: { id: id },
+            success: function (obj) {
+                $el.data('checking', false);
+                if (obj && obj.Tag == 1 && obj.Data) {
+                    var valid = String(obj.Data.Valid) === '1';
+                    $el.text(valid ? '有效' : '无效').attr('title', obj.Data.Message || '');
+                    if (valid) {
+                        ys.alertSuccess(obj.Data.Message || '网盘 Cookie 有效');
+                    } else {
+                        ys.alertError(obj.Data.Message || '网盘 Cookie 无效');
+                    }
+                } else {
+                    $el.text('检测');
+                    ys.alertError((obj && obj.Message) || '检测失败');
+                }
+            },
+            error: function (xhr, status) {
+                $el.data('checking', false).text('检测');
+                ys.alertError('检测失败：' + (status === 'timeout' ? '请求超时，请稍后重试' : '网络异常，请稍后重试'));
+            }
+        });
+    }
+</script>

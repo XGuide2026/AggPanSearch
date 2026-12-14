@@ -1,0 +1,234 @@
+﻿@{
+    Layout = "~/Views/Shared/_Index.cshtml";
+}
+
+<div class="container-div">
+    <div class="row" style="display:flex;">
+        <!-- 左列：状态信息（功能待添加） -->
+        <div class="col-sm-6" style="flex:0 0 50%;width:50%;max-width:50%;padding-top:0;">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5>状态信息</h5>
+                    <div class="ibox-tools">
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content" style="font-size:14px;">
+                    <div style="margin-bottom:10px;">
+                        <label style="font-weight:bold;margin-bottom:0;">我的夸克Cookie</label>
+                        <button type="button" class="btn btn-primary btn-xs pull-right" id="quarkStatusBtn">重新检测</button>
+                        <p id="quarkStatusResult" style="margin-top:8px;margin-bottom:4px;word-break:break-all;color:#999;">查询中...</p>
+                        <p style="margin-bottom:2px;color:#666;">检测时间：<span id="quarkStatusTime">-</span></p>
+                        <p style="margin-bottom:0;color:#666;">最后修改：<span id="quarkStatusUpdatedAt">-</span>&nbsp;<a href="@Url.Content("~/PanManage/PanConf/PanConfIndex?tab=4")" style="color:#1ab394;">去修改</a></p>
+                    </div>
+                    <hr style="margin:12px 0;" />
+                    <div style="margin-bottom:0;">
+                        <label style="font-weight:bold;margin-bottom:0;">下级查询接口</label>
+                        <button type="button" class="btn btn-primary btn-xs pull-right" id="rtbStatusBtn">重新检测</button>
+                        <p id="rtbStatusResult" style="margin-top:8px;margin-bottom:4px;word-break:break-all;color:#999;">查询中...</p>
+                        <p style="margin-bottom:2px;color:#666;">检测时间：<span id="rtbStatusTime">-</span></p>
+                        <p style="margin-bottom:0;color:#666;">最后修改：<span id="rtbStatusUpdatedAt">-</span>&nbsp;<a href="@Url.Content("~/PanManage/PanConf/PanConfIndex?tab=ai")" style="color:#1ab394;">去修改</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 右列：框架介绍 + 技术选型 -->
+        <div class="col-sm-6" style="flex:1;width:50%;padding-top:0;">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5>框架介绍</h5>
+                    <div class="ibox-tools">
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content">
+                    <div class="row">
+                        <div class="col-sm-12" style="font-size:14px">
+                            <p>
+
+                                AggPanSearch全称“AggregationPanSearch”, 是一个网盘资源聚合搜索平台+网盘资源分类整理系统。
+
+                                搜索资源来源，以Telegram频道搜索核心（C# 版），并扩展了插件化全网搜索、并发调度、结果归并、网盘类型识别与二级缓存。
+
+
+                                除了支持最基本的网盘资源搜索，还支持采集各种站点的网盘资源。
+
+                                已采集好1000+优质夸克网盘资源，分类全面、图文并茂、分类清晰，配置好的你夸克网盘Cookie，即可一键[转存并分享]到你自己的夸克网盘中。
+                            </p>
+                            <p>当前版本：1.0 &nbsp;&nbsp;<span class="label label-warning">¥免费开源</span></p>
+                            <p></p>
+                            <p>
+                                <a class="btn btn-success btn-outline" href="https://github.com/XGuide2026/AggPanSearch" target="_blank">
+                                    <i class="fa fa-github"> </i> 访问 github
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5>技术选型</h5>
+                    <div class="ibox-tools">
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content" style="font-size:14px">
+                    <ul>
+                        <li>1. 前端： Bootstrap 3.3.7</li>
+                        <li>2. 核心框架：.Net Core MVC</li>
+                        <li>3. 缓存层：Memory、Redis</li>
+                        <li>4. 持久层框架：Entity Framework Core</li>
+                        <li>5. 数据库支持：SqlServer,MySql,Oracle</li>
+                        <li>6. 定时任务：Quartz.Net</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    $(function () {
+
+        // 打开首页即查询：夸克Cookie / 下级查询接口 的检测结果与最后修改时间
+        loadHomeStatus();
+
+        // 打开首页自动发起实际检测（用当前生效配置检测，结果持久化后自动刷新展示）
+        refreshQuarkStatus();
+        refreshRtbStatus();
+
+        // 「重新检测」按钮事件绑定（函数定义在 ready 回调内为局部作用域，内联 onclick 无法访问，改用事件绑定）
+        $('#quarkStatusBtn').click(refreshQuarkStatus);
+        $('#rtbStatusBtn').click(refreshRtbStatus);
+
+        $(".modal").appendTo("body"), $("[data-toggle=popover]").popover(), $(".collapse-link").click(function () {
+            var div_ibox = $(this).closest("div.ibox"),
+                e = $(this).find("i"),
+                i = div_ibox.find("div.ibox-content");
+            i.slideToggle(200),
+                e.toggleClass("fa-chevron-up").toggleClass("fa-chevron-down"),
+                div_ibox.toggleClass("").toggleClass("border-bottom"),
+                setTimeout(function () {
+                    div_ibox.resize();
+                }, 50);
+        }), $(".close-link").click(function () {
+            var div_ibox = $(this).closest("div.ibox");
+            div_ibox.remove()
+        });
+
+        $('#pay-qrcode').click(function () {
+            var html = $(this).html();
+            ys.openDialogContent({
+                content: html,
+                width: '600px',
+                height: '321px'
+            });
+        });
+
+        // ===== 首页状态信息：夸克Cookie / 下级查询接口 的检测结果与最后修改时间 =====
+        // 检测结果由后台「有效性检测」（测试当前生效配置时）持久化到 UserConfig.json，首页读取展示；
+        // 「重新检测」用当前生效配置实际检测并持久化，随后重新查询刷新展示
+        function loadHomeStatus() {
+            $.ajax({
+                url: '@Url.Content("~/Home/GetHomeStatusJson")',
+                type: 'get',
+                dataType: 'json',
+                success: function (obj) {
+                    if (obj.Tag != 1) {
+                        return;
+                    }
+                    var d = obj.Data || {};
+                    renderHomeStatus('quark', d.QuarkCheckValid, d.QuarkCheckMessage, d.QuarkCheckTime, d.QuarkUpdatedAt);
+                    renderHomeStatus('rtb', d.RtbCheckValid, d.RtbCheckMessage, d.RtbCheckTime, d.RtbUpdatedAt);
+                }
+            });
+        }
+
+        function renderHomeStatus(prefix, valid, message, checkTime, updatedAt) {
+            var box = $('#' + prefix + 'StatusResult');
+            if (valid === '1') {
+                box.css('color', '#3c9c4b').text('检测：' + (message || '有效'));
+            } else if (valid === '0') {
+                box.css('color', '#d9534f').text('检测：' + (message || '无效'));
+            } else {
+                box.css('color', '#999').text('尚未检测（可点击右侧“重新检测”）');
+            }
+            $('#' + prefix + 'StatusTime').text(checkTime || '未记录');
+            $('#' + prefix + 'StatusUpdatedAt').text(updatedAt || '未记录');
+        }
+
+        // 夸克 Cookie 重新检测（用当前生效配置检测，结果持久化，最长约 60 秒）
+        function refreshQuarkStatus() {
+            var btn = $('#quarkStatusBtn');
+            if (btn.prop('disabled')) {
+                return;
+            }
+            btn.prop('disabled', true);
+            $('#quarkStatusResult').css('color', '#999').text('检测中，请稍候（最长约 60 秒）...');
+            $.ajax({
+                url: '@Url.Content("~/PanManage/PanConf/TestQuarkCookieJson")',
+                type: 'post',
+                dataType: 'json',
+                contentType: 'application/json',
+                timeout: 60000,
+                data: JSON.stringify({ Cookie: '' }),
+                success: function (obj) {
+                    if (obj.Tag == 1) {
+                        loadHomeStatus();
+                    } else {
+                        $('#quarkStatusResult').css('color', '#d9534f').text(obj.Message || '检测失败');
+                    }
+                },
+                error: function (xhr) {
+                    $('#quarkStatusResult').css('color', '#d9534f').text(xhr.status === 0
+                        ? '检测超时或网络异常，请重试'
+                        : '检测失败（HTTP ' + xhr.status + '）');
+                },
+                complete: function () {
+                    btn.prop('disabled', false);
+                }
+            });
+        }
+
+        // 下级查询接口 重新检测（用当前生效配置检测，结果持久化，最长约 90 秒）
+        function refreshRtbStatus() {
+            var btn = $('#rtbStatusBtn');
+            if (btn.prop('disabled')) {
+                return;
+            }
+            btn.prop('disabled', true);
+            $('#rtbStatusResult').css('color', '#999').text('检测中，请稍候（最长约 90 秒）...');
+            $.ajax({
+                url: '@Url.Content("~/PanManage/PanConf/TestRtbApiJson")',
+                type: 'post',
+                dataType: 'json',
+                contentType: 'application/json',
+                timeout: 90000,
+                data: JSON.stringify({ Cookie: '', Authorization: '' }),
+                success: function (obj) {
+                    if (obj.Tag == 1) {
+                        loadHomeStatus();
+                    } else {
+                        $('#rtbStatusResult').css('color', '#d9534f').text(obj.Message || '检测失败');
+                    }
+                },
+                error: function (xhr) {
+                    $('#rtbStatusResult').css('color', '#d9534f').text(xhr.status === 0
+                        ? '检测超时或网络异常，请重试'
+                        : '检测失败（HTTP ' + xhr.status + '）');
+                },
+                complete: function () {
+                    btn.prop('disabled', false);
+                }
+            });
+        }
+
+    });
+
+</script>

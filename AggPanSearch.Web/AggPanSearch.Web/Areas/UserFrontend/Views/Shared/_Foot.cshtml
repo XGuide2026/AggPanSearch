@@ -1,0 +1,69 @@
+@using AggPanSearch.Web.Areas.UserFrontend.Models
+@{
+    var config = ViewData["Config"] as SiteConfig ?? new SiteConfig();
+    // 「网站网址」a 标签跳转地址：后台可能只存域名（不带协议），href 不补协议会被浏览器当本站相对路径跳错；
+    // 与 _Layout.cshtml 的 canonicalBaseUrl / 详情页 detailBase 的补协议逻辑保持一致
+    var webAddressHref = (config.WebAddress ?? "").Trim();
+    if (webAddressHref.Length > 0
+        && !webAddressHref.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        && !webAddressHref.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    {
+        webAddressHref = "https://" + webAddressHref;
+    }
+}
+<style>
+    #app .footerBox {
+        background: var(--theme-surface) !important;
+        padding: 28px 16px 30px !important;
+        margin-top: 24px !important;
+        border-top: 1px solid var(--theme-border) !important;
+        transition: background-color 0.3s ease;
+    }
+    #app .footerBox .box {
+        max-width: 1080px;
+        margin: 0 auto;
+        text-align: center;
+        font-size: 13px;
+    }
+    #app .footerBox p {
+        margin: 6px 0;
+        color: var(--theme-text-secondary);
+        line-height: 1.8;
+    }
+    #app .footerBox a {
+        color: var(--theme-primary);
+        text-decoration: none;
+    }
+    #app .footerBox a:hover { opacity: 0.8; }
+</style>
+@if (!string.IsNullOrEmpty(config.AdFooter))
+{
+    <div class="ad-box">@Html.Raw(config.AdFooter)</div>
+}
+<div class="footerBox">
+    <div class="box">
+        <p>@Html.Raw(config.FooterDec)</p>
+        <p>
+            @Html.Raw(config.FooterCopyright)
+            <a href="/sitemap" target="_blank">网站地图</a>
+            ·
+            <a href="/copyright">版权声明 · 侵权投诉</a>
+            ·
+            <a href="/banned_words">屏蔽词列表</a>
+            @if (!string.IsNullOrEmpty(config.AppName))
+            {
+                <text> · @config.AppName</text>
+            }
+        </p>
+        @if (!string.IsNullOrEmpty(config.WebAddress))
+        {
+            <p>
+                网站网址：<a href="@webAddressHref" target="_blank" rel="noopener">@config.WebAddress</a>
+            </p>
+        }
+        @if (!string.IsNullOrEmpty(config.SeoStatistics))
+        {
+            @Html.Raw(config.SeoStatistics)
+        }
+    </div>
+</div>

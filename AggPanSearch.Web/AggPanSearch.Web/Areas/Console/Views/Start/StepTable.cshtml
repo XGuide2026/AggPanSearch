@@ -1,0 +1,291 @@
+@{
+    // 弹窗承载页：由 start 页"去使用"按钮以 iframe 弹窗方式打开
+    // 独立无布局页面（不显示站点头部/页脚/导航），屏蔽 SEO
+    ViewData["RobotsMeta"] = "noindex, nofollow";
+    ViewData["CanonicalPath"] = null;
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="/lib/fontawesome/4.7.0/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/console/css/invite-search.css?v=20261209u" />
+    <link rel="stylesheet" href="/console/css/start.css?v=20261210x" />
+    <style>
+        /* 主题变量：与前台 _Layout.cshtml 各主题取值一致，跟随后台"切换主题"设置（如海洋蓝） */
+        @await Html.PartialAsync("_ThemeVars")
+        body {
+            margin: 0;
+            background: var(--theme-background, #f2f4f8);
+            color: var(--theme-text, #333);
+        }
+    </style>
+</head>
+<body>
+    <div class="iv-page" style="padding:18px 16px 22px;">
+
+        <!-- 一键导出资源表格 -->
+        <div class="iv-card st-card" id="step-table">
+            <div class="card-head"><i class="fa fa-file-excel-o"></i>一键导出资源表格</div>
+            <p class="card-sub">把当前所选网盘Cookie已转存分享的资源导出为表格或 Markdown（含 HTML），每个资源分类一个工作表/文件，下载后即可查看分享</p>
+
+            <div class="st-cookie-form">
+                <div class="st-field">
+                    <div class="st-label-row">
+                        <label class="st-label" for="tableMobile">手机号</label>
+                        <span class="st-badge no" id="tableMobileBadge">尚未查询</span>
+                    </div>
+                    <input id="tableMobile" class="iv-input st-input st-mobile-input" type="text" readonly placeholder="请先验证邀请是否成功" autocomplete="off" />
+                    @* 手机号来源说明（与"上传网盘Cookie"/"一键搭建静态资源站点"面板一致：查询成功后自动回填手机号并加载该手机号的网盘Cookie列表） *@
+                    <div class="st-result-summary" id="tableMobileStatus">
+                        <span class="st-result-text">该手机号来自「下级查询」页的查询结果，查询成功为下级后自动填入并加载对应的网盘Cookie。</span>
+                    </div>
+                </div>
+                <div class="st-field">
+                    <label class="st-label" for="tableCookieName">网盘Cookie-名称</label>
+                    <select id="tableCookieName" class="iv-input st-input">
+                        <option value="">请先验证邀请是否成功</option>
+                    </select>
+                </div>
+                <div class="st-field">
+                    <label class="st-label" for="tableName">表格名称</label>
+                    <input id="tableName" class="iv-input st-input" type="text" maxlength="30" placeholder="请输入表格名称，例如：分类资源" autocomplete="off" />
+                </div>
+                <div class="st-field">
+                    <label class="st-label">选择数据列</label>
+                    <div class="st-checks" id="tableColumns">
+                        <label class="st-check"><input type="checkbox" name="tableCol" value="title" checked="checked" disabled="disabled" />资源名称</label>
+                        <label class="st-check"><input type="checkbox" name="tableCol" value="url" checked="checked" disabled="disabled" />分享链接</label>
+                        <label class="st-check"><input type="checkbox" name="tableCol" value="size" />文件大小</label>
+                        <label class="st-check"><input type="checkbox" name="tableCol" value="image" />资源图片</label>
+                        <label class="st-check"><input type="checkbox" name="tableCol" value="intro" />资源介绍</label>
+                    </div>
+                    <p class="st-form-tip">资源名称、分享链接为必选列，其余列可自由勾选。</p>
+                </div>
+                <div class="st-field">
+                    <label class="st-label" for="tableFormat">文件格式</label>
+                    <select id="tableFormat" class="iv-input st-input">
+                        <option value="xlsx" selected="selected">Excel（.xlsx）</option>
+                        <option value="md">Markdown（.md）</option>
+                    </select>
+                    <p class="st-form-tip">Excel：每个资源分类生成一张工作表（Sheet）；Markdown：压缩包内含「Markdown格式」与「HTML格式(可支持上传到飞书)」两个文件夹，每个文件夹中为一个总文件 + 每个有资源的分类各一个文件，HTML 可上传到飞书文档。</p>
+                </div>
+                <div class="st-field">
+                    <label class="st-label" for="tableCaptcha">验证码</label>
+                    <div class="iv-captcha-row">
+                        <input id="tableCaptcha" class="iv-input iv-captcha-input" type="text" maxlength="4" inputmode="numeric" placeholder="验证码" autocomplete="off" />
+                        <img id="tableCaptchaImg" class="iv-captcha-img" alt="验证码" title="点击刷新验证码" src="/console/start/tablecaptcha" />
+                    </div>
+                </div>
+                <div class="st-actions">
+                    <button id="btnExportTable" class="iv-btn st-submit" type="button">下载资源文件</button>
+                    <span id="exportTableMsg" class="st-form-msg"></span>
+                </div>
+                <p class="st-form-tip">导出内容为当前所选网盘Cookie已转存分享的资源，按资源分类生成工作表或 md 文件；导出过程不读取网盘。</p>
+            </div>
+        </div>
+
+    </div>
+
+    @* 共享存储：读取"下级查询"页保存的手机号（覆盖式保存，取最近一次成功查询结果） *@
+    <script src="/console/js/console-team.js?v=20261209a"></script>
+    <script>
+        // ---------- 一键导出资源表格：手机号 + 网盘Cookie下拉框 + 导出下载 ----------
+        // 结构与"一键搭建静态资源站点"面板一致：手机号来自「下级查询」页 ConsoleTeam 存储，
+        // 下拉框按手机号检索已提交的网盘Cookie；导出接口返回 .xlsx 文件流（失败时返回 JSON）。
+        (function () {
+            'use strict';
+            var exportListUrl = '/console/start/cookielist';
+            var exportUrl = '/console/start/tableexport';
+            var captchaUrl = '/console/start/tablecaptcha';
+            var mobileEl = document.getElementById('tableMobile');
+            var badgeEl = document.getElementById('tableMobileBadge');
+            var cookieEl = document.getElementById('tableCookieName');
+            var nameEl = document.getElementById('tableName');
+            var captchaEl = document.getElementById('tableCaptcha');
+            var captchaImgEl = document.getElementById('tableCaptchaImg');
+            var btnEl = document.getElementById('btnExportTable');
+            var msgEl = document.getElementById('exportTableMsg');
+            if (!mobileEl || !badgeEl || !cookieEl || !captchaEl || !captchaImgEl || !btnEl || !msgEl) { return; }
+
+            function refreshCaptcha() {
+                captchaImgEl.src = captchaUrl + '?t=' + new Date().getTime();
+            }
+            captchaImgEl.addEventListener('click', refreshCaptcha);
+            refreshCaptcha();
+
+            function setStatus(type, text) {
+                badgeEl.className = 'st-badge ' + type;
+                badgeEl.textContent = text;
+            }
+
+            function setOptions(text) {
+                cookieEl.innerHTML = '';
+                var opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = text;
+                cookieEl.appendChild(opt);
+            }
+
+            function initMobileState() {
+                var data = window.ConsoleTeam ? window.ConsoleTeam.load() : null;
+                var mobile = data ? (data.mobile || '') : '';
+                if (data && data.isInvite) {
+                    mobileEl.value = mobile;
+                    setStatus('ok', '下级验证成功');
+                    setLockedForm(false);
+                    loadCookies();
+                } else if (data && !data.isInvite) {
+                    mobileEl.value = '';
+                    setStatus('no', '未查询到下级');
+                    setLockedForm(true);
+                    setOptions('请先验证邀请是否成功');
+                } else {
+                    mobileEl.value = '';
+                    setStatus('no', '尚未查询');
+                    setLockedForm(true);
+                    setOptions('请先验证邀请是否成功');
+                }
+            }
+
+            // 表单锁定：未验证成功（未查询 / 不是下级）时禁用输入框、下拉框、按钮与可选的数据列，
+            // 需先在「下级查询」页验证邀请成功。仅必选列（资源名称/分享链接）保持原有禁用状态不受影响。
+            function setLockedForm(locked) {
+                var fields = ['tableMobile', 'tableCookieName', 'tableName', 'tableCaptcha', 'btnExportTable'];
+                for (var i = 0; i < fields.length; i++) {
+                    var el = document.getElementById(fields[i]);
+                    if (el) { el.disabled = locked; }
+                }
+                var boxes = document.querySelectorAll('#tableColumns input[type="checkbox"]');
+                for (var j = 0; j < boxes.length; j++) {
+                    if (locked) { boxes[j].disabled = true; }
+                    // 解锁时仅恢复可选列（资源名称/分享链接为必选列，保持禁用）
+                    else if (boxes[j].value !== 'title' && boxes[j].value !== 'url') {
+                        boxes[j].disabled = false;
+                    }
+                }
+                if (locked) { document.body.classList.add('st-form-locked'); }
+                else { document.body.classList.remove('st-form-locked'); }
+            }
+
+            function loadCookies() {
+                var mobile = (mobileEl.value || '').trim();
+                if (!mobile) { setOptions('请先验证邀请是否成功'); return; }
+                setOptions('加载中…');
+                fetch(exportListUrl + '?mobile=' + encodeURIComponent(mobile), {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.success) { setOptions('加载失败，请重试'); return; }
+                        var list = res.list || [];
+                        if (!list.length) { setOptions('该手机号暂无已提交的网盘Cookie'); return; }
+                        cookieEl.innerHTML = '';
+                        var placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = '请选择已提交的网盘Cookie';
+                        cookieEl.appendChild(placeholder);
+                        list.forEach(function (item) {
+                            var opt = document.createElement('option');
+                            opt.value = item.id;
+                            opt.textContent = item.name || item.mobile || ('记录#' + item.id);
+                            opt.title = (item.mobile || '') + ' ' + (item.panType || '') + ' ' + (item.createTime || '');
+                            cookieEl.appendChild(opt);
+                        });
+                        if (cookieEl.options.length > 1) {
+                            cookieEl.selectedIndex = 1;
+                        }
+                    })
+                    .catch(function () { setOptions('加载失败，请重试'); });
+            }
+
+            function showMsg(text, isOk) {
+                msgEl.textContent = text || '';
+                msgEl.className = 'st-form-msg' + (isOk ? ' is-ok' : (text ? ' is-error' : ''));
+            }
+
+            function doExport() {
+                var mobile = (mobileEl.value || '').trim();
+                var cookieId = (cookieEl.value || '').trim();
+                var name = (nameEl.value || '').trim();
+                var captcha = (captchaEl.value || '').trim();
+                var formatEl = document.getElementById('tableFormat');
+                var format = (formatEl && formatEl.value) || 'xlsx';
+                if (!mobile) { showMsg('请先验证邀请是否成功', false); return; }
+                if (!cookieId) { showMsg('请选择要使用的网盘Cookie', false); cookieEl.focus(); return; }
+                if (!captcha) { showMsg('请填写验证码', false); captchaEl.focus(); return; }
+
+                // 数据列：按 DOM 勾选顺序收集，至少一列
+                var columns = [];
+                var colBoxes = document.querySelectorAll('#tableColumns input[type="checkbox"]');
+                for (var i = 0; i < colBoxes.length; i++) {
+                    if (colBoxes[i].checked) { columns.push(colBoxes[i].value); }
+                }
+                if (!columns.length) { showMsg('请至少选择一个数据列', false); return; }
+
+                btnEl.disabled = true;
+                showMsg('正在生成' + (format === 'md' ? 'Markdown 文件' : '表格') + '，请稍候…', true);
+
+                fetch(exportUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: 'mobile=' + encodeURIComponent(mobile)
+                        + '&cookieId=' + encodeURIComponent(cookieId)
+                        + '&name=' + encodeURIComponent(name)
+                        + '&captcha=' + encodeURIComponent(captcha)
+                        + '&columns=' + encodeURIComponent(columns.join(','))
+                        + '&format=' + encodeURIComponent(format)
+                })
+                    .then(function (r) {
+                        var ct = r.headers.get('content-type') || '';
+                        if (ct.indexOf('application/json') !== -1) {
+                            return r.json().then(function (res) {
+                                showMsg(res && res.msg ? res.msg : '导出失败，请稍后重试', false);
+                                return null;
+                            });
+                        }
+                        return r.blob().then(function (blob) {
+                            // 扩展名：Markdown 整体打包为 zip，其余为 .xlsx
+                            var ext = format === 'md' ? '.zip' : '.xlsx';
+                            var fileName = ((name || '分类资源') + ext).replace(/[\\/:*?"<>|]/g, '_');
+                            var url = URL.createObjectURL(blob);
+                            var a = document.createElement('a');
+                            a.href = url;
+                            a.download = fileName;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+                            showMsg('导出成功，文件已开始下载', true);
+                            return true;
+                        });
+                    })
+                    .catch(function () { showMsg('请求失败，请稍后重试', false); })
+                    .finally(function () {
+                        // 验证码一次性：无论成功失败都刷新，避免缓存图片 + 会话残留被复用
+                        refreshCaptcha();
+                        captchaEl.value = '';
+                        btnEl.disabled = false;
+                    });
+            }
+
+            initMobileState();
+            btnEl.addEventListener('click', doExport);
+            // 暴露给上传Cookie面板：上传成功后刷新下拉框（新提交的记录立即可选且仍默认最新）
+            window.refreshTableCookieList = loadCookies;
+
+            // 接收父页面转发的"网盘Cookie已上传"通知，刷新下拉框
+            window.addEventListener('message', function (e) {
+                if (!e.data || e.data.type !== 'console-start:refresh-cookie') { return; }
+                if (typeof window.refreshTableCookieList === 'function') {
+                    window.refreshTableCookieList();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

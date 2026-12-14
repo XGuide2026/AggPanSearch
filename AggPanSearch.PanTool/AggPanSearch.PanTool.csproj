@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AggPanSearch.PanTool</RootNamespace>
+    <Description>网盘工具库：各家网盘的增删改查能力层（转存、分享、Cookie 校验、链接有效性校验、打开链接分析/截图），供主项目及其他项目复用。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 夸克分享页分析 / 截图（无头 Chromium）：服务器需额外执行 playwright install chromium -->
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+
+</Project>

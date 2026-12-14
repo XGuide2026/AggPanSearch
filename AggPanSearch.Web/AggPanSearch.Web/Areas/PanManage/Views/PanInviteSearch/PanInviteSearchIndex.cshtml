@@ -1,0 +1,186 @@
+@{
+    Layout = "~/Views/Shared/_Index.cshtml";
+}
+<style type="text/css">
+    .invite-tab-panel .nav-tabs > li > a { font-size: 14px; }
+
+    /* -------- 左栏：数据统计面板 -------- */
+    .invite-stats-col { padding-left: 0; padding-right: 0; }
+    .invite-stats-col .panel { margin-bottom: 16px; border-radius: 0; box-shadow: none; }
+    .invite-stats-panel .panel-heading {
+        background-color: #fff;
+        border-bottom: 1px solid #e7e7e7;
+        color: #333;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 10px 12px;
+    }
+    .invite-stats-panel .panel-heading i { color: #337AB7; margin-right: 5px; }
+    .invite-stats-panel .panel-body { padding: 4px 12px 6px; }
+    .invite-stats-panel .stats-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 9px 0;
+        border-bottom: 1px dashed #eee;
+    }
+    .invite-stats-panel .stats-row:last-child { border-bottom: none; }
+    .invite-stats-panel .stats-label { color: #888; font-size: 13px; }
+    .invite-stats-panel .stats-value {
+        color: #1E5EFF;
+        font-size: 18px;
+        font-weight: 600;
+        font-family: 'DIN Alternate', 'Bahnschrift', Arial, sans-serif;
+        min-width: 40px;
+        text-align: right;
+    }
+</style>
+<div class="container-div">
+    <div class="row">
+        <!-- 左栏：数据统计面板（1/4） -->
+        <div class="col-sm-3 invite-stats-col">
+            <!-- 邀请人数数据统计 -->
+            <div class="panel panel-default invite-stats-panel">
+                <div class="panel-heading"><i class="fa fa-users"></i> 邀请人数数据统计</div>
+                <div class="panel-body">
+                    <div class="stats-row"><span class="stats-label">今日邀请人数</span><span class="stats-value" id="statInviteToday">0</span></div>
+                    <div class="stats-row"><span class="stats-label">昨日邀请人数</span><span class="stats-value" id="statInviteYesterday">0</span></div>
+                    <div class="stats-row"><span class="stats-label">本周邀请人数</span><span class="stats-value" id="statInviteWeek">0</span></div>
+                    <div class="stats-row"><span class="stats-label">邀请总人数</span><span class="stats-value" id="statInviteTotal">0</span></div>
+                </div>
+            </div>
+            <!-- 上传Cookie数据统计 -->
+            <div class="panel panel-default invite-stats-panel">
+                <div class="panel-heading"><i class="fa fa-cookie"></i> 上传Cookie数据统计</div>
+                <div class="panel-body">
+                    <div class="stats-row"><span class="stats-label">今日上传人数</span><span class="stats-value" id="statCookieToday">0</span></div>
+                    <div class="stats-row"><span class="stats-label">昨日上传人数</span><span class="stats-value" id="statCookieYesterday">0</span></div>
+                    <div class="stats-row"><span class="stats-label">本周上传人数</span><span class="stats-value" id="statCookieWeek">0</span></div>
+                    <div class="stats-row"><span class="stats-label">上传总人数</span><span class="stats-value" id="statCookieTotal">0</span></div>
+                </div>
+            </div>
+            <!-- 转存分享数据统计 -->
+            <div class="panel panel-default invite-stats-panel">
+                <div class="panel-heading"><i class="fa fa-share-alt"></i> 转存分享数据统计</div>
+                <div class="panel-body">
+                    <div class="stats-row"><span class="stats-label">今日转分数量</span><span class="stats-value" id="statShareToday">0</span></div>
+                    <div class="stats-row"><span class="stats-label">昨日转分数量</span><span class="stats-value" id="statShareYesterday">0</span></div>
+                    <div class="stats-row"><span class="stats-label">本周转分数量</span><span class="stats-value" id="statShareWeek">0</span></div>
+                    <div class="stats-row"><span class="stats-label">转分总数量</span><span class="stats-value" id="statShareTotal">0</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右栏：4 个 Tab（3/4） -->
+        <div class="col-sm-9 invite-tab-panel">
+            <ul class="nav nav-tabs" id="inviteMainTabs">
+                <li class="active"><a href="#tabMyTeam" data-toggle="tab"><i class="fa fa-users"></i> 我的下级</a></li>
+                <li><a href="#tabRecord" data-toggle="tab"><i class="fa fa-history"></i> 查询记录</a></li>
+                <li><a href="#tabCookie" data-toggle="tab"><i class="fa fa-cookie"></i> 下级网盘Cookie</a></li>
+                <li><a href="#tabShare" data-toggle="tab"><i class="fa fa-share-alt"></i> 下级转存分享</a></li>
+            </ul>
+            <div class="tab-content m-t-md">
+                <div class="tab-pane fade in active" id="tabMyTeam">
+                    @await Html.PartialAsync("_MyTeam")
+                </div>
+                <div class="tab-pane fade" id="tabRecord">
+                    @await Html.PartialAsync("_SearchRecord")
+                </div>
+                <div class="tab-pane fade" id="tabCookie">
+                    @await Html.PartialAsync("_CookieExport")
+                </div>
+                <div class="tab-pane fade" id="tabShare">
+                    @await Html.PartialAsync("_SourceShare")
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    // 页签由地址栏 tab 参数驱动：默认第一个 Tab（我的下级）；?tab=<1-4 数字索引或 tabMyTeam/tabRecord/tabCookie/tabShare> 激活对应 Tab；
+    // 点击 Tab 时同步地址栏参数，刷新后停留当前 Tab（replaceState 不产生历史记录）
+    $(function () {
+        // 点击 Tab：同步地址栏 tab 参数（不带 # 的 pane key）
+        $('#inviteMainTabs a').on('shown.bs.tab', function () {
+            var href = $(this).attr('href') || '';
+            updateUrlQuery('tab', href.replace(/^#/, ''));
+        });
+
+        // 初始化：按 URL tab 参数激活对应 Tab；无参数保持默认第一个 Tab
+        var urlTabMatch = /[?&]tab=([^&]+)/.exec(location.search);
+        var urlTab = urlTabMatch ? decodeURIComponent(urlTabMatch[1]) : '';
+        if (urlTab) {
+            var $targetLink = null;
+            if (/^\d+$/.test(urlTab)) {
+                // 数字索引（1-based，按 li 声明顺序映射到对应 href）
+                $targetLink = $('#inviteMainTabs li').eq(parseInt(urlTab, 10) - 1).find('a');
+            } else {
+                // pane key（兼容带 # 或不带 #）
+                $targetLink = $('#inviteMainTabs a[href="' + urlTab + '"]');
+                if ($targetLink.length === 0) {
+                    $targetLink = $('#inviteMainTabs a[href="#' + urlTab + '"]');
+                }
+            }
+            if ($targetLink.length > 0) {
+                $targetLink.tab('show');
+            }
+        }
+
+        // 加载左栏统计数据（邀请人数 / 上传Cookie人数 / 转存分享数量）
+        loadInviteStats();
+    });
+
+    // 更新地址栏 URL 查询参数（不产生历史记录，保留其他查询参数）
+    function updateUrlQuery(key, value) {
+        try {
+            var url = new URL(location.href);
+            if (value) {
+                url.searchParams.set(key, value);
+            } else {
+                url.searchParams.delete(key);
+            }
+            history.replaceState({}, '', url.toString());
+        } catch (e) { }
+    }
+
+    // 加载并填充左栏统计面板；接口失败时保持占位 0，不打扰页面
+    function loadInviteStats() {
+        $.ajax({
+            url: '@Url.Content("~/PanManage/PanInviteSearch/GetStatsJson")',
+            type: 'get',
+            dataType: 'json',
+            success: function (obj) {
+                if (!obj || obj.Tag != 1 || !obj.Data) {
+                    return;
+                }
+                var d = obj.Data;
+                var invite = d.invite || {};
+                var cookie = d.cookie || {};
+                var share = d.share || {};
+                var statsMap = {
+                    statInviteToday: invite.today,
+                    statInviteYesterday: invite.yesterday,
+                    statInviteWeek: invite.week,
+                    statInviteTotal: invite.total,
+                    statCookieToday: cookie.today,
+                    statCookieYesterday: cookie.yesterday,
+                    statCookieWeek: cookie.week,
+                    statCookieTotal: cookie.total,
+                    statShareToday: share.today,
+                    statShareYesterday: share.yesterday,
+                    statShareWeek: share.week,
+                    statShareTotal: share.total
+                };
+                for (var id in statsMap) {
+                    if (statsMap.hasOwnProperty(id)) {
+                        var $el = $('#' + id);
+                        if ($el.length) {
+                            $el.text(statsMap[id] == null ? 0 : statsMap[id]);
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
