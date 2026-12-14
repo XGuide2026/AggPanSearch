@@ -142,8 +142,7 @@ namespace AggPanSearch.Web.Controllers
             {
                 // 直接读 UserConfig.json（检测结果 / 修改时间由 PanConf 的保存与检测接口写入该文件），
                 // 不依赖配置热重载时机，保证打开首页时能立即读到最新持久化结果；文件不存在或损坏时各字段为空
-                string dir = GlobalContext.HostingEnvironment.ContentRootPath;
-                string filePath = System.IO.Path.Combine(dir, "UserConfig.json");
+                string filePath = UserConfigStore.GetFilePath();
                 JObject root = new JObject();
                 if (System.IO.File.Exists(filePath))
                 {

@@ -297,8 +297,9 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         {
             try
             {
-                string dir = GlobalContext.HostingEnvironment.ContentRootPath;
-                string filePath = System.IO.Path.Combine(dir, "UserConfig.json");
+                string filePath = UserConfigStore.GetFilePath();
+                // 首次切换后自动迁移旧位置配置数据（幂等，失败仅记日志）
+                UserConfigStore.EnsureMigrated();
                 JObject root = new JObject();
                 if (System.IO.File.Exists(filePath))
                 {
@@ -422,7 +423,9 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
                     input = new AiConfigInput();
                 }
                 string dir = GlobalContext.HostingEnvironment.ContentRootPath;
-                string filePath = System.IO.Path.Combine(dir, "UserConfig.json");
+                string filePath = UserConfigStore.GetFilePath();
+                // 首次切换后自动迁移旧位置配置数据（幂等，失败仅记日志）
+                UserConfigStore.EnsureMigrated();
                 // 旧文件名兼容：若仅存在旧的 AiConfig.User.json 则先迁移内容，避免历史保存值丢失
                 string legacyPath = System.IO.Path.Combine(dir, "AiConfig.User.json");
                 if (!System.IO.File.Exists(filePath) && System.IO.File.Exists(legacyPath))
@@ -544,7 +547,9 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
                     input = new QuarkConfigInput();
                 }
                 string dir = GlobalContext.HostingEnvironment.ContentRootPath;
-                string filePath = System.IO.Path.Combine(dir, "UserConfig.json");
+                string filePath = UserConfigStore.GetFilePath();
+                // 首次切换后自动迁移旧位置配置数据（幂等，失败仅记日志）
+                UserConfigStore.EnsureMigrated();
                 // 旧文件名兼容：若仅存在旧的 AiConfig.User.json 则先迁移内容，避免历史保存值丢失
                 string legacyPath = System.IO.Path.Combine(dir, "AiConfig.User.json");
                 if (!System.IO.File.Exists(filePath) && System.IO.File.Exists(legacyPath))
@@ -634,7 +639,9 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
                     input = new RtbApiInput();
                 }
                 string dir = GlobalContext.HostingEnvironment.ContentRootPath;
-                string filePath = System.IO.Path.Combine(dir, "UserConfig.json");
+                string filePath = UserConfigStore.GetFilePath();
+                // 首次切换后自动迁移旧位置配置数据（幂等，失败仅记日志）
+                UserConfigStore.EnsureMigrated();
                 // 旧文件名兼容：若仅存在旧的 AiConfig.User.json 则先迁移内容，避免历史保存值丢失
                 string legacyPath = System.IO.Path.Combine(dir, "AiConfig.User.json");
                 if (!System.IO.File.Exists(filePath) && System.IO.File.Exists(legacyPath))
