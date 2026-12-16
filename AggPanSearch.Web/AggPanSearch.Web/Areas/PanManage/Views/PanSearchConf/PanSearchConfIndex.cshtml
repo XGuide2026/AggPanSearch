@@ -962,6 +962,15 @@
         }
     }
 
+    // 保存成功后刷新当前页签：重新从后端读取该页签数据并重渲染（basic 走 GetListJson，其余走 GetExtraJson）
+    function refreshCurrentTab() {
+        if (currentTab === 'basic') {
+            loadBasic();
+        } else if (EXTRA_TABS.indexOf(currentTab) > -1) {
+            loadExtra();
+        }
+    }
+
     // 保存搜索设置（按 Id 批量更新）
     function saveBasic() {
         var entities = [];
@@ -1026,6 +1035,8 @@
             success: function (obj) {
                 if (obj.Tag == 1) {
                     ys.msgSuccess(obj.Message || '保存成功');
+                    // 保存成功后重新拉取当前页签数据并重渲染，确保展示的是最新生效配置
+                    refreshCurrentTab();
                 } else {
                     ys.msgError(obj.Message || '保存失败');
                 }

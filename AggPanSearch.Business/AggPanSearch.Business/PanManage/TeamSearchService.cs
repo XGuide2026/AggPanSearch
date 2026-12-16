@@ -1,36 +1,38 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright;
 using AggPanSearch.Util;
 
 namespace AggPanSearch.Business.PanManage
 {
     /// <summary>
-    /// 描 述：tg.bd.cn 团队下级查询服务（Playwright 无头 Chromium）。
-    /// 携带 appsettings（RtbApi:Cookie / RtbApi:Authorization）先在站点首页完成 WAF 会话，
-    /// 再在同源页面内 fetch 调 /api/user/g_team_user_list 接口，规避 WAF 校验。
-    /// 浏览器进程在进程内复用，全局 SemaphoreSlim（1,1）把整个查询串行化，避免并发会话互相干扰。
+    /// 描 述：tg.bd.cn 团队下级查询服务（HttpClient 直连，不依赖任何浏览器）。
+    /// 携带 appsettings（RtbApi:Cookie / RtbApi:Authorization）先 GET 站点首页完成 WAF 会话
+    /// （把响应 Set-Cookie 合并进 Cookie 串，刷新 acw_tc 等时效性 Cookie），
+    /// 再 POST /api/user/g_team_user_list 取团队名单。
+    /// 全局 SemaphoreSlim（1,1）串行化，避免同一账号并发请求触发风控。
     /// </summary>
     public static class TeamSearchService
     {
         public const string ErrorNoCookie = "未配置 tg 接口 Cookie，请在 appsettings 的 RtbApi:Cookie 填写";
+        public const string ErrorNoToken = "未配置鉴权 Token，请在后台「下级查询接口」的鉴权 Token 填入（取自已登录浏览器的 Authorization 头）";
         public const string ErrorTimeout = "查询超时";
-        public const string ErrorBrowserMissing = "服务器未安装 Chromium（请执行 playwright install chromium）";
         public const string ErrorEmpty = "接口返回内容为空";
+        public const string ErrorNonJson = "接口返回非 JSON（可能被站点安全校验拦截，请更新 Cookie）";
 
-        /// <summary>单次页面跳转 / fetch 超时。整段操作另用 CancellationTokenSource 兜底。</summary>
-        private const int OpTimeoutMs = 30000;
-
-        /// <summary>整个查询（含打开首页建立会话 + 调接口）的最长耗时时长。</summary>
+        /// <summary>整个查询（首页握手 + 调接口）的最长耗时时长。</summary>
         private static readonly TimeSpan QueryTotalTimeout = TimeSpan.FromSeconds(40);
 
-        private static readonly SemaphoreSlim BrowserLock = new SemaphoreSlim(1, 1);
-        private static IPlaywright s_playwright;
-        private static IBrowser s_browser;
+        private const string SiteOrigin = "https://tg.bd.cn";
+        private const string DefaultUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+        private static readonly SemaphoreSlim QueryLock = new SemaphoreSlim(1, 1);
+        private static readonly HttpClient Http = CreateHttpClient();
 
         /// <summary>
         /// 查询某手机号的团队下级成员列表。
@@ -58,7 +60,7 @@ namespace AggPanSearch.Business.PanManage
             {
                 try
                 {
-                    await BrowserLock.WaitAsync(cts.Token).ConfigureAwait(false);
+                    await QueryLock.WaitAsync(cts.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -66,22 +68,9 @@ namespace AggPanSearch.Business.PanManage
                     return result;
                 }
 
-                IBrowserContext context = null;
-                IPage page = null;
                 try
                 {
                     cts.Token.ThrowIfCancellationRequested();
-
-                    IBrowser browser;
-                    try
-                    {
-                        browser = await GetBrowserAsync().ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        result.Error = DescribeException(ex);
-                        return result;
-                    }
 
                     // Cookie / Token 允许调用方覆盖（后台「测试连接」用表单里尚未保存的值）；为空则用当前生效配置
                     string cookieHeader = string.IsNullOrWhiteSpace(cookieOverride)
@@ -101,71 +90,72 @@ namespace AggPanSearch.Business.PanManage
                     }
                     apiUrl += (apiUrl.Contains('?') ? "&" : "?") + "_t=" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-                    var cookies = ParseCookies(cookieHeader);
-                    if (cookies.Count == 0)
+                    string userAgent = (GlobalContext.Configuration["RtbApi:UserAgent"] ?? string.Empty).Trim();
+                    if (userAgent.Length == 0)
+                    {
+                        userAgent = DefaultUserAgent;
+                    }
+
+                    if (ParseCookies(cookieHeader).Count == 0)
                     {
                         result.Error = ErrorNoCookie;
                         return result;
                     }
-
-                    // 与网页一致的 POST 表单参数（keywords 为手机号）
-                    var form = string.Join("&",
-                        new[]
-                        {
-                            ("keywords", keywords ?? ""),
-                            ("start_date", ""),
-                            ("end_date", ""),
-                            ("page", "1"),
-                            ("limit", "20"),
-                        }.Select(p => p.Item1 + "=" + Uri.EscapeDataString(p.Item2)));
-
-                    context = await browser.NewContextAsync(new BrowserNewContextOptions
+                    // 该接口鉴权只认 Authorization: Bearer <token>（Cookie 仅用于过 WAF 会话），Token 为空时提前给出明确提示，
+                    // 否则服务端会返回"登录状态已过期，请刷新登录态"，容易被误判成 Cookie 失效。
+                    if (token.Length == 0)
                     {
-                        Locale = "zh-CN",
-                        UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                    }).ConfigureAwait(false);
-
-                    // 注入 Cookie（逐个设置，scope 限定 tg.bd.cn）
-                    foreach (var pair in cookies)
-                    {
-                        await context.AddCookiesAsync(new[]
-                        {
-                            new Microsoft.Playwright.Cookie
-                            {
-                                Name = pair.Key,
-                                Value = pair.Value,
-                                Url = "https://tg.bd.cn",
-                            }
-                        }).ConfigureAwait(false);
+                        result.Error = ErrorNoToken;
+                        return result;
                     }
 
-                    page = await context.NewPageAsync().ConfigureAwait(false);
-                    page.SetDefaultTimeout(OpTimeoutMs);
-
-                    // 先打开站点首页，完成 WAF / 会话初始化；失败自动抛出由外层统一转成中文提示
-                    await page.GotoAsync("https://tg.bd.cn/", new PageGotoOptions
+                    // 1) GET 首页完成 WAF 会话，并把响应 Set-Cookie 合并进 Cookie 串（刷新 acw_tc 等时效 Token）
+                    using (var homeReq = new HttpRequestMessage(HttpMethod.Get, SiteOrigin + "/"))
                     {
-                        WaitUntil = WaitUntilState.DOMContentLoaded,
-                        Timeout = OpTimeoutMs,
-                    }).ConfigureAwait(false);
+                        homeReq.Headers.TryAddWithoutValidation("User-Agent", userAgent);
+                        homeReq.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+                        homeReq.Headers.TryAddWithoutValidation("Accept-Language", "zh-CN,zh;q=0.9");
+                        homeReq.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
+                        using (HttpResponseMessage homeResp = await Http.SendAsync(homeReq, cts.Token).ConfigureAwait(false))
+                        {
+                            cookieHeader = MergeSetCookies(cookieHeader, homeResp);
+                            await homeResp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+                        }
+                    }
 
                     cts.Token.ThrowIfCancellationRequested();
 
-                    // 同源页面内 fetch：Cookie 由浏览器自动携带，Authorization 手动注入
-                    var apiJson = await page.EvaluateAsync<string>(@"(o) => new Promise((resolve) => {
-                        fetch(o.url, {
-                            method: 'POST',
-                            headers: { 'Authorization': o.token, 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                            credentials: 'same-origin',
-                            body: o.form,
-                        })
-                        .then(async (r) => resolve(JSON.stringify({ status: r.status, body: await r.text() })))
-                        .catch((e) => resolve(JSON.stringify({ error: String((e && e.message) || e) })));
-                    })", new { url = apiUrl, token = token, form = form }).ConfigureAwait(false);
+                    // 2) 与网页一致的 POST 表单参数（keywords 为手机号）
+                    var form = new Dictionary<string, string>
+                    {
+                        ["keywords"] = keywords ?? string.Empty,
+                        ["start_date"] = string.Empty,
+                        ["end_date"] = string.Empty,
+                        ["page"] = "1",
+                        ["limit"] = "20",
+                    };
+                    using (var content = new FormUrlEncodedContent(form))
+                    using (var apiReq = new HttpRequestMessage(HttpMethod.Post, apiUrl) { Content = content })
+                    {
+                        apiReq.Headers.TryAddWithoutValidation("User-Agent", userAgent);
+                        apiReq.Headers.TryAddWithoutValidation("Accept", "application/json, text/plain, */*");
+                        apiReq.Headers.TryAddWithoutValidation("Accept-Language", "zh-CN,zh;q=0.9");
+                        apiReq.Headers.TryAddWithoutValidation("Referer", SiteOrigin + "/");
+                        apiReq.Headers.TryAddWithoutValidation("Origin", SiteOrigin);
+                        apiReq.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+                        apiReq.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
+                        if (token.Length > 0)
+                        {
+                            apiReq.Headers.TryAddWithoutValidation("Authorization", token);
+                        }
 
-                    cts.Token.ThrowIfCancellationRequested();
+                        using (HttpResponseMessage apiResp = await Http.SendAsync(apiReq, cts.Token).ConfigureAwait(false))
+                        {
+                            string body = await apiResp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+                            ParseResponse((int)apiResp.StatusCode, body, result);
+                        }
+                    }
 
-                    ParseResponse(apiJson, result);
                     return result;
                 }
                 catch (OperationCanceledException)
@@ -180,105 +170,107 @@ namespace AggPanSearch.Business.PanManage
                 }
                 finally
                 {
-                    if (page != null)
-                    {
-                        try { await page.CloseAsync().ConfigureAwait(false); } catch { }
-                    }
-                    if (context != null)
-                    {
-                        try { await context.DisposeAsync().ConfigureAwait(false); } catch { }
-                    }
-                    BrowserLock.Release();
+                    QueryLock.Release();
                 }
             }
         }
 
         /// <summary>
-        /// 解析 fetch 包装（status/body 或 error）与接口 JSON 结构。
+        /// 解析接口 JSON 响应。
         /// 接口结构：{code, msg, data:{count, data:[{uid,level,name,phone,...}], zx_count, is_all_invite}, timestamp}
         /// </summary>
-        private static void ParseResponse(string apiJson, TeamSearchResult result)
+        private static void ParseResponse(int statusCode, string body, TeamSearchResult result)
         {
-            using (JsonDocument wrap = JsonDocument.Parse(apiJson))
+            if (statusCode >= 400)
             {
-                JsonElement root = wrap.RootElement;
-                if (root.TryGetProperty("error", out JsonElement errEl) &&
-                    errEl.ValueKind == JsonValueKind.String)
-                {
-                    result.Error = "接口请求失败：" + errEl.GetString();
-                    return;
-                }
-                if (!root.TryGetProperty("status", out JsonElement statusEl))
-                {
-                    result.Error = "接口响应格式异常";
-                    return;
-                }
-                int status = statusEl.GetInt32();
-                if (status >= 400)
-                {
-                    result.Error = "接口返回 HTTP " + status;
-                    return;
-                }
-                string body = root.TryGetProperty("body", out JsonElement bodyEl) && bodyEl.ValueKind == JsonValueKind.String
-                    ? bodyEl.GetString()
-                    : string.Empty;
-                if (string.IsNullOrWhiteSpace(body))
-                {
-                    result.Error = ErrorEmpty;
-                    return;
-                }
-
-                using (JsonDocument doc = JsonDocument.Parse(body))
-                {
-                    JsonElement api = doc.RootElement;
-                    int code = api.TryGetProperty("code", out JsonElement codeEl) ? codeEl.GetInt32() : -1;
-                    string msg = api.TryGetProperty("msg", out JsonElement msgEl) && msgEl.ValueKind == JsonValueKind.String
-                        ? msgEl.GetString()
-                        : string.Empty;
-                    result.ApiCode = code;
-                    result.Msg = msg ?? string.Empty;
-
-                    if (code != 1)
-                    {
-                        result.Error = string.IsNullOrWhiteSpace(result.Msg) ? "接口返回失败码 " + code : result.Msg;
-                        return;
-                    }
-
-                    if (api.TryGetProperty("data", out JsonElement dataObj) && dataObj.ValueKind == JsonValueKind.Object)
-                    {
-                        int count = 0;
-                        if (dataObj.TryGetProperty("count", out JsonElement countEl) && countEl.ValueKind == JsonValueKind.Number)
-                        {
-                            count = countEl.GetInt32();
-                        }
-                        result.ZxCount = dataObj.TryGetProperty("zx_count", out JsonElement zxEl) && zxEl.ValueKind == JsonValueKind.Number
-                            ? zxEl.GetInt32()
-                            : 0;
-                        result.IsAllInvite = dataObj.TryGetProperty("is_all_invite", out JsonElement aiEl) && aiEl.ValueKind == JsonValueKind.Number
-                            ? aiEl.GetInt32()
-                            : 0;
-
-                        var members = new List<TeamMemberInfo>();
-                        if (dataObj.TryGetProperty("data", out JsonElement arrEl) && arrEl.ValueKind == JsonValueKind.Array)
-                        {
-                            if (count == 0)
-                            {
-                                count = arrEl.GetArrayLength();
-                            }
-                            foreach (JsonElement item in arrEl.EnumerateArray())
-                            {
-                                members.Add(ParseMember(item));
-                            }
-                        }
-                        result.Count = count;
-                        result.IsInvite = count >= 1;
-                        result.Members = members;
-                        // 落库用：data 对象整体 JSON（含 count/data 数组/zx_count/is_all_invite）
-                        result.DataJson = dataObj.GetRawText();
-                    }
-                    result.Ok = true;
-                }
+                result.Error = "接口返回 HTTP " + statusCode;
+                return;
             }
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                result.Error = ErrorEmpty;
+                return;
+            }
+            // WAF 拦截时返回的是 HTML 页面而不是 JSON
+            string trimmed = body.TrimStart();
+            if (trimmed.Length == 0 || trimmed[0] != '{')
+            {
+                result.Error = ErrorNonJson;
+                return;
+            }
+
+            using (JsonDocument doc = JsonDocument.Parse(body))
+            {
+                JsonElement api = doc.RootElement;
+                int code = api.TryGetProperty("code", out JsonElement codeEl) && codeEl.ValueKind == JsonValueKind.Number
+                    ? codeEl.GetInt32()
+                    : -1;
+                string msg = api.TryGetProperty("msg", out JsonElement msgEl) && msgEl.ValueKind == JsonValueKind.String
+                    ? msgEl.GetString()
+                    : string.Empty;
+                result.ApiCode = code;
+                result.Msg = msg ?? string.Empty;
+
+                if (code != 1)
+                {
+                    result.Error = string.IsNullOrWhiteSpace(result.Msg) ? "接口返回失败码 " + code : result.Msg;
+                    return;
+                }
+
+                if (api.TryGetProperty("data", out JsonElement dataObj) && dataObj.ValueKind == JsonValueKind.Object)
+                {
+                    int count = 0;
+                    if (dataObj.TryGetProperty("count", out JsonElement countEl) && countEl.ValueKind == JsonValueKind.Number)
+                    {
+                        count = countEl.GetInt32();
+                    }
+                    result.ZxCount = dataObj.TryGetProperty("zx_count", out JsonElement zxEl) && zxEl.ValueKind == JsonValueKind.Number
+                        ? zxEl.GetInt32()
+                        : 0;
+                    result.IsAllInvite = dataObj.TryGetProperty("is_all_invite", out JsonElement aiEl) && aiEl.ValueKind == JsonValueKind.Number
+                        ? aiEl.GetInt32()
+                        : 0;
+
+                    var members = new List<TeamMemberInfo>();
+                    if (dataObj.TryGetProperty("data", out JsonElement arrEl) && arrEl.ValueKind == JsonValueKind.Array)
+                    {
+                        if (count == 0)
+                        {
+                            count = arrEl.GetArrayLength();
+                        }
+                        foreach (JsonElement item in arrEl.EnumerateArray())
+                        {
+                            members.Add(ParseMember(item));
+                        }
+                    }
+                    result.Count = count;
+                    result.IsInvite = count >= 1;
+                    result.Members = members;
+                    // 落库用：data 对象整体 JSON（含 count/data 数组/zx_count/is_all_invite）
+                    result.DataJson = dataObj.GetRawText();
+                }
+                result.Ok = true;
+            }
+        }
+
+        /// <summary>把响应的 Set-Cookie 合并进现有 Cookie 头字符串（同名覆盖，只取 name=value 部分）。</summary>
+        private static string MergeSetCookies(string cookieHeader, HttpResponseMessage response)
+        {
+            if (!response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string> setCookies))
+            {
+                return cookieHeader;
+            }
+            var dict = ParseCookies(cookieHeader);
+            foreach (string raw in setCookies)
+            {
+                string first = raw.Split(';')[0];
+                int idx = first.IndexOf('=');
+                if (idx <= 0) continue;
+                string name = first.Substring(0, idx).Trim();
+                if (name.Length == 0) continue;
+                dict[name] = first.Substring(idx + 1).Trim();
+            }
+            return string.Join("; ", dict.Select(p => p.Key + "=" + p.Value));
         }
 
         private static TeamMemberInfo ParseMember(JsonElement item)
@@ -335,41 +327,32 @@ namespace AggPanSearch.Business.PanManage
             return dict;
         }
 
-        /// <summary>浏览器进程复用：调用方已持有 BrowserLock，此处不再加锁。</summary>
-        private static async Task<IBrowser> GetBrowserAsync()
+        /// <summary>创建复用连接池的 HttpClient（自动解压 gzip/deflate/br，超时由 CancellationTokenSource 控制）。</summary>
+        private static HttpClient CreateHttpClient()
         {
-            if (s_browser != null && s_browser.IsConnected)
+            var handler = new HttpClientHandler
             {
-                return s_browser;
-            }
-            if (s_browser != null)
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
+                // Cookie 由每个请求手动设置 Cookie 头，避免 CookieContainer 跨请求串号
+                UseCookies = false,
+                AllowAutoRedirect = true,
+            };
+            return new HttpClient(handler)
             {
-                // 浏览器进程异常退出后重建
-                try { await s_browser.DisposeAsync().ConfigureAwait(false); } catch { }
-                s_browser = null;
-            }
-            if (s_playwright == null)
-            {
-                s_playwright = await Playwright.CreateAsync().ConfigureAwait(false);
-            }
-            s_browser = await s_playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-            {
-                Headless = true,
-                // 容器 / 小内存机器上 /dev/shm 默认过小，会随机崩页
-                Args = new[] { "--disable-dev-shm-usage" },
-            }).ConfigureAwait(false);
-            return s_browser;
+                // 不用内置 Timeout，改由 QueryTotalTimeout + CancellationTokenSource 统一兜底
+                Timeout = System.Threading.Timeout.InfiniteTimeSpan,
+            };
         }
 
-        /// <summary>把 Playwright 异常翻译成可展示的中文原因，不泄露内部细节。</summary>
+        /// <summary>把请求异常翻译成可展示的中文原因，不泄露内部细节。</summary>
         private static string DescribeException(Exception ex)
         {
             string message = ex == null ? string.Empty : (ex.Message ?? string.Empty);
-            if (message.IndexOf("Executable doesn't exist", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                message.IndexOf("playwright install", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                message.IndexOf("BrowserType.launch", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (ex is HttpRequestException)
             {
-                return ErrorBrowserMissing;
+                string inner = ex.InnerException != null ? ex.InnerException.Message : message;
+                string line = inner.Split('\n')[0].Trim();
+                return "网络请求失败" + (line.Length > 0 ? "：" + line : "");
             }
             if (message.IndexOf("Timeout", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 message.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0)

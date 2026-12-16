@@ -34,6 +34,60 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
             return Json(obj);
         }
 
+        /// <summary>
+        /// 查看指定记录解密后的网盘 Cookie 明文（仅后台授权用户可见，用于核对 / 复制）
+        /// 返回 Data.Cookie=Cookie 明文，另外附带 Mobile / PanType 便于弹窗展示上下文
+        /// </summary>
+        [HttpGet]
+        [AuthorizeFilter]
+        public async Task<ActionResult> GetCookieJson(long id)
+        {
+            TData<Dictionary<string, string>> obj = new TData<Dictionary<string, string>>();
+            Dictionary<string, string> data = new Dictionary<string, string>();
+            try
+            {
+                TData<PanInviteExportEntity> entityObj = await panInviteExportBLL.GetEntity(id);
+                if (entityObj.Tag != 1 || entityObj.Data == null)
+                {
+                    obj.Tag = 0;
+                    obj.Message = "记录不存在或已被删除";
+                    return Json(obj);
+                }
+
+                PanInviteExportEntity record = entityObj.Data;
+                string cookie;
+                try
+                {
+                    cookie = SecurityHelper.AESDecryptFromBase64(record.Cookie ?? string.Empty);
+                }
+                catch (Exception ex)
+                {
+                    obj.Tag = 0;
+                    obj.Message = "网盘 Cookie 解密失败：" + ex.Message;
+                    return Json(obj);
+                }
+
+                if (string.IsNullOrWhiteSpace(cookie))
+                {
+                    obj.Tag = 0;
+                    obj.Message = "网盘 Cookie 为空，请重新上传";
+                    return Json(obj);
+                }
+
+                data["Cookie"] = cookie;
+                data["Mobile"] = record.Mobile ?? string.Empty;
+                data["PanType"] = record.PanType ?? string.Empty;
+                obj.Tag = 1;
+                obj.Data = data;
+            }
+            catch (Exception ex)
+            {
+                obj.Tag = 0;
+                obj.Message = "获取网盘 Cookie 失败：" + ex.Message;
+            }
+            return Json(obj);
+        }
+
         #endregion
 
         #region 提交数据

@@ -229,7 +229,7 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         /// 测试「下级查询接口」的 Cookie / 鉴权 Token 是否有效：
         /// 用请求提交的值（留空则用当前生效配置）实际调用一次 tg.bd.cn 的下级查询接口。
         /// 返回 Valid=1 有效 / Valid=0 无效，Message 为可直接展示的中文说明；不落库、不回传凭证明文。
-        /// 单次最长约 40 秒（Playwright 串行执行），调用较慢时前端需放宽超时。
+        /// 单次最长约 40 秒（HttpClient 直连 + 串行化），调用较慢时前端需放宽超时。
         /// </summary>
         [HttpPost]
         [AuthorizeFilter("pan:panconf:search")]
@@ -408,7 +408,7 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         /// 保存「接口设置」到 UserConfig.json（原 AiConfig.User.json）：
         /// - 独立覆盖文件（挂在配置加载链最后、优先级最高），不修改带注释的 appsettings.*.json
         /// - 同时维护 AiConfig 与 RtbApi 两个节；Program.cs 已配置 reloadOnChange，保存后即时热重载，无需重启
-        /// - ApiKey 留空表示不修改、沿用现有值；RtbApi 的 Cookie / Authorization 必须成对修改（同时留空表示不修改），
+        /// - ApiKey 留空表示不修改、沿用现有值；RtbApi 的 Cookie / Authorization 留空表示不修改，
         ///   页面上按明文回显，便于核对
         /// </summary>
         [HttpPost]
@@ -480,27 +480,24 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
                 // 当前生效值（可能来自 appsettings，也可能来自上次保存的 UserConfig.json）
                 string currentCookie = (GlobalContext.Configuration["RtbApi:Cookie"] ?? "").Trim();
                 string currentToken = (GlobalContext.Configuration["RtbApi:Authorization"] ?? "").Trim();
-                // Cookie / Token 必须成对修改：同时留空表示不修改；只填一项则拒绝保存
-                bool hasRtbCookie = !string.IsNullOrWhiteSpace(input.RtbCookie);
-                bool hasRtbToken = !string.IsNullOrWhiteSpace(input.RtbAuthorization);
-                if (hasRtbCookie != hasRtbToken)
-                {
-                    obj.Tag = 0;
-                    obj.Message = "Cookie 与鉴权 Token 必须一起修改才能保存（同时留空表示不修改）";
-                    return Json(obj);
-                }
-                if (hasRtbCookie)
+                // Cookie / Token 可各自单独修改：留空表示不修改，填入则覆盖
+                bool valueChanged = false;
+                if (!string.IsNullOrWhiteSpace(input.RtbCookie))
                 {
                     rtb["Cookie"] = input.RtbCookie.Trim();
+                    valueChanged = !string.Equals(input.RtbCookie.Trim(), currentCookie, StringComparison.Ordinal);
+                }
+                if (!string.IsNullOrWhiteSpace(input.RtbAuthorization))
+                {
                     rtb["Authorization"] = input.RtbAuthorization.Trim();
-                    // 修改时间：值有变化时刷新；值未变但历史从未记录过（首次保存）时补记当前时间，
-                    // 保证「未改动直接保存」也能看到时间，重复保存同一值不会反复重置
-                    bool valueChanged = !string.Equals(input.RtbCookie.Trim(), currentCookie, StringComparison.Ordinal)
+                    valueChanged = valueChanged
                         || !string.Equals(input.RtbAuthorization.Trim(), currentToken, StringComparison.Ordinal);
-                    if (valueChanged || string.IsNullOrWhiteSpace(rtb["UpdatedAt"]?.ToString()))
-                    {
-                        rtb["UpdatedAt"] = nowText;
-                    }
+                }
+                // 修改时间：值有变化时刷新；值未变但历史从未记录过（首次保存）时补记当前时间，
+                // 保证「未改动直接保存」也能看到时间，重复保存同一值不会反复重置
+                if (valueChanged || string.IsNullOrWhiteSpace(rtb["UpdatedAt"]?.ToString()))
+                {
+                    rtb["UpdatedAt"] = nowText;
                 }
 
                 // 原子写：先写临时文件再替换，避免进程被杀留下半个 JSON
@@ -623,8 +620,8 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         /// <summary>
         /// 保存「下级查询接口」配置到 UserConfig.json 的 RtbApi 节（与 AiConfig 节互不影响）：
         /// - 仅更新 RtbApi 节（ApiUrl / Cookie / Authorization），不动 AiConfig 节，供首页快捷面板单独保存使用
-        /// - Cookie / Authorization 必须成对修改（同时留空表示不修改），页面上按明文回显，便于核对
-        /// - 修改时间：成对保存且值有变化时刷新单一修改时间；值未变但历史从未记录过（首次保存）时补记当前时间
+        /// - Cookie / Authorization 留空表示不修改，页面上按明文回显，便于核对
+        /// - 修改时间：值有变化时刷新单一修改时间；值未变但历史从未记录过（首次保存）时补记当前时间
         /// - 不修改带注释的 appsettings.*.json，Program.cs 已配置 reloadOnChange，保存后即时热重载
         /// </summary>
         [HttpPost]
@@ -675,27 +672,24 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
                 // 当前生效值（可能来自 appsettings，也可能来自上次保存的 UserConfig.json）
                 string currentCookie = (GlobalContext.Configuration["RtbApi:Cookie"] ?? "").Trim();
                 string currentToken = (GlobalContext.Configuration["RtbApi:Authorization"] ?? "").Trim();
-                // Cookie / Token 必须成对修改：同时留空表示不修改；只填一项则拒绝保存
-                bool hasRtbCookie = !string.IsNullOrWhiteSpace(input.RtbCookie);
-                bool hasRtbToken = !string.IsNullOrWhiteSpace(input.RtbAuthorization);
-                if (hasRtbCookie != hasRtbToken)
-                {
-                    obj.Tag = 0;
-                    obj.Message = "Cookie 与鉴权 Token 必须一起修改才能保存（同时留空表示不修改）";
-                    return Json(obj);
-                }
-                if (hasRtbCookie)
+                // Cookie / Token 可各自单独修改：留空表示不修改，填入则覆盖
+                bool valueChanged = false;
+                if (!string.IsNullOrWhiteSpace(input.RtbCookie))
                 {
                     rtb["Cookie"] = input.RtbCookie.Trim();
+                    valueChanged = !string.Equals(input.RtbCookie.Trim(), currentCookie, StringComparison.Ordinal);
+                }
+                if (!string.IsNullOrWhiteSpace(input.RtbAuthorization))
+                {
                     rtb["Authorization"] = input.RtbAuthorization.Trim();
-                    // 修改时间：值有变化时刷新；值未变但历史从未记录过（首次保存）时补记当前时间，
-                    // 保证「未改动直接保存」也能看到时间，重复保存同一值不会反复重置
-                    bool valueChanged = !string.Equals(input.RtbCookie.Trim(), currentCookie, StringComparison.Ordinal)
+                    valueChanged = valueChanged
                         || !string.Equals(input.RtbAuthorization.Trim(), currentToken, StringComparison.Ordinal);
-                    if (valueChanged || string.IsNullOrWhiteSpace(rtb["UpdatedAt"]?.ToString()))
-                    {
-                        rtb["UpdatedAt"] = nowText;
-                    }
+                }
+                // 修改时间：值有变化时刷新；值未变但历史从未记录过（首次保存）时补记当前时间，
+                // 保证「未改动直接保存」也能看到时间，重复保存同一值不会反复重置
+                if (valueChanged || string.IsNullOrWhiteSpace(rtb["UpdatedAt"]?.ToString()))
+                {
+                    rtb["UpdatedAt"] = nowText;
                 }
 
                 // 原子写：先写临时文件再替换，避免进程被杀留下半个 JSON
@@ -756,10 +750,10 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         /// <summary>tg.bd.cn 团队查询接口地址（RtbApi:ApiUrl），留空用默认地址。</summary>
         public string RtbApiUrl { get; set; }
 
-        /// <summary>tg.bd.cn 接口 Cookie（RtbApi:Cookie），须与鉴权 Token 成对修改（同时留空表示不修改）。</summary>
+        /// <summary>tg.bd.cn 接口 Cookie（RtbApi:Cookie），留空表示不修改现有值。</summary>
         public string RtbCookie { get; set; }
 
-        /// <summary>tg.bd.cn 接口鉴权 Token（RtbApi:Authorization），须与 Cookie 成对修改（同时留空表示不修改）。</summary>
+        /// <summary>tg.bd.cn 接口鉴权 Token（RtbApi:Authorization），留空表示不修改现有值。</summary>
         public string RtbAuthorization { get; set; }
     }
 
@@ -776,16 +770,16 @@ namespace AggPanSearch.Web.Areas.PanManage.Controllers
         public string Cookie { get; set; }
     }
 
-    /// <summary>「下级查询接口」独立保存输入：仅更新 RtbApi 节，Cookie / Authorization 须成对修改（同时留空表示不修改）。</summary>
+    /// <summary>「下级查询接口」独立保存输入：仅更新 RtbApi 节，Cookie / Authorization 留空表示不修改。</summary>
     public class RtbApiInput
     {
         /// <summary>tg.bd.cn 团队查询接口地址（RtbApi:ApiUrl），留空用默认地址。</summary>
         public string RtbApiUrl { get; set; }
 
-        /// <summary>tg.bd.cn 接口 Cookie（RtbApi:Cookie），须与鉴权 Token 成对修改（同时留空表示不修改）。</summary>
+        /// <summary>tg.bd.cn 接口 Cookie（RtbApi:Cookie），留空表示不修改现有值。</summary>
         public string RtbCookie { get; set; }
 
-        /// <summary>tg.bd.cn 接口鉴权 Token（RtbApi:Authorization），须与 Cookie 成对修改（同时留空表示不修改）。</summary>
+        /// <summary>tg.bd.cn 接口鉴权 Token（RtbApi:Authorization），留空表示不修改现有值。</summary>
         public string RtbAuthorization { get; set; }
     }
 }

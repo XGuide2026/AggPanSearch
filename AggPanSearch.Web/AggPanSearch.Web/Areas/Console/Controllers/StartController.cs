@@ -95,12 +95,27 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
         }
 
         /// <summary>
-        /// 弹窗承载页：上传网盘Cookie + 一键转存并分享（GET /console/start/step-cookie）。
+        /// 弹窗承载页：上传网盘Cookie（GET /console/start/step-cookie）。
         /// 由 start 页"去上传"按钮以 iframe 弹窗方式打开，独立无布局页面，屏蔽 SEO。
         /// </summary>
         [HttpGet]
         [Route("console/start/step-cookie")]
         public IActionResult StepCookie()
+        {
+            ViewData["RobotsMeta"] = "noindex, nofollow";
+            ViewData["CanonicalPath"] = null;
+            // 注入站点配置：承载页为 Layout=null 的独立 iframe 页，_ThemeVars 局部视图需读取当前主题
+            ViewData["Config"] = Config;
+            return View();
+        }
+
+        /// <summary>
+        /// 弹窗承载页：一键批量转存并分享本站"资源分类"（GET /console/start/step-transfer）。
+        /// 由 start 页"去使用"按钮以 iframe 弹窗方式打开，独立无布局页面，屏蔽 SEO。
+        /// </summary>
+        [HttpGet]
+        [Route("console/start/step-transfer")]
+        public IActionResult StepTransfer()
         {
             ViewData["RobotsMeta"] = "noindex, nofollow";
             ViewData["CanonicalPath"] = null;
@@ -843,14 +858,16 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
         /// 校验顺序：验证码（一次性）→ 手机号/网盘Cookie记录 → 查询 pan_source 启用资源（Status=1 且未软删除）→
         /// 创建任务（同一手机号同一Cookie记录互斥）→ 后台线程逐条转存并分享。
         /// 数据源链接是 pan_source.Url（后台已完成转存的可用分享链接）；转存一个新分享写一条 pan_source_share。
+        /// ids 为「选择资源」弹窗勾选的资源ID（逗号分隔）：非空时只转存所选资源，为空/未传时保持原有全量行为。
         /// </summary>
         [HttpPost]
         [Route("console/start/transfershare")]
-        public async Task<IActionResult> TransferShare(string captcha, string mobile, string cookieId)
+        public async Task<IActionResult> TransferShare(string captcha, string mobile, string cookieId, string ids)
         {
             captcha = (captcha ?? "").Trim();
             mobile = (mobile ?? "").Trim();
             cookieId = (cookieId ?? "").Trim();
+            ids = (ids ?? "").Trim();
 
             // 验证码一次性：无论校验是否通过都从 Session 移除，避免缓存图片 + 会话残留被复用
             SessionHelper session = new SessionHelper();
@@ -870,28 +887,11 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
                 return Json(new { success = false, msg = "验证码错误" });
             }
 
-            if (mobile.Length == 0)
+            // 归属校验：手机号格式 + 网盘Cookie记录必须属于当前手机号（防止用别人的Cookie转存）
+            (string ownerError, long recordId) = await ValidateTransferOwner(mobile, cookieId);
+            if (ownerError != null)
             {
-                return Json(new { success = false, msg = "请先在「下级查询」页验证邀请成功" });
-            }
-            if (!Regex.IsMatch(mobile, MobilePattern))
-            {
-                return Json(new { success = false, msg = "手机号格式不正确，请重新验证邀请" });
-            }
-            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
-            {
-                return Json(new { success = false, msg = "请选择要使用的网盘Cookie" });
-            }
-
-            // 校验记录归属：网盘Cookie记录必须属于当前手机号（防止用别人的Cookie转存）
-            PanInviteExportEntity record = await new PanInviteExportService().GetEntity(recordId);
-            if (record == null)
-            {
-                return Json(new { success = false, msg = "所选网盘Cookie记录不存在，请重新选择" });
-            }
-            if (!string.Equals((record.Mobile ?? "").Trim(), mobile, StringComparison.Ordinal))
-            {
-                return Json(new { success = false, msg = "所选网盘Cookie与当前手机号不匹配" });
+                return Json(new { success = false, msg = ownerError });
             }
 
             // 数据源：pan_source 启用资源（Status=1 且 IsDelete!=1）
@@ -906,9 +906,13 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
                 return Json(new { success = false, msg = "查询可转存资源失败，请稍后重试" });
             }
 
+            // 只转存「选择资源」弹窗勾选的资源：ids 为空时保持原有全量行为（兼容旧调用）
+            HashSet<long> selectedIds = ParseResourceIds(ids);
+
             // Roll 为前台转存数据源：Id 用 pan_source.Id，Title 用资源名称，SourceUrl 用 pan_source.Url
             List<QuarkPanTransferItem> items = sources
                 .Where(s => s.Id.HasValue)
+                .Where(s => selectedIds.Count == 0 || selectedIds.Contains(s.Id.Value))
                 .Select(s => new QuarkPanTransferItem
                 {
                     Id = s.Id.Value,
@@ -918,7 +922,9 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
                 .ToList();
             if (items.Count == 0)
             {
-                return Json(new { success = false, msg = "站点暂无启用的转存资源" });
+                // 指定了所选资源却一条都没匹配上：说明资源已被删除/禁用，提示重新选择
+                string emptyMsg = selectedIds.Count > 0 ? "所选资源已失效，请重新选择资源" : "站点暂无启用的转存资源";
+                return Json(new { success = false, msg = emptyMsg });
             }
 
             // 同一用户（手机号 + Cookie记录）同一时间只允许一个转存任务
@@ -1019,7 +1025,7 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
 
         /// <summary>
         /// 「一键转存并分享」转存预览（GET /console/start/transfersharepreview）。
-        /// 点击"开始转存"前弹窗展示：本次将转存的资源总数，以及各资源分类的名称与数量。
+        /// 点击"开始转存"前弹窗展示：本次将转存的资源总数，以及各资源分类的名称、数量与总大小。
         /// 数据源与"开始转存"完全一致（pan_source 中 Status=1 且未软删除的资源），
         /// 未绑定分类（SourceCategoryId 为空或 0）的资源归入「未分类」。
         /// 说明：仅做只读统计，不校验验证码、不消费验证码，避免弹窗确认阶段把一次性验证码用掉。
@@ -1032,27 +1038,10 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
             cookieId = (cookieId ?? "").Trim();
 
             // 与"开始转存"保持一致：先做基本归属校验，防越权 / 防无谓调用
-            if (mobile.Length == 0)
+            var (ownerError, _) = await ValidateTransferOwner(mobile, cookieId);
+            if (ownerError != null)
             {
-                return Json(new { success = false, msg = "请先在「下级查询」页验证邀请成功" });
-            }
-            if (!Regex.IsMatch(mobile, MobilePattern))
-            {
-                return Json(new { success = false, msg = "手机号格式不正确，请重新验证邀请" });
-            }
-            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
-            {
-                return Json(new { success = false, msg = "请选择要使用的网盘Cookie" });
-            }
-
-            PanInviteExportEntity record = await new PanInviteExportService().GetEntity(recordId);
-            if (record == null)
-            {
-                return Json(new { success = false, msg = "所选网盘Cookie记录不存在，请重新选择" });
-            }
-            if (!string.Equals((record.Mobile ?? "").Trim(), mobile, StringComparison.Ordinal))
-            {
-                return Json(new { success = false, msg = "所选网盘Cookie与当前手机号不匹配" });
+                return Json(new { success = false, msg = ownerError });
             }
 
             // 数据源与"开始转存"一致：pan_source 启用资源（Status=1 且 IsDelete!=1）
@@ -1105,15 +1094,13 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
 
             // 按分类分组统计：未绑定（null/0）或名称缺失的资源归入「未分类」
             Dictionary<string, int> countByName = new Dictionary<string, int>();
+            // 各分类资源总大小：单位 M（FileSize 为 NULL 表示未分析，不计入总和），口径与顶部 totalSizeM 一致
+            Dictionary<string, long> sizeByName = new Dictionary<string, long>();
             // 资源总大小：单位 M（FileSize 为 NULL 表示未分析，不计入总和）
             long totalSizeM = 0;
             string unclassifiedName = "未分类";
             foreach (PanSourceEntity item in items)
             {
-                if (item.FileSize.HasValue && item.FileSize.Value > 0)
-                {
-                    totalSizeM += item.FileSize.Value;
-                }
                 string name = string.Empty;
                 if (item.SourceCategoryId.HasValue && item.SourceCategoryId.Value > 0
                     && categoryNameMap.TryGetValue(item.SourceCategoryId.Value, out string resolved))
@@ -1129,16 +1116,213 @@ namespace AggPanSearch.Web.Areas.Console.Controllers
                     countByName[name] = 0;
                 }
                 countByName[name] = count + 1;
+                if (item.FileSize.HasValue && item.FileSize.Value > 0)
+                {
+                    totalSizeM += item.FileSize.Value;
+                    if (!sizeByName.TryGetValue(name, out long categorySize))
+                    {
+                        sizeByName[name] = 0;
+                    }
+                    sizeByName[name] = categorySize + item.FileSize.Value;
+                }
             }
 
             // 按数量降序输出，「未分类」固定在最后（更贴近用户视角）
             List<object> categories = countByName
                 .OrderBy(t => t.Key == unclassifiedName)
                 .ThenByDescending(t => t.Value)
-                .Select(t => (object)new { name = t.Key, count = t.Value })
+                .Select(t => (object)new { name = t.Key, count = t.Value, sizeM = sizeByName.TryGetValue(t.Key, out long categorySize) ? categorySize : 0L })
                 .ToList();
 
             return Json(new { success = true, msg = "获取成功", total = items.Count, totalSizeM = totalSizeM, categories = categories });
+        }
+
+        /// <summary>
+        /// 「一键转存并分享」选择资源弹窗的资源清单（GET /console/start/transfersharesource）。
+        /// 归属校验后一次性返回：资源分类（分类ID、名称、数量、合计大小）与全量资源清单（ID、名称、大小、分类ID），
+        /// 供弹窗左侧分类多选与右侧资源表格渲染，不分页。数据源与"开始转存"一致（pan_source 启用资源）。
+        /// 说明：仅只读查询，不校验/不消费验证码；资源ID与分类ID统一序列化为字符串，避免前端 long 精度丢失。
+        /// </summary>
+        [HttpGet]
+        [Route("console/start/transfersharesource")]
+        public async Task<IActionResult> TransferShareResource(string mobile, string cookieId)
+        {
+            mobile = (mobile ?? "").Trim();
+            cookieId = (cookieId ?? "").Trim();
+
+            var (ownerError, _) = await ValidateTransferOwner(mobile, cookieId);
+            if (ownerError != null)
+            {
+                return Json(new { success = false, msg = ownerError });
+            }
+
+            // 数据源与"开始转存"一致：pan_source 启用资源（Status=1 且 IsDelete!=1）
+            List<PanSourceEntity> sources;
+            try
+            {
+                sources = await new PanSourceService().GetEnabledList();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex);
+                return Json(new { success = false, msg = "查询可转存资源失败，请稍后重试" });
+            }
+
+            List<PanSourceEntity> items = (sources ?? new List<PanSourceEntity>())
+                .Where(s => s.Id.HasValue)
+                .ToList();
+            if (items.Count == 0)
+            {
+                return Json(new { success = false, msg = "站点暂无启用的转存资源" });
+            }
+
+            // 分类ID → 分类名称 映射（与转存 Runner / 预览接口口径一致，读取失败按未分类处理）
+            Dictionary<long, string> categoryNameMap = new Dictionary<long, string>();
+            try
+            {
+                TData<List<PanSourceCategoryEntity>> categoryResult =
+                    await new PanSourceCategoryBLL().GetList(new PanSourceCategoryListParam());
+                if (categoryResult != null && categoryResult.Data != null)
+                {
+                    foreach (PanSourceCategoryEntity category in categoryResult.Data)
+                    {
+                        if (category == null || category.Id == null || category.Id.Value <= 0)
+                        {
+                            continue;
+                        }
+                        string name = (category.Name ?? string.Empty).Trim();
+                        // 「全部资源」是前台导航用的聚合分类，不作为资源分类出现在选择弹窗中：
+                        // 不写入名称映射，使其下资源自动归入「未分类」（categoryId = 0），资源仍可被勾选转存
+                        if (name.Length > 0 && name != "全部资源" && !categoryNameMap.ContainsKey(category.Id.Value))
+                        {
+                            categoryNameMap[category.Id.Value] = name;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // 分类读取失败不影响清单，分类名缺失的资源归入「未分类」
+                LogHelper.Error(ex);
+            }
+
+            const string unclassifiedName = "未分类";
+            // 分类聚合：分类ID（0 = 未分类）→ 数量 / 合计大小（FileSize 单位 M，NULL 表示未分析不计入）
+            Dictionary<long, int> catCount = new Dictionary<long, int>();
+            Dictionary<long, long> catSize = new Dictionary<long, long>();
+            Dictionary<long, string> catName = new Dictionary<long, string>();
+            List<object> resourceList = new List<object>(items.Count);
+            long totalSizeM = 0;
+            foreach (PanSourceEntity item in items)
+            {
+                // 未绑定分类（null/0）或分类名缺失 → 归入「未分类」，分类ID 固定 0
+                long categoryId = 0;
+                string categoryName = unclassifiedName;
+                if (item.SourceCategoryId.HasValue && item.SourceCategoryId.Value > 0
+                    && categoryNameMap.TryGetValue(item.SourceCategoryId.Value, out string resolved))
+                {
+                    categoryId = item.SourceCategoryId.Value;
+                    categoryName = resolved;
+                }
+
+                int? sizeM = (item.FileSize.HasValue && item.FileSize.Value > 0) ? item.FileSize.Value : (int?)null;
+                totalSizeM += sizeM.HasValue ? sizeM.Value : 0;
+
+                if (!catCount.ContainsKey(categoryId))
+                {
+                    catCount[categoryId] = 0;
+                    catSize[categoryId] = 0;
+                    catName[categoryId] = categoryName;
+                }
+                catCount[categoryId] = catCount[categoryId] + 1;
+                catSize[categoryId] = catSize[categoryId] + (sizeM.HasValue ? sizeM.Value : 0);
+
+                resourceList.Add(new
+                {
+                    id = item.Id.Value.ToString(),
+                    title = string.IsNullOrWhiteSpace(item.Title) ? string.Empty : item.Title,
+                    // 资源链接：供弹窗「资源名称」渲染为可点击的 a 标签（前端仅放行 http/https）
+                    url = (item.Url ?? string.Empty).Trim(),
+                    sizeM = sizeM,
+                    categoryId = categoryId.ToString(),
+                });
+            }
+
+            // 分类排序与预览接口一致：按数量降序，「未分类」固定最后
+            List<object> categories = catCount.Keys
+                .OrderBy(id => id == 0)
+                .ThenByDescending(id => catCount[id])
+                .Select(id => (object)new
+                {
+                    id = id.ToString(),
+                    name = catName[id],
+                    count = catCount[id],
+                    sizeM = catSize[id],
+                })
+                .ToList();
+
+            return Json(new
+            {
+                success = true,
+                msg = "获取成功",
+                total = items.Count,
+                totalSizeM = totalSizeM,
+                categories = categories,
+                items = resourceList,
+            });
+        }
+
+        /// <summary>
+        /// 「一键转存并分享」相关接口的公共归属校验：手机号非空 → 手机号格式 → 网盘Cookie记录ID → 记录存在 → 记录归属匹配。
+        /// 校验通过返回 error=null（recordId 为有效记录ID）；失败返回可直接返回给前端的错误文案（recordId=0）。
+        /// </summary>
+        private async Task<(string error, long recordId)> ValidateTransferOwner(string mobile, string cookieId)
+        {
+            if (mobile.Length == 0)
+            {
+                return ("请先在「下级查询」页验证邀请成功", 0);
+            }
+            if (!Regex.IsMatch(mobile, MobilePattern))
+            {
+                return ("手机号格式不正确，请重新验证邀请", 0);
+            }
+            if (!long.TryParse(cookieId, out long recordId) || recordId <= 0)
+            {
+                return ("请选择要使用的网盘Cookie", 0);
+            }
+
+            PanInviteExportEntity record = await new PanInviteExportService().GetEntity(recordId);
+            if (record == null)
+            {
+                return ("所选网盘Cookie记录不存在，请重新选择", 0);
+            }
+            if (!string.Equals((record.Mobile ?? "").Trim(), mobile, StringComparison.Ordinal))
+            {
+                return ("所选网盘Cookie与当前手机号不匹配", 0);
+            }
+            return (null, recordId);
+        }
+
+        /// <summary>
+        /// 解析逗号分隔的资源ID串：忽略空项、非法值与非正数，返回去重集合。
+        /// 返回空集合表示"未指定资源"（调用方按全量处理，兼容旧行为）。
+        /// </summary>
+        private static HashSet<long> ParseResourceIds(string ids)
+        {
+            HashSet<long> result = new HashSet<long>();
+            if (string.IsNullOrWhiteSpace(ids))
+            {
+                return result;
+            }
+            string[] parts = ids.Split(',');
+            foreach (string part in parts)
+            {
+                if (long.TryParse((part ?? "").Trim(), out long id) && id > 0)
+                {
+                    result.Add(id);
+                }
+            }
+            return result;
         }
 
         /// <summary>

@@ -112,13 +112,15 @@
                 {
                     // 独立 field，避免与隐藏的 Id 列重复导致 bootstrap-table 渲染异常；
                     // 渲染用 row.Id（BaseEntity.Id 已序列化为字符串，无雪花 ID 精度问题）
-                    field: 'CheckValidity', title: '检测有效性', align: 'center', width: 100,
+                    field: 'CheckValidity', title: '操作', align: 'center', width: 200,
                     formatter: function (value, row, index) {
                         var id = (row && row.Id !== undefined && row.Id !== null) ? String(row.Id) : '';
                         if (id === '') {
                             return '';
                         }
-                        return '<a href="javascript:;" onclick="checkCookieValidity(\'' + id + '\', this)" title="检测该网盘 Cookie 的登录态是否有效">检测</a>';
+                        return '<a href="javascript:;" onclick="checkCookieValidity(\'' + id + '\', this)" title="检测该网盘 Cookie 的登录态是否有效">检测</a>'
+                            + '&nbsp;&nbsp;'
+                            + '<a href="javascript:;" onclick="showCookieDetail(\'' + id + '\')" title="查看解密后的网盘 Cookie（可复制）">查看Cookie</a>';
                     }
                 }
             ],
@@ -174,6 +176,84 @@
                 }
             });
         });
+    }
+
+    // 查看单条网盘 Cookie 明文：后端解密后返回，弹窗内可查看 / 复制（不写入表格，避免密文/明文混用）
+    function showCookieDetail(id) {
+        $.ajax({
+            url: '@Url.Content("~/PanManage/PanInviteExport/GetCookieJson")',
+            type: 'get',
+            dataType: 'json',
+            data: { id: id },
+            beforeSend: function () {
+                ys.showLoading('正在读取...');
+            },
+            complete: function () {
+                ys.closeLoading();
+            },
+            success: function (obj) {
+                if (!obj || obj.Tag != 1 || !obj.Data) {
+                    ys.alertError((obj && obj.Message) || '获取网盘 Cookie 失败');
+                    return;
+                }
+                var cookie = obj.Data.Cookie || '';
+                var title = '网盘 Cookie';
+                if (obj.Data.Mobile) {
+                    title += '（' + obj.Data.Mobile + (obj.Data.PanType ? ' / ' + obj.Data.PanType : '') + '）';
+                }
+                var html = '<div style="padding:12px;">'
+                    + '<div class="text-muted" style="margin-bottom:8px;font-size:12px;">以下为该记录解密后的网盘 Cookie，请注意保密；点击「复制」可直接复制到剪贴板。</div>'
+                    + '<textarea id="cookieDetailText" class="form-control" rows="12" readonly style="width:100%;box-sizing:border-box;resize:vertical;font-family:Consolas,Monaco,monospace;word-break:break-all;"></textarea>'
+                    + '<div style="margin-top:12px;text-align:center;">'
+                    + '<a class="btn btn-primary btn-sm" onclick="copyCookieDetail()"><i class="fa fa-copy"></i>&nbsp;复制</a>'
+                    + '</div>'
+                    + '</div>';
+                ys.openDialog({
+                    type: 1,
+                    title: title,
+                    // 加宽弹窗，让多行文本框（Cookie 密文较长）横向显示更完整；小屏时自适应窗口宽度
+                    width: Math.min(900, $(window).width() - 40) + 'px',
+                    height: '460px',
+                    btn: ['关闭'],
+                    content: html
+                });
+                // 弹层内容插入 DOM 后再回填，避免明文拼接到 HTML 字符串里
+                setTimeout(function () {
+                    $('#cookieDetailText').val(cookie);
+                }, 0);
+            },
+            error: function (xhr, status) {
+                ys.alertError('获取网盘 Cookie 失败：' + (status === 'timeout' ? '请求超时' : '网络异常，请稍后重试'));
+            }
+        });
+    }
+
+    // 复制弹窗中的 Cookie：优先用剪贴板 API，失败时回退到选中 + execCommand
+    function copyCookieDetail() {
+        var $ta = $('#cookieDetailText');
+        if ($ta.length === 0) {
+            return;
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText($ta.val()).then(function () {
+                ys.msgSuccess('已复制到剪贴板');
+            }, function () {
+                fallbackCopyCookieDetail($ta);
+            });
+        } else {
+            fallbackCopyCookieDetail($ta);
+        }
+    }
+
+    function fallbackCopyCookieDetail($ta) {
+        try {
+            $ta[0].select();
+            $ta[0].setSelectionRange(0, $ta[0].value.length);
+            document.execCommand('copy');
+            ys.msgSuccess('已复制到剪贴板');
+        } catch (e) {
+            ys.msgError('复制失败，请手动选中后复制');
+        }
     }
 
     // 检测单条网盘 Cookie 的登录态是否有效（夸克接口较慢，最长约 60 秒）。

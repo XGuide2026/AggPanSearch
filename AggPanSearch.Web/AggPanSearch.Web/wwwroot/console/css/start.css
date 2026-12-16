@@ -630,7 +630,7 @@ select.st-input {
     filter: grayscale(.2);
 }
 
-/* 转存进度与逐条结果展示区：顶部进度行固定，下部明细区固定高度向上滚动 */
+/* 转存进度与逐条结果展示区：顶部进度行固定，下部明细区在剩余空间内滚动（高度随左列自适应） */
 .st-transfer-result {
     margin-top: 6px;
     margin-bottom: 4px;
@@ -652,9 +652,13 @@ select.st-input {
     border-bottom: 1px dashed var(--theme-border, rgba(0, 0, 0, .08));
 }
 
-/* 逐条明细区：固定高度可滚动，内容超出时出现滚动条，渲染后贴底保持最新一条可见 */
+/* 逐条明细区：占满结果框剩余高度（与左侧列等高），内容超出时出现滚动条，渲染后贴底保持最新一条可见；
+   min-height 保留原可读高度，窄屏单列堆叠、无剩余高度可分配时不会被压扁；
+   max-height 封顶，明细过多时不再撑高容器，改由内部滚动承接 */
 .st-transfer-scroll {
-    height: 240px;
+    flex: 1 1 auto;
+    min-height: 240px;
+    max-height: 360px;
     overflow-y: auto;
     white-space: pre-wrap;
 }
@@ -715,26 +719,30 @@ select.st-input {
     scroll-margin-top: 16px;
 }
 
-/* ---------- 分步操作按钮（1 检查分类 → 2 开始转存） ---------- */
-/* 两个按钮占满整行（等宽平分），中间用箭头表示先后步骤 */
+/* ---------- 分步操作按钮（1 检查分类 → 2 选择资源 → 3 开始转存） ---------- */
+/* 三个按钮上下纵向排列、各自铺满整行，按钮之间用向下箭头表示先后步骤 */
 .st-actions-flow {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
     flex-wrap: nowrap;
-    align-items: center;
     gap: 10px;
     width: 100%;
+    /* 与上方「验证码」字段拉开距离：叠加左列 gap:14px 后总间距约 24px（2026-12-16 需求） */
+    margin-top: 10px;
 }
 
-/* 占满整行的按钮：等宽平分容器宽度 */
+/* 纵向排列下铺满整行的按钮：固定高度，不参与纵向伸缩（横向等宽平分的 flex:1 会破坏按钮 40px 高度） */
 .st-btn-block {
-    flex: 1 1 0;
+    flex: none;
     min-width: 0;
     width: 100%;
 }
 
-/* 两个步骤之间的箭头 */
+/* 步骤之间的箭头：纵向排列时水平居中 */
 .st-flow-arrow {
-    flex: 0 0 auto;
+    flex: none;
+    align-self: center;
     font-size: 16px;
     color: var(--theme-text-secondary, #aaa);
 }
@@ -853,17 +861,27 @@ select.st-input {
     color: var(--theme-text-secondary, #999);
 }
 
+/* 顶部汇总：资源总数与资源总计并排一行，整体居中；窄屏自动换行兜底 */
+.st-modal-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px 10px;
+    padding: 0 0 14px;
+}
+
 /* 资源总数：居中大号数字 */
 .st-modal-total {
     display: flex;
     align-items: baseline;
     justify-content: center;
     gap: 6px;
-    padding: 8px 0 14px;
+    line-height: 1;
 }
 
 .st-modal-total-num {
-    font-size: 38px;
+    font-size: 28px;
     font-weight: 800;
     line-height: 1;
     color: var(--theme-primary, #ff6b6b);
@@ -874,15 +892,14 @@ select.st-input {
     color: var(--theme-text-secondary, #888);
 }
 
-/* 资源总大小：居中展示，跟随总数下方 */
+/* 资源总计：与总数并排一行 */
 .st-modal-size {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: center;
     gap: 4px;
     font-size: 13px;
     color: var(--theme-text-secondary, #888);
-    padding-bottom: 4px;
 }
 
 .st-modal-size-val {
@@ -890,21 +907,20 @@ select.st-input {
     color: var(--theme-text, #333);
 }
 
-/* 分类明细列表：flex-wrap 一行放多个分类 */
+/* 分类明细列表：Grid 严格每行 3 列等宽 */
 .st-modal-cats {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     padding-bottom: 6px;
 }
 
 .st-modal-cat {
-    flex: 1 1 calc(50% - 8px);
     min-width: 0;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
     padding: 9px 12px;
     border: 1px solid var(--theme-border, rgba(0, 0, 0, .06));
     border-radius: 8px;
@@ -913,23 +929,30 @@ select.st-input {
 }
 
 .st-modal-cat-name {
-    flex: 1 1 auto;
+    flex: none;
     min-width: 0;
     color: var(--theme-text, #333);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     line-height: 1.5;
+    font-weight: 600;
 }
 
-.st-modal-cat-count {
-    flex: none;
-    font-weight: 700;
+/* 卡片内单行统计：N 个 X.XG（大小未分析时只显示数量） */
+.st-modal-cat-summary {
+    min-width: 0;
     color: var(--theme-primary, #ff6b6b);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .st-modal-cat.is-empty {
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
     justify-content: center;
     color: var(--theme-text-secondary, #999);
 }
@@ -1120,6 +1143,51 @@ select.st-input {
     flex: 1 1 0;
 }
 
+/* ---------- 一键批量转存并分享：双列布局（左侧操作 | 右侧转存进度） ---------- */
+.st-transfer-form {
+    /* 覆盖 .st-cookie-form 的 720px 上限，双列铺满卡片宽度 */
+    max-width: none;
+    flex-direction: row;
+    /* 左右两列等高（底边齐平）：右列被拉伸到左列高度，日志框随之自适应 */
+    align-items: stretch;
+    gap: 28px;
+}
+
+.st-transfer-form-left,
+.st-transfer-form-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    /* 左右两列各占 50% */
+    flex: 1 1 0;
+}
+
+/* 右列表头（进度行）与结果框之间的间距交由列 gap 控制，去掉结果框自带的上间距；
+   同时去掉下外边距，让结果框底边与左列真正齐平 */
+.st-transfer-form-right .st-transfer-result {
+    margin-top: 0;
+    margin-bottom: 0;
+    /* 吃满右列除标题行外的剩余高度；min-height:0 断开「内容撑高父级」的链路，避免日志变多时整块面板被拉高；
+       左列很高时右列会随行高被 stretch 拉高，故再用 max-height 对结果框整体封顶，防止右列被拉得远高于明细区 */
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 420px;
+}
+
+/* 顶部进度行按内容高度固定，不参与弹性分配、不被压缩 */
+.st-transfer-form-right .st-transfer-head {
+    flex: 0 0 auto;
+}
+
+/* 左列首项为说明块（card-sub，已从卡片顶部移入列内）：与下方字段的间距同样交由列 gap 控制，去掉自带的下外边距
+   三层选择器是为了同时压过底部「.iv-card .card-sub」与窄屏「.st-card .card-sub」的 20px/14px 下外边距 */
+.st-transfer-form .st-transfer-form-left>.card-sub {
+    margin-bottom: 0;
+}
+
 /* ---------- 移动端 ---------- */
 @media (max-width: 900px) {
     /* 两栏在窄屏下堆叠为单列 */
@@ -1137,6 +1205,29 @@ select.st-input {
     .st-site-form-right {
         flex: 0 0 auto;
         width: 100%;
+    }
+
+    /* 转存面板：双列在窄屏下堆叠为单列（上方操作区 → 下方转存进度），避免验证码行与按钮挤压 */
+    .st-transfer-form {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .st-transfer-form-left,
+    .st-transfer-form-right {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    /* 堆叠为单列后没有剩余高度可分配：结果框与日志框恢复固定高度滚动，避免日志内容把面板撑得过长 */
+    .st-transfer-form-right .st-transfer-result {
+        flex: 0 0 auto;
+    }
+
+    .st-transfer-scroll {
+        flex: 0 0 auto;
+        height: 240px;
+        min-height: 0;
     }
 
     /* 堆叠后箭头指向下方 */
@@ -1238,9 +1329,9 @@ select.st-input {
     font-size: 22px;
 }
 
-/* 原 38px → 40px */
+/* 原 38px → 40px；2026-12-16 顶部汇总改一行后缩放至 28px */
 .st-modal-total-num {
-    font-size: 40px;
+    font-size: 28px;
 }
 
 /* 原 10px → 12px（外链小图标） */
@@ -1249,8 +1340,8 @@ select.st-input {
 }
 
 /* ==========================================================================
-  "新人快速开通网盘推广权限"面板（2026-12-10 需求；2026-12-13 调整版式）
-  卡片为纵向内容：标题 → 简介 → 按钮（水平居中），无序号、无步骤箭头
+  "新人快速开通网盘推广权限"面板（2026-12-10 需求；2026-12-13 调整版式；2026-12-16 改两列）
+  卡片为两列内容：左列标题+简介，右列固定尺寸按钮（垂直居中、贴右），无序号、无步骤箭头
   注：仅用 .st-card 作用域覆盖，不影响 InviteSearch 页共用样式
   ========================================================================== */
 
@@ -1269,10 +1360,36 @@ select.st-input {
     margin-bottom: 0;
 }
 
-/* 卡片内按钮：增高（原 padding 5px 14px / font-size 12px）；
-   水平居中沿用基础 .iv-flow-body .iv-item-btn 的 flex + margin:10px auto 0 */
+/* 卡片内容两列：左列标题+简介自适应，右列固定尺寸按钮贴右并垂直居中 */
+.st-card .iv-flow-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+}
+
+.st-card .iv-flow-body .iv-item-title {
+    grid-column: 1;
+    grid-row: 1;
+    /* 标题与简介之间留出更清晰的呼吸感（基础值 4px） */
+    margin-bottom: 10px;
+}
+
+.st-card .iv-flow-body .iv-item-desc {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+/* 卡片内按钮：固定 100×40，置于右列并跨标题/简介两行垂直居中；
+   覆盖基础 .iv-flow-body .iv-item-btn 的 width:fit-content / margin:10px auto 0 与 .iv-item-btn 的 margin-top:auto */
 .st-card .iv-flow-item .iv-item-btn {
-    padding: 10px 18px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex: none;
+    width: 100px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
     font-size: 14px;
     border-radius: 8px;
 }
@@ -1319,9 +1436,18 @@ select.st-input {
 }
 
 .st-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 16px;
     font-weight: 700;
     color: var(--theme-text, #333);
+}
+
+/* 弹窗标题字体图标：主题色，与标题文字水平居中对齐 */
+.st-panel-title i {
+    font-size: 16px;
+    color: var(--theme-primary, #ff6b6b);
 }
 
 .st-panel-close {
@@ -1375,16 +1501,29 @@ select.st-input {
     margin-right: auto;
 }
 
+/* ---------- 上传网盘Cookie：内容卡片宽度为弹窗的一半 ---------- */
+/* 弹窗盒子最宽 1100px，卡片铺满会显得空旷；收窄为弹窗宽度的一半并水平居中，
+   用百分比跟随弹窗宽度等比缩放（仅作用于"上传网盘Cookie"承载页）；
+   box-sizing 让 50% 含卡片内边距，总宽精确为弹窗的一半 */
+#step-cookie.iv-card.st-card {
+    width: 50%;
+    box-sizing: border-box;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* 窄屏：卡片回落整行宽度，避免手机号/名称/Cookie/验证码字段被压缩 */
+@media (max-width: 900px) {
+    #step-cookie.iv-card.st-card {
+        width: 100%;
+    }
+}
+
 /* ==========================================================================
    加入转存互助群：必备条件 → 达标权益（2026-12-10）
    原"3 步同级"改为两段式：左侧 1 个必备条件卡（主色渐变强调）→ 箭头
    → 右侧"达标权益"2 个并列卡（去掉步骤序号，改用权益图标）
    ========================================================================== */
-/* 卡片标题与副标题间距：原 4px → 14px */
-#step-flow .card-head {
-    margin-bottom: 14px;
-}
-
 /* 权益限制警告：红色文本 + 警告图标 */
 #step-flow .card-sub.st-card-sub-warn {
     display: flex;
@@ -1526,4 +1665,331 @@ select.st-input {
 .iv-item-desc a:active {
     color: #1f6fd0;
     text-decoration: underline;
+}
+
+/* ==========================================================================
+   选择资源弹窗（2026-12-16）
+   复用「确认开始转存」弹窗的头部/底部与按钮样式；新增 .st-modal-full 让弹窗宽高
+   占当前窗口（iframe 视口）的 90% 并居中。主体左右两列：左侧资源分类多选、右侧资源表格。
+   ========================================================================== */
+/* 放大修饰：盒子占当前窗口 90% 宽高，由 .st-modal 的 flex 居中（不影响其他弹窗） */
+.st-modal-full {
+    padding: 0;
+}
+
+.st-modal-full .st-modal-box {
+    width: 90%;
+    height: 90%;
+    max-width: none;
+    max-height: none;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+}
+
+/* 主体：左右两列，撑满头部与底部之间的剩余高度 */
+.st-res-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    gap: 14px;
+    padding: 14px 18px;
+}
+
+/* 左列：资源分类（固定宽度、占满可用高度、内部滚动，不随分类数量撑高） */
+.st-res-side {
+    flex: 0 0 240px;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding-right: 12px;
+    border-right: 1px solid var(--theme-border, rgba(0, 0, 0, .06));
+}
+
+.st-res-side-head {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px 8px;
+}
+
+.st-res-side-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--theme-text-secondary, #888);
+}
+
+.st-res-side-count {
+    font-size: 12px;
+    color: var(--theme-text-secondary, #999);
+}
+
+.st-res-cats {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* 分类行：复选框（批量勾选）与名称（切换右侧浏览分类）是两个独立点击区域，行本身不可点 */
+.st-res-cat {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 15px;
+    color: var(--theme-text, #333);
+    cursor: default;
+    user-select: none;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.st-res-cat:hover {
+    background: var(--theme-background, #f7f8fa);
+}
+
+/* 勾选态：该分类资源已纳入本次转存（浅底 + 主色文字 + 加粗） */
+.st-res-cat.is-checked {
+    background: rgba(255, 107, 107, .08);
+    background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 8%, transparent);
+    color: var(--theme-primary, #ff6b6b);
+    font-weight: 700;
+}
+
+/* 浏览态：右侧列表当前正在查看该分类，用描边区分，与勾选态互不影响 */
+.st-res-cat.is-active {
+    border-color: rgba(255, 107, 107, .45);
+    border-color: color-mix(in srgb, var(--theme-primary, #ff6b6b) 45%, transparent);
+    background: rgba(255, 107, 107, .05);
+    background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 5%, transparent);
+}
+
+.st-res-cat.is-active .st-res-cat-name {
+    color: var(--theme-primary, #ff6b6b);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* 名称是独立按钮：重置浏览器默认按钮样式，仅作为文字点击区（点击只刷新右侧列表） */
+.st-res-cat-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.st-res-cat-name:hover {
+    color: var(--theme-primary, #ff6b6b);
+}
+
+.st-res-cat-name:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--theme-primary, #ff6b6b) 55%, transparent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.st-res-cat-count {
+    flex: none;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--theme-text-secondary, #888);
+}
+
+.st-res-cat.is-checked .st-res-cat-count {
+    color: var(--theme-primary, #ff6b6b);
+}
+
+/* 复选框：跟随主题主色 */
+.st-res-check {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--theme-primary, #ff6b6b);
+    cursor: pointer;
+}
+
+/* 右列：资源表格（表头吸顶、内容区滚动、不分页） */
+.st-res-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.st-res-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    border: 1px solid var(--theme-border, rgba(0, 0, 0, .06));
+    border-radius: 10px;
+    background: var(--theme-surface, #fff);
+}
+
+.st-res-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 15px;
+}
+
+.st-res-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--theme-text-secondary, #888);
+    background: var(--theme-background, #f7f8fa);
+    border-bottom: 1px solid var(--theme-border, rgba(0, 0, 0, .06));
+}
+
+.st-res-table tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--theme-border, rgba(0, 0, 0, .04));
+    color: var(--theme-text, #333);
+}
+
+.st-res-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.st-res-table tbody tr:hover td {
+    background: var(--theme-background, #f7f8fa);
+}
+
+.st-res-table tbody tr.is-checked td {
+    background: rgba(255, 107, 107, .05);
+    background: color-mix(in srgb, var(--theme-primary, #ff6b6b) 5%, transparent);
+}
+
+.st-res-col-check {
+    width: 44px;
+}
+
+.st-res-col-size {
+    width: 110px;
+    text-align: right;
+}
+
+.st-res-table td.st-res-col-size {
+    text-align: right;
+    white-space: nowrap;
+    color: var(--theme-text-secondary, #888);
+}
+
+/* 资源名称：a 标签承载资源链接，超长单行省略；悬浮变主色并显示下划线 */
+.st-res-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+    text-decoration: none;
+}
+
+.st-res-name[href] {
+    cursor: pointer;
+}
+
+.st-res-name[href]:hover {
+    color: var(--theme-primary, #ff6b6b);
+    text-decoration: underline;
+}
+
+/* 空状态 / 加载中：居中次要文字占位 */
+.st-res-empty {
+    padding: 40px 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--theme-text-secondary, #999);
+}
+
+/* 底部：左侧已选统计，右侧取消 / 确定按钮 */
+.st-res-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--theme-border, rgba(0, 0, 0, .06));
+}
+
+.st-res-summary {
+    font-size: 14px;
+    color: var(--theme-text-secondary, #888);
+}
+
+.st-res-summary b {
+    font-size: 16px;
+    color: var(--theme-primary, #ff6b6b);
+}
+
+/* 未勾选任何资源时的校验提示 */
+.st-res-summary.is-error {
+    color: #e53935;
+}
+
+.st-res-actions {
+    display: flex;
+    gap: 12px;
+}
+
+/* 底部按钮固定宽度，不参与 .st-modal-btn 的等宽平分 */
+.st-res-actions .st-modal-btn {
+    flex: 0 0 auto;
+    min-width: 110px;
+}
+
+/* 窄屏：左右列上下堆叠，分类列压缩为固定高度，按钮铺满 */
+@media (max-width: 720px) {
+    .st-res-body {
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .st-res-side {
+        flex: none;
+        width: 100%;
+        height: 140px;
+        padding-right: 0;
+        padding-bottom: 8px;
+        border-right: none;
+        border-bottom: 1px solid var(--theme-border, rgba(0, 0, 0, .06));
+    }
+
+    .st-res-foot {
+        flex-wrap: wrap;
+        padding: 10px 12px;
+    }
+
+    .st-res-actions {
+        width: 100%;
+    }
+
+    .st-res-actions .st-modal-btn {
+        flex: 1 1 0;
+        min-width: 0;
+    }
 }

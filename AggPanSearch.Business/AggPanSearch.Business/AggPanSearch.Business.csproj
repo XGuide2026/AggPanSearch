@@ -17,11 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 无头浏览器截图（夸克分享页自动截图） -->
-    <PackageReference Include="Microsoft.Playwright" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Folder Include="ToolManage\" />
   </ItemGroup>
 

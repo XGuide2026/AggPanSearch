@@ -59,5 +59,6 @@ _probe_test.ps1
 .tmptest/
 .playwright-cli/
 _xinyue_ref/
+/downloads/
 /AggPanSearch.Web/AggPanSearch.Web/Resource/Collect/2026/11/27
 /AggPanSearch.Web/AggPanSearch.Web/Resource.zip

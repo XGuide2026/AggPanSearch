@@ -438,11 +438,6 @@
     // 全量配置键值缓存（conf_key 小写 → conf_value），预览公众号弹窗时用于读取当前站点主题
     var allConfValues = {};
 
-    // 「下级查询接口」当前生效的 Cookie / 鉴权 Token（loadAiConfigForm 回显时记录，保存时与之对比，
-    // 精确判断用户是否只修改了其中一个 —— 输入框会明文回显旧值，单纯靠“是否为空”无法区分）
-    var rtbSavedCookie = '';
-    var rtbSavedToken = '';
-
     // 历史数据兼容：conf_type 缺失（或仍是旧值）时，按 conf_key 前缀兜底归类
     // 判断是否广告配置项：conf_key 以 ad_ / ad- 开头（如 ad_home_top、ad_popup_enable）
     // 注意不能用“包含 ad”判断，否则 upload_* 这类键会被误判
@@ -895,7 +890,7 @@
             '<span class="help-block m-b-none" style="font-size:12px;color:#999;">用输入框中的值（为空用已保存值）实际调用一次下级查询接口，耗时约 2~40 秒，不会写入数据库</span></div></div>';
         html += '<div class="form-group"><label class="col-sm-3 control-label">最后修改时间</label><div class="col-sm-7">' +
             '<p class="form-control-static" id="rtbUpdatedAt" style="font-size:12px;color:#666;">-</p>' +
-            '<span class="help-block m-b-none" style="font-size:12px;color:#999;">记录在后台一起修改 Cookie 与鉴权 Token 并保存的时间，手工修改 appsettings 不会更新</span></div></div>';
+            '<span class="help-block m-b-none" style="font-size:12px;color:#999;">记录在后台修改 Cookie 或鉴权 Token 并保存的时间，手工修改 appsettings 不会更新</span></div></div>';
         html += '</form>';
         return html + '</div></div>';
     }
@@ -932,10 +927,7 @@
                 $('#rtbApiUrl').val(d.RtbApiUrl || '');
                 $('#rtbCookie').val(d.RtbCookie || '').attr('placeholder', d.HasRtbCookie == '1' ? '' : '（未配置，请填写）');
                 $('#rtbAuthorization').val(d.RtbAuthorization || '').attr('placeholder', d.HasRtbAuthorization == '1' ? '' : '（未配置，请填写）');
-                // 记录当前生效值（与保存时的 trim 规则一致），供对比判断是否“只修改了其中一个”
-                rtbSavedCookie = $.trim(d.RtbCookie || '');
-                rtbSavedToken = $.trim(d.RtbAuthorization || '');
-                // 最后修改时间：只反映后台页面一起修改 Cookie / Token 后保存的时间，未记录时给出兜底文案
+                // 最后修改时间：反映后台页面保存 Cookie / Token 的时间，未记录时给出兜底文案
                 $('#rtbUpdatedAt').text(d.RtbUpdatedAt || '未记录');
                 // 重新加载后清空上一次的检测结果，避免误导
                 $('#rtbTestResult').text('');
@@ -1010,17 +1002,8 @@
         }
         var cookie = $.trim($('#rtbCookie').val() || '');
         var token = $.trim($('#rtbAuthorization').val() || '');
-        // 与回显的生效值对比：输入框留空视为“不修改现有值”，只有填入且与生效值不同的值才算修改。
-        // 页面会明文回显旧值，单纯判断“是否为空”无法识别“只改其中一个”的场景
-        var cookieChanged = cookie.length > 0 && cookie !== rtbSavedCookie;
-        var tokenChanged = token.length > 0 && token !== rtbSavedToken;
-        if (cookieChanged !== tokenChanged) {
-            ys.msgError(cookieChanged
-                ? '仅修改了 Cookie：需同时填写鉴权 Token 才能保存（两者必须一起修改）'
-                : '仅修改了鉴权 Token：需同时填写 Cookie 才能保存（两者必须一起修改）');
-            return;
-        }
-        if (cookieChanged && cookie.indexOf('=') === -1) {
+        // 输入框留空视为“不修改现有值”，填入即覆盖；Cookie 与 Token 可分别单独保存
+        if (cookie.length > 0 && cookie.indexOf('=') === -1) {
             ys.msgError('Cookie 格式应为 name=value; name2=value2，请核对后重试（留空表示不修改现有值）');
             return;
         }
@@ -1052,8 +1035,8 @@
             success: function (obj) {
                 if (obj.Tag == 1) {
                     ys.msgSuccess(obj.Message || '保存成功');
-                    // 重新加载表单，回显刚保存的生效值
-                    loadAiConfigForm();
+                    // 保存成功后重建面板并停在当前「接口设置」分类（内部会重新回显刚保存的生效值）
+                    reloadConfTabs();
                 }
                 else {
                     ys.msgError(obj.Message || '保存失败');
@@ -1972,6 +1955,44 @@
         return '@Url.Content("~/")' + path;
     }
 
+    // 保存成功后刷新当前分类：重新拉取全量配置并重建 Tab 面板，再切回保存前的分类（确保展示的是最新生效数据）
+    function reloadConfTabs() {
+        var activeLink = $('#confTypeTabs li.active a').first();
+        var activeType = activeLink.length > 0 ? activeLink.attr('data-type') : '';
+        // 用 $.ajax 而不是 ys.ajax：避免 ys.ajax 成功后额外触发一次表格刷新
+        $.ajax({
+            url: '@Url.Content("~/PanManage/PanConf/GetListJson")',
+            type: 'get',
+            dataType: 'json',
+            // 禁用缓存，确保拿到保存后的最新配置（IE / 老旧浏览器会缓存 GET 响应）
+            cache: false,
+            beforeSend: function () {
+                ys.showLoading('正在刷新...');
+            },
+            complete: function () {
+                ys.closeLoading();
+            },
+            success: function (obj) {
+                if (!obj || obj.Tag != 1) {
+                    ys.msgError((obj && obj.Message) || '刷新配置失败，请手动刷新页面');
+                    return;
+                }
+                // 重建全部 Tab 面板（内部会重新回显夸克Cookie / 接口设置 / 联系方式预览等）
+                buildFromAllData(obj.Data || []);
+                // 重建后默认第一个 Tab 激活，这里切回保存前的分类，即「刷新当前 Tab」
+                if (activeType) {
+                    var target = $('#confTypeTabs a[data-type="' + activeType + '"]');
+                    if (target.length > 0) {
+                        switchConfType(target[0]);
+                    }
+                }
+            },
+            error: function () {
+                ys.msgError('刷新配置失败，请手动刷新页面');
+            }
+        });
+    }
+
     // 保存当前分类下所有配置项
     function saveCurrentTab() {
         var panel = $('#confTabContent .tab-pane.active').first();
@@ -2022,6 +2043,7 @@
                     savePanelEntities(panel);
                 } else {
                     ys.msgSuccess('保存成功，配置已即时生效');
+                    reloadConfTabs();
                 }
             },
             error: function (xhr) {
@@ -2087,17 +2109,8 @@
             success: function (obj) {
                 if (obj.Tag == 1) {
                     ys.msgSuccess('保存成功');
-                    // 二维码设置里的图片变了：同步「选择二维码」下拉的候选图片（其它分类的图片选择立即可用）
-                    if (panel.attr('id') === 'panel-10') {
-                        refreshQrcodeOptions();
-                        // 联系方式预览里的二维码图片来自「二维码设置」，候选变化后一并刷新
-                        renderContactPreview();
-                    }
-                    // 联系方式：按刚保存的值重建右侧预览（预览只反映已保存的配置）
-                    if (panel.attr('id') === 'panel-13') {
-                        syncContactPanelValues();
-                        renderContactPreview();
-                    }
+                    // 保存成功后刷新当前分类（重新拉取配置并重渲染，停留本分类）
+                    reloadConfTabs();
                 }
                 else {
                     ys.msgError(obj.Message || '保存失败');

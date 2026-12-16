@@ -10,7 +10,7 @@
 @section Head {
     @* 复用 invite-search.css 中的步骤条 / 卡片 / 面板等基础样式 *@
     <link rel="stylesheet" href="/console/css/invite-search.css?v=20261213d" />
-    <link rel="stylesheet" href="/console/css/start.css?v=20261213n" />
+    <link rel="stylesheet" href="/console/css/start.css?v=20261216q" />
 }
 
 <div class="iv-page">
@@ -44,18 +44,25 @@
         <ol class="iv-flow">
             <li class="iv-flow-item">
                 <div class="iv-flow-body">
-                    <div class="iv-item-title"><i class="fa fa-cloud-upload"></i>上传你的网盘Cookie，批量转存并分享本站的“资源分类”</div>
+                    <div class="iv-item-title"><i class="fa fa-cloud-upload"></i>上传你的网盘Cookie</div>
                     <p class="iv-item-desc">一键转存本站的资源分类中1T的所有资源，680+个高质量资源，服务端不保存你的Cookie</p>
                     <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="cookie" rel="noopener">去上传</a>
                 </div>
             </li>
             <li class="iv-flow-item">
                 <div class="iv-flow-body">
+                    <div class="iv-item-title"><i class="fa fa-share-alt"></i>一键批量转存本站“资源分类”到你的网盘，分享生成你的网盘资源链接</div>
+                    <p class="iv-item-desc">可根据你的网盘存储大小，自由选择1T存储内的18个分类中的686个资源</p>
+                    <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="transfer" rel="noopener">去使用</a>
+                </div>
+            </li>
+            <li class="iv-flow-item">
+                <div class="iv-flow-body">
                     <div class="iv-item-title"><i class="fa fa-sitemap"></i>一键搭建静态资源站点，提高申请推广权限成功率</div>
-                    <p class="iv-item-desc">申请网盘推广需要"个人媒体平台"，0基础也可搭建静态站点，作为推广资质获取推广权限，上传 网盘Cookie 后即可一键导出本站"资源分类"。
-                        <br />
-                        本站资源分类（cloudflare搭建）👉
-                        <a href="https://52pansou.gicp.fun" target="_blank" rel="nofollow noopener">静态站点示例</a>
+                        <p class="iv-item-desc">
+                            申请网盘推广需要"个人媒体平台"，Cloudflare可免费搭建静态站点，作为推广资质获取推广权限，一键导出你的静态站点。
+                        👉
+                            <a href="https://52pansou.pages.dev/" target="_blank" rel="nofollow noopener">静态站点示例</a>
                     </p>
                     <a class="iv-item-btn" href="javascript:void(0)" data-open-panel="site" rel="noopener">去使用</a>
                 </div>
@@ -63,7 +70,7 @@
             <li class="iv-flow-item">
                 <div class="iv-flow-body">
                     <div class="iv-item-title"><i class="fa fa-file-excel-o"></i>一键导出资源表格，网盘博主整理文档、表格必备</div>
-                    <p class="iv-item-desc">上传你的夸克网盘 Cookie ，即可一键批量转存导出本站"资源分类"下载 1T 资源（新人仅有 1T 容量），后续可随时增加，支持Excel\Markdown
+                    <p class="iv-item-desc">一键批量转存本站"资源分类"的1T 资源，支持Excel、Markdown
                         <br />
                         本站资源分类：👉
                         <a href="https://my.feishu.cn/wiki/V9aqwIxQai31jbktzJGcFEXinGe">在线Excel示例</a>
@@ -129,7 +136,7 @@
     </div>
     </div>
 
-    <!-- 面板弹窗：iframe 承载"上传网盘Cookie / 一键搭建静态资源站点 / 一键导出资源表格" -->
+    <!-- 面板弹窗：iframe 承载"上传网盘Cookie / 一键批量转存并分享 / 一键搭建静态资源站点 / 一键导出资源表格 / 加入转存互助群" -->
     <div id="stepPanelModal" class="st-panel-modal" style="display:none;" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="stepPanelTitle">
         <div class="st-modal-mask"></div>
         <div class="st-panel-box" role="document">
@@ -148,19 +155,21 @@
     @* 共享存储：读取"下级查询"页保存的手机号（覆盖式保存，取最近一次成功查询结果） *@
     <script src="/console/js/console-team.js?v=20261209a"></script>
     <script>
-        // ---------- 弹窗（iframe）：上传网盘Cookie / 一键搭建静态资源站点 / 一键导出资源表格 / 加入转存互助群 ----------
-        // 四个面板均承载在独立页面，通过 iframe 弹窗打开：
-        //   StepCookie.cshtml：上传网盘Cookie + 一键转存并分享
+        // ---------- 弹窗（iframe）：上传网盘Cookie / 一键批量转存并分享 / 一键搭建静态资源站点 / 一键导出资源表格 / 加入转存互助群 ----------
+        // 五个面板均承载在独立页面，通过 iframe 弹窗打开：
+        //   StepCookie.cshtml：上传网盘Cookie
+        //   StepTransfer.cshtml：一键批量转存并分享本站"资源分类"
         //   StepSite.cshtml：一键搭建静态资源站点
         //   StepTable.cshtml：一键导出资源表格
         //   StepGroup.cshtml：加入转存互助群（三步完成冷启动）
         (function () {
             'use strict';
             var PANEL_MAP = {
-                cookie: { url: '/console/start/step-cookie', title: '上传网盘Cookie / 一键转存并分享' },
-                site: { url: '/console/start/step-site', title: '一键搭建静态资源站点' },
-                table: { url: '/console/start/step-table', title: '一键导出资源表格' },
-                group: { url: '/console/start/step-group', title: '加入转存互助群' }
+                cookie: { url: '/console/start/step-cookie', title: '上传网盘Cookie', icon: 'fa-cloud-upload' },
+                transfer: { url: '/console/start/step-transfer', title: '一键批量转存并分享', icon: 'fa-share-alt' },
+                site: { url: '/console/start/step-site', title: '一键搭建静态资源站点', icon: 'fa-sitemap' },
+                table: { url: '/console/start/step-table', title: '一键导出资源表格', icon: 'fa-file-excel-o' },
+                group: { url: '/console/start/step-group', title: '加入转存互助群', icon: 'fa-users' }
             };
 
             var modalEl = document.getElementById('stepPanelModal');
@@ -173,7 +182,17 @@
             function openPanel(key) {
                 var conf = PANEL_MAP[key];
                 if (!conf) { return; }
-                if (titleEl) { titleEl.textContent = conf.title; }
+                // 标题 = 字体图标 + 文本（用 DOM 节点渲染，避免拼接 HTML 带来的转义问题）
+                if (titleEl) {
+                    titleEl.textContent = '';
+                    if (conf.icon) {
+                        var ico = document.createElement('i');
+                        ico.className = 'fa ' + conf.icon;
+                        ico.setAttribute('aria-hidden', 'true');
+                        titleEl.appendChild(ico);
+                    }
+                    titleEl.appendChild(document.createTextNode(conf.title));
+                }
                 if (iframeEl) { iframeEl.src = conf.url; }
                 if (modalEl) {
                     modalEl.style.display = 'flex';
@@ -194,7 +213,7 @@
             }
 
             // ---------- 弹窗高度自适应：iframe 高度贴合承载页内容 ----------
-            // 三个承载页内容高度不一，固定 76vh 会让内容较矮的面板（如"一键搭建静态资源站点"）
+            // 各承载页内容高度不一，固定 76vh 会让内容较矮的面板（如"一键搭建静态资源站点"）
             // 底部留大量空白。定时读取 iframe 内部文档实际高度并同步给 iframe，
             // 内容新增提示/下载链接等会实时更新；同时保留视口上限，内容较高的面板不超出屏幕。
             var frameFitTimer = null;
