@@ -10,6 +10,8 @@
     <!-- 夸克分享页分析 / 截图（无头 Chromium）：服务器需额外执行 playwright install chromium -->
     <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="Newtonsoft.Json" />
+    <!-- 分享页统计区按 HTML 结构解析（不再用正则抠文本），版本由 Directory.Packages.props 统一管理 -->
+    <PackageReference Include="HtmlAgilityPack" />
   </ItemGroup>
 
 </Project>

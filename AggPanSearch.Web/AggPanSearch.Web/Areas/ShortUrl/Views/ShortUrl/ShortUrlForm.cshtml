@@ -1,0 +1,223 @@
+@{
+    Layout = "~/Views/Shared/_FormWhite.cshtml";
+}
+
+<div class="wrapper animated fadeInRight">
+    <form id="form" class="form-horizontal m">
+        <div class="form-group">
+            <label class="col-sm-3 control-label "><span class="text-danger">*</span>原网盘链接</label>
+            <div class="col-sm-8">
+                <div class="input-group">
+                    <input id="netdisk_url" col="NetdiskUrl" type="text" class="form-control" placeholder="https://pan.quark.cn/s/xxxx" />
+                    <span class="input-group-addon" style="padding: 0;">
+                        <a href="javascript:void(0)" id="read_share_info" title="打开分享页读取资源大小与文件个数"
+                           style="display: block; padding: 6px 12px; color: #1ab394; text-decoration: none; cursor: pointer;">读取信息</a>
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-sm-3 control-label ">短链接</label>
+            <div class="col-sm-8">
+                <input id="short_url_preview" type="text" class="form-control" readonly placeholder="填写原网盘链接后自动生成" />
+                <span class="text-muted">短码取自原网盘链接的 share 标识（如 967781a4d102）；编辑时短码锁定不变，已分发短链始终有效</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-sm-3 control-label ">资源名称</label>
+            <div class="col-sm-8">
+                <input id="resource_name" col="ResourceName" type="text" class="form-control" placeholder="留空则使用链接 share 标识" />
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-sm-3 control-label ">是否自动跳转</label>
+            <div class="col-sm-8">
+                <div id="auto_redirect" col="AutoRedirect"></div>
+                <span class="text-muted">选择「是」时访问短链接直接 302 跳转到原网盘链接，不显示中转页；选择「否」时先显示中转页（「正在跳转到夸克网盘」），1500 毫秒后自动打开原网盘链接</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-sm-3 control-label ">资源大小</label>
+            <div class="col-sm-8">
+                <div class="input-group">
+                    <input id="file_size" col="FileSize" type="number" min="0" step="1" class="form-control" placeholder="单位 MB，如 6349" />
+                    <span class="input-group-addon" id="file_size_text" style="min-width: 72px;">MB</span>
+                </div>
+                <span class="text-muted">单位 MB（1024 进制，6.2GB 填 6349），留空表示未填写</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-sm-3 control-label ">资源文件个数</label>
+            <div class="col-sm-8">
+                <input id="file_count" col="FileCount" type="text" class="form-control" placeholder="数字" />
+            </div>
+        </div>
+    </form>
+</div>
+
+<script type="text/javascript">
+    var id = ys.request("id");
+    // 「读取信息」进行中标记：防止重复点击并发打开分享页
+    var readingInfo = false;
+    // 编辑态已锁定的短链接（短码不随链接修改变化），为空表示新增
+    var originShortUrl = '';
+
+    $(function () {
+        $("#auto_redirect").ysRadioBox({ data: [{ Key: '1', Value: '是' }, { Key: '0', Value: '否' }] });
+
+        getForm();
+
+        $('#form').validate({});
+
+        $('#read_share_info').on('click', readShareInfo);
+        $('#file_size').on('input', refreshFileSizeText);
+        $('#netdisk_url').on('input change', refreshShortUrlPreview);
+    });
+
+    // 短链接预览：编辑态展示库中已锁定的短链；新增态按输入链接的 share 标识推算
+    function refreshShortUrlPreview() {
+        if (originShortUrl !== '') {
+            $('#short_url_preview').val(originShortUrl);
+            return;
+        }
+        var url = $.trim($('#netdisk_url').val() || '');
+        var match = /(?:pan|drive)\.quark\.cn\/s\/([A-Za-z0-9]+)/i.exec(url);
+        var base = window.location.protocol + '//' + window.location.host;
+        $('#short_url_preview').val(match ? base + '/quark/' + match[1] : '');
+    }
+
+    // 资源大小（MB）转可读文本：与资源采集页 PanSourceIndex 的 formatFileSize 同口径
+    function formatFileSize(fileSizeMb) {
+        var m = Number(fileSizeMb);
+        if (isNaN(m) || m <= 0) {
+            return '';
+        }
+        if (m >= 1073741824) {
+            return (m / 1073741824).toFixed(1) + 'T';
+        }
+        if (m >= 1024) {
+            return (m / 1024).toFixed(1) + 'G';
+        }
+        if (m >= 1) {
+            return Math.round(m) + 'M';
+        }
+        return Math.round(m * 1024) + 'K';
+    }
+
+    // 刷新资源大小右侧提示：有值显示「约 6.2G」，无值回退显示单位「MB」
+    function refreshFileSizeText() {
+        var text = formatFileSize($.trim($('#file_size').val() || ''));
+        $('#file_size_text').text(text === '' ? 'MB' : '约 ' + text);
+    }
+
+    // 按当前「原网盘链接」读取分享页信息，回填资源大小与文件个数（不自动保存）
+    function readShareInfo() {
+        if (readingInfo) {
+            return;
+        }
+        var url = $.trim($('#netdisk_url').val() || '');
+        if (url.length === 0) {
+            ys.msgWarning('请先填写原网盘链接');
+            return;
+        }
+
+        readingInfo = true;
+        var $link = $('#read_share_info');
+        $link.css({ 'pointer-events': 'none', 'opacity': '0.6' });
+
+        // 不用 ys.ajax：其 POST 成功后会刷新父表格，对只读请求属副作用
+        $.ajax({
+            url: '@Url.Content("~/ShortUrl/ShortUrl/ReadShareInfoJson")',
+            type: 'post',
+            data: { netdiskUrl: url },
+            dataType: 'json',
+            // 服务端 60s 超时，这里留出余量兜底，避免 loading 永远不结束
+            timeout: 90000,
+            beforeSend: function () {
+                ys.showLoading('正在读取资源信息，请稍候...');
+            },
+            complete: function () {
+                readingInfo = false;
+                $link.css({ 'pointer-events': '', 'opacity': '' });
+                ys.closeLoading();
+            },
+            success: function (obj) {
+                if (obj && obj.Tag == 1) {
+                    var data = obj.Data || {};
+                    if (data.FileCount !== null && data.FileCount !== undefined) {
+                        $('#file_count').val(data.FileCount);
+                    }
+                    // 资源大小为 MB 原始数值（与采集表同口径），直接回填并刷新右侧可读提示
+                    if (data.FileSize !== null && data.FileSize !== undefined) {
+                        $('#file_size').val(data.FileSize);
+                        refreshFileSizeText();
+                    }
+                    // 提示里带上可读大小，便于人工核对（如「共 112 个文件 6.2G」）
+                    var parts = [];
+                    if (data.FileCount !== null && data.FileCount !== undefined) {
+                        parts.push('共 ' + data.FileCount + ' 个文件');
+                    }
+                    var sizeText = formatFileSize(data.FileSize);
+                    if (sizeText !== '') {
+                        parts.push(sizeText);
+                    }
+                    ys.msgSuccess((obj.Message || '已读取资源信息') + (parts.length > 0 ? '：' + parts.join(' ') : ''));
+                }
+                else {
+                    ys.msgError((obj && obj.Message) || '读取失败，请稍后重试');
+                }
+            },
+            error: function (xhr, status) {
+                ys.msgError(status === 'timeout' ? '读取超时，请稍后重试' : '读取失败，请稍后重试');
+            }
+        });
+    }
+
+    function getForm() {
+        if (id > 0) {
+            ys.ajax({
+                url: '@Url.Content("~/ShortUrl/ShortUrl/GetFormJson")' + '?id=' + id,
+                type: 'get',
+                success: function (obj) {
+                    if (obj.Tag == 1) {
+                        $('#form').setWebControls(obj.Data);
+                        // 编辑时短码锁定：预览直接展示库中短链，忽略后续链接修改
+                        originShortUrl = (obj.Data && obj.Data.ShortUrl) || '';
+                        // setWebControls 赋值不触发 input 事件，需手动刷新换算提示与短链预览
+                        refreshFileSizeText();
+                        refreshShortUrlPreview();
+                    }
+                }
+            });
+        }
+        else {
+            var defaultData = {
+                AutoRedirect: "1"
+            };
+            $('#form').setWebControls(defaultData);
+            refreshFileSizeText();
+            refreshShortUrlPreview();
+        }
+    }
+
+    function saveForm(index) {
+        if ($('#form').validate().form()) {
+            var postData = $('#form').getWebControls({ Id: id });
+            ys.ajax({
+                url: '@Url.Content("~/ShortUrl/ShortUrl/SaveFormJson")',
+                type: 'post',
+                data: postData,
+                success: function (obj) {
+                    if (obj.Tag == 1) {
+                        ys.msgSuccess(obj.Message);
+                        parent.searchGrid();
+                        parent.layer.close(index);
+                    }
+                    else {
+                        ys.msgError(obj.Message);
+                    }
+                }
+            });
+        }
+    }
+</script>

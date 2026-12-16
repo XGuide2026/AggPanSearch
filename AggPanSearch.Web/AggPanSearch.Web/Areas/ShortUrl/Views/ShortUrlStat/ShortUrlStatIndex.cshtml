@@ -1,0 +1,263 @@
+@{
+    Layout = "~/Views/Shared/_Index.cshtml";
+}
+<div class="container-div">
+    <div class="row">
+        <div id="searchDiv" class="col-sm-12 search-collapse">
+            <div class="select-list">
+                <ul>
+                    <li>
+                        <label>关键词：</label>
+                        <input id="keyword" col="keyword" type="text" placeholder="资源名称 / 短码(share标识) / 原网盘链接" />
+                    </li>
+                    <li class="select-time">
+                        <label>统计日期：</label>
+                        <input id="startTime" col="startTime" type="text" class="time-input" placeholder="开始日期" />
+                        <span>-</span>
+                        <input id="endTime" col="endTime" type="text" class="time-input" placeholder="结束日期" />
+                    </li>
+                    <li>
+                        <a id="btnSearch" class="btn btn-primary btn-sm" onclick="searchGrid()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-sm-12 select-table table-striped">
+            <table id="gridTable" data-mobile-responsive="true"></table>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(function () {
+        initGrid();
+        laydate.render({ elem: '#startTime', format: 'yyyy-MM-dd' });
+        laydate.render({ elem: '#endTime', format: 'yyyy-MM-dd' });
+    });
+
+    function initGrid() {
+        var queryUrl = '@Url.Content("~/ShortUrl/ShortUrlStat/GetRecordPageListJson")';
+        $('#gridTable').ysTable({
+            url: queryUrl,
+            detailView: true,
+            onExpandRow: function (index, row, $detail) {
+                loadDailyDetail(row, $detail);
+            },
+            columns: [
+                { field: 'Id', title: 'Id', visible: false },
+                { field: 'ResourceName', title: '资源名称' },
+                {
+                    field: 'ShortKey', title: '短码（share 标识）',
+                    formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '';
+                        }
+                        // 短码即 share 标识；短链接存裸域名（不含协议），展示短码 + 可点击跳转
+                        var href = row.ShortUrl;
+                        if (ys.isNullOrEmpty(href)) {
+                            href = '/quark/' + encodeURIComponent(value);
+                        }
+                        else {
+                            href = /^https?:\/\//i.test(href) ? href : '//' + href;
+                        }
+                        return '<a href="' + href + '" target="_blank" rel="noopener">' + value + '</a>';
+                    }
+                },
+                {
+                    field: 'NetdiskUrl', title: '原网盘链接', formatter: function (value, row, index) {
+                        if (ys.isNullOrEmpty(value)) {
+                            return '<span class="text-muted">转换记录已删除</span>';
+                        }
+                        return '<a href="' + value + '" target="_blank" rel="noopener">' + value + '</a>';
+                    }
+                },
+                {
+                    field: 'MobileCount', title: '移动端', align: 'center',
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? 0 : value;
+                    }
+                },
+                {
+                    field: 'DesktopCount', title: '电脑端', align: 'center',
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? 0 : value;
+                    }
+                },
+                {
+                    field: 'UnknownCount', title: '未知客户端', align: 'center',
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? 0 : value;
+                    }
+                },
+                {
+                    field: 'TotalCount', title: '合计', align: 'center',
+                    formatter: function (value, row, index) {
+                        var mobile = Number(row.MobileCount) || 0;
+                        var desktop = Number(row.DesktopCount) || 0;
+                        var unknown = Number(row.UnknownCount) || 0;
+                        return mobile + desktop + unknown;
+                    }
+                },
+                {
+                    field: 'StatDays', title: '统计天数', align: 'center',
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? 0 : value;
+                    }
+                },
+                {
+                    field: 'FirstStatDate', title: '首次统计', align: 'center',
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? '' : ys.formatDate(value, "yyyy-MM-dd");
+                    }
+                },
+                {
+                    field: 'LastStatDate', title: '最后统计', align: 'center',
+                    formatter: function (value, row, index) {
+                        return ys.isNullOrEmpty(value) ? '' : ys.formatDate(value, "yyyy-MM-dd");
+                    }
+                }
+            ],
+            queryParams: function (params) {
+                var pagination = $('#gridTable').ysTable('getPagination', params);
+                var queryString = $('#searchDiv').getWebControls(pagination);
+                return queryString;
+            }
+        });
+    }
+
+    // 加载某个短码的每日明细，用嵌套 bootstrap-table 子表渲染在展开行内（沿用当前统计日期区间筛选）
+    function loadDailyDetail(row, $detail) {
+        var shortKey = row.ShortKey || '';
+        var search = $('#searchDiv').getWebControls({});
+        var startTime = search.startTime || '';
+        var endTime = search.endTime || '';
+
+        // 上下文信息：短码 + 统计日期区间
+        var rangeText = '全部日期';
+        if (startTime && endTime) {
+            rangeText = startTime + ' ~ ' + endTime;
+        }
+        else if (startTime) {
+            rangeText = startTime + ' 起';
+        }
+        else if (endTime) {
+            rangeText = '截至 ' + endTime;
+        }
+
+        // 每次展开都重建容器，避免子表重复初始化与事件叠加
+        $detail.css('padding', '8px 8px 8px 28px');
+        $detail.html(
+            '<div class="daily-detail">'
+            + '<div class="text-muted" style="margin-bottom:6px;">短码：' + escapeHtml(shortKey)
+            + '&nbsp;&nbsp;统计日期：' + escapeHtml(rangeText) + '</div>'
+            + '<div class="daily-detail-tip text-muted">正在加载每日明细...</div>'
+            + '<div class="daily-detail-table" style="display:none;"><table></table></div>'
+            + '</div>'
+        );
+
+        var $tip = $detail.find('.daily-detail-tip');
+        var $wrap = $detail.find('.daily-detail-table');
+        var $table = $detail.find('.daily-detail-table table');
+
+        $table.ysTable({
+            url: '@Url.Content("~/ShortUrl/ShortUrlStat/GetDailyListJson")',
+            // 子表只做渲染：关闭分页、排序、列筛选、刷新、视图切换与工具栏
+            toolbar: '',
+            pagination: false,
+            sortable: false,
+            showColumns: false,
+            showRefresh: false,
+            showToggle: false,
+            striped: true,
+            classes: 'table table-bordered table-condensed',
+            queryParams: function () {
+                // 明细只按短码 + 统计日期区间查询（父表已按关键词过滤，避免重复过滤导致明细为空）
+                return { shortKey: shortKey, startTime: startTime, endTime: endTime };
+            },
+            columns: [
+                {
+                    field: 'StatDate', title: '统计日期', width: 120,
+                    formatter: function (value) {
+                        return ys.isNullOrEmpty(value) ? '' : ys.formatDate(value, 'yyyy-MM-dd');
+                    }
+                },
+                {
+                    field: 'MobileCount', title: '移动端', align: 'center', width: 90,
+                    formatter: function (value) {
+                        return Number(value) || 0;
+                    }
+                },
+                {
+                    field: 'DesktopCount', title: '电脑端', align: 'center', width: 90,
+                    formatter: function (value) {
+                        return Number(value) || 0;
+                    }
+                },
+                {
+                    field: 'UnknownCount', title: '未知客户端', align: 'center', width: 110,
+                    formatter: function (value) {
+                        return Number(value) || 0;
+                    }
+                },
+                {
+                    field: 'TotalCount', title: '合计', align: 'center', width: 90,
+                    formatter: function (value, item) {
+                        return (Number(item.MobileCount) || 0)
+                            + (Number(item.DesktopCount) || 0)
+                            + (Number(item.UnknownCount) || 0);
+                    }
+                },
+                {
+                    field: 'ModifyTime', title: '最后更新时间',
+                    formatter: function (value) {
+                        return ys.isNullOrEmpty(value) ? '' : ys.formatDate(value, 'yyyy-MM-dd HH:mm:ss');
+                    }
+                }
+            ],
+            // 覆盖 ysTable 默认弹窗行为：加载失败 / 无数据都只在展开行内提示
+            onLoadSuccess: function (result) {
+                if (!result || result.Tag != 1) {
+                    $wrap.hide();
+                    $tip.removeClass('text-muted').addClass('text-danger')
+                        .text((result && result.Message) || '每日明细加载失败');
+                    return;
+                }
+                var rows = result.Data || [];
+                if (rows.length === 0) {
+                    $wrap.hide();
+                    $tip.removeClass('text-danger').addClass('text-muted')
+                        .text('所选统计日期区间内暂无每日明细');
+                    return;
+                }
+                $tip.hide();
+                $wrap.show();
+            },
+            onLoadError: function (status, s) {
+                // 收起行时 bootstrap-table 会中断请求，属正常情况，不提示
+                if (s && s.statusText == 'abort') {
+                    return;
+                }
+                $wrap.hide();
+                $tip.removeClass('text-muted').addClass('text-danger')
+                    .text('每日明细加载失败，请稍后重试');
+            }
+        });
+    }
+
+    // 简单 HTML 转义，避免接口返回内容注入脚本
+    function escapeHtml(text) {
+        if (text === null || text === undefined) {
+            return '';
+        }
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function searchGrid() {
+        $('#gridTable').ysTable('search');
+    }
+</script>
