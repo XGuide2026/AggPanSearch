@@ -23,8 +23,10 @@ appsettings.Development.json
 
 # ===== 运行数据 =====
 DataProtection/
-cache/
-*.cache
+# 仅忽略 Web 运行时二级磁盘缓存目录（AggPanSearchConfig.CachePath 默认 ./cache），
+# 注意不能写裸 cache/ 或 *.cache，否则会误伤源码目录 AggPanSearch/Cache 与 AggPanSearch.Cache.* 项目
+AggPanSearch.Web/AggPanSearch.Web/cache/
+**/obj/**/*.cache
 _ChannelProbe/
 
 # ===== 日志 =====

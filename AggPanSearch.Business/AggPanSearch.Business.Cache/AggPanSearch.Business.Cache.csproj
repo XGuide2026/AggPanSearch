@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AggPanSearch.Service\AggPanSearch.Service.csproj" />
+    <ProjectReference Include="..\..\AggPanSearch.Cache\AggPanSearch.Cache.Factory\AggPanSearch.Cache.Factory.csproj" />
+    <ProjectReference Include="..\..\AggPanSearch.Entity\AggPanSearch.Entity\AggPanSearch.Entity.csproj" />
+  </ItemGroup>
+
+</Project>
