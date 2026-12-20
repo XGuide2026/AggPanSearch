@@ -12,6 +12,15 @@ namespace AggPanSearch.Entity.PanManage
     [Table("pan_shorturl")]
     public class PanShortUrlEntity : BaseEntity
     {
+        /// <summary>跳转模式：中转页跳转（显示中转页后自动跳转）</summary>
+        public const int JumpModeTransfer = 0;
+
+        /// <summary>跳转模式：自动跳转（不经过中转页，直接跳转原链接）</summary>
+        public const int JumpModeDirect = 1;
+
+        /// <summary>跳转模式：推特短链接跳转（PC 端进中转页，移动端/未知进推特跳转中转页）</summary>
+        public const int JumpModeTwitter = 2;
+
         /// <summary>资源名称</summary>
         [Description("资源名称")]
         public string ResourceName { get; set; }
@@ -28,8 +37,9 @@ namespace AggPanSearch.Entity.PanManage
         [Description("短链接")]
         public string ShortUrl { get; set; }
 
-        /// <summary>是否自动跳转：1=直接跳转到原网盘链接（不显示中转页） 0=先显示中转页，由中转页自动跳转</summary>
-        [Description("是否自动跳转")]
+        /// <summary>跳转模式：0=中转页跳转（显示中转页后自动跳转） 1=自动跳转（直接跳原网盘链接） 2=推特短链接跳转（PC 进中转页，移动端/未知进推特跳转中转页）</summary>
+        [Description("跳转模式")]
+        [Column("JumpMode")]
         public int? AutoRedirect { get; set; }
 
         /// <summary>资源文件个数</summary>

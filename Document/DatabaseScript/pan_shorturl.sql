@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS `pan_shorturl` (
   `NetdiskUrl` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '原网盘链接（可含 #/list/share 尾缀）',
   `ShortKey` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '' COMMENT '短链接码（=原链接 share 标识，创建后不再变化）',
   `ShortUrl` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '完整短链接（裸域名，如 52pansou.com/quark/967781a4d102）',
-  `AutoRedirect` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否自动跳转：1=中转页 1500 毫秒后自动跳转原链接 0=展示手动提示页',
+  `JumpMode` tinyint(1) NOT NULL DEFAULT 1 COMMENT '跳转模式：0=中转页跳转（显示中转页后自动跳转原链接） 1=自动跳转（不经过中转页直接跳转原链接） 2=推特短链接跳转（PC 端访问进中转页，移动端/未知客户端访问进推特跳转中转页）',
   `FileCount` int NOT NULL DEFAULT 0 COMMENT '资源文件个数',
   `FileSize` int NULL DEFAULT NULL COMMENT '资源大小：单位 M（1024 进制，如 6.2G 存为 6349），NULL 表示未填写',
   `ViewTimes` int NOT NULL DEFAULT 0 COMMENT '浏览次数',

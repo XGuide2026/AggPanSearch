@@ -30,10 +30,10 @@
             </div>
         </div>
         <div class="form-group">
-            <label class="col-sm-3 control-label ">是否自动跳转</label>
+            <label class="col-sm-3 control-label ">跳转模式</label>
             <div class="col-sm-8">
                 <div id="auto_redirect" col="AutoRedirect"></div>
-                <span class="text-muted">选择「是」时访问短链接直接 302 跳转到原网盘链接，不显示中转页；选择「否」时先显示中转页（「正在跳转到夸克网盘」），1500 毫秒后自动打开原网盘链接</span>
+                <span class="text-muted">自动跳转：访问短链接直接 302 跳转到原网盘链接，不显示中转页；中转页跳转：先显示中转页（「正在跳转到夸克网盘」），1500 毫秒后自动打开原网盘链接；推特短链接跳转：电脑端访问进中转页，手机端/未知客户端访问进「打开夸克App／复制链接」引导页</span>
             </div>
         </div>
         <div class="form-group">
@@ -63,7 +63,7 @@
     var originShortUrl = '';
 
     $(function () {
-        $("#auto_redirect").ysRadioBox({ data: [{ Key: '1', Value: '是' }, { Key: '0', Value: '否' }] });
+        $("#auto_redirect").ysRadioBox({ data: [{ Key: '1', Value: '自动跳转' }, { Key: '0', Value: '中转页跳转' }, { Key: '2', Value: '推特短链接跳转' }] });
 
         getForm();
 

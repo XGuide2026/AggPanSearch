@@ -178,8 +178,11 @@ namespace AggPanSearch.Service.PanManage
                         || t.NetdiskUrl.Contains(param.keyword)
                         || t.ShortKey.Contains(param.keyword));
                 }
-                // 是否自动跳转：1/0 才参与过滤
-                if (param.auto_redirect != null && (param.auto_redirect.Value == 1 || param.auto_redirect.Value == 0))
+                // 跳转模式：0=中转页跳转 1=自动跳转 2=推特短链接跳转，取到值才参与过滤
+                if (param.auto_redirect != null
+                    && (param.auto_redirect.Value == PanShortUrlEntity.JumpModeTransfer
+                        || param.auto_redirect.Value == PanShortUrlEntity.JumpModeDirect
+                        || param.auto_redirect.Value == PanShortUrlEntity.JumpModeTwitter))
                 {
                     int autoRedirect = param.auto_redirect.Value;
                     expression = expression.And(t => t.AutoRedirect == autoRedirect);

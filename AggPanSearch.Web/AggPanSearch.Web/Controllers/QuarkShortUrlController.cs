@@ -43,7 +43,10 @@ namespace AggPanSearch.Web.Controllers
         };
 
         /// <summary>
-        /// 短链接访问入口：AutoRedirect=1 时 302 直接跳转到原网盘链接；AutoRedirect=0（或未设置）时返回中转页，1500 毫秒后自动跳转到原网盘链接。
+        /// 短链接访问入口，按跳转模式分发：
+        /// 1=自动跳转：302 直接跳转到原网盘链接，不经过中转页；
+        /// 0=中转页跳转：返回中转页，1500 毫秒后自动跳转原链接；
+        /// 2=推特短链接跳转：PC 端进现有中转页，移动端/未知客户端进推特跳转中转页。
         /// </summary>
         [HttpGet]
         [Route("quark/{shortKey}")]
@@ -67,13 +70,25 @@ namespace AggPanSearch.Web.Controllers
             Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
             Response.Headers["Pragma"] = "no-cache";
 
-            // 自动跳转：直接 302 到原网盘链接，不经过中转页
-            if (entity.AutoRedirect == 1)
+            // 自动跳转模式：直接 302 到原网盘链接，不经过中转页
+            if (entity.AutoRedirect == PanShortUrlEntity.JumpModeDirect)
             {
                 return Redirect(entity.NetdiskUrl);
             }
 
-            // 手动跳转：返回 200 中转页，由页面脚本 1500 毫秒后跳转到原网盘链接
+            // 推特短链接跳转模式：PC 端进现有中转页，移动端/未知客户端进推特跳转中转页
+            if (entity.AutoRedirect == PanShortUrlEntity.JumpModeTwitter)
+            {
+                int clientType = ResolveClientType(GetUserAgent());
+                if (clientType == ShortUrlClientType.Desktop)
+                {
+                    return Content(BuildTransferPage(entity), "text/html", Encoding.UTF8);
+                }
+                // 移动端 / 未知客户端：进推特跳转中转页
+                return Content(BuildTwitterTransferPage(entity), "text/html", Encoding.UTF8);
+            }
+
+            // 其余（0=中转页跳转 或未设置）：返回 200 中转页，由页面脚本 1500 毫秒后跳转到原网盘链接
             return Content(BuildTransferPage(entity), "text/html", Encoding.UTF8);
         }
 
@@ -117,6 +132,102 @@ namespace AggPanSearch.Web.Controllers
                    "<script>" +
                    "(function(){var link=document.getElementById('jumpLink');if(!link){return;}" +
                    "setTimeout(function(){window.location.replace(link.href);},1500);})();" +
+                   "</script>" +
+                   "</body>" +
+                   "</html>";
+        }
+
+        /// <summary>
+        /// 推特跳转中转页：面向移动端 / 未知客户端打开的夸克网盘引导页。
+        /// 页面水平垂直居中（宽 80%、高 60%），提供「打开夸克App」（先尝试 quark:// 唤起，未唤起兜底跳转网页版）与「复制链接」两条路径。
+        /// </summary>
+        private string BuildTwitterTransferPage(PanShortUrlEntity entity)
+        {
+            // 原网盘链接转义后写入 href / input value / JS，防止注入脚本
+            string netdiskUrl = EscapeHtml(entity.NetdiskUrl);
+
+            return "<!DOCTYPE html>" +
+                   "<html lang=\"zh-CN\">" +
+                   "<head>" +
+                   "<meta charset=\"utf-8\">" +
+                   "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
+                   "<meta name=\"robots\" content=\"noindex,nofollow\">" +
+                   "<title>夸克网盘资源</title>" +
+                   "<style>" +
+                   "html,body{height:100%;}" +
+                   "body{margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:'PingFang SC','Microsoft YaHei',-apple-system,sans-serif;background:linear-gradient(160deg,#eef3ff 0%,#f7faff 45%,#eaf0ff 100%);color:#1a1a2e;}" +
+                   ".card{width:80vw;height:60vh;min-height:480px;max-width:520px;max-height:760px;background:#fff;border-radius:20px;box-shadow:0 16px 48px rgba(54,98,245,.14);padding:36px 30px;box-sizing:border-box;display:flex;flex-direction:column;animation:card-in .45s ease-out;}" +
+                   ".brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 8px;}" +
+                   ".brand img{width:34px;height:34px;border-radius:8px;object-fit:cover;}" +
+                   ".brand h1{margin:0;font-size:20px;font-weight:600;color:#1a1a2e;}" +
+                   ".section{flex:1;display:flex;flex-direction:column;justify-content:center;}" +
+                   ".section h2{margin:0 0 8px;font-size:16px;font-weight:500;color:#1a1a2e;}" +
+                   ".desc{margin:0 0 18px;font-size:13px;line-height:1.7;color:#666;}" +
+                   ".btn{display:block;width:100%;height:50px;border:0;border-radius:12px;font-size:16px;font-weight:500;cursor:pointer;transition:transform .15s,box-shadow .15s,filter .15s;-webkit-tap-highlight-color:transparent;}" +
+                   ".btn:active{transform:scale(.97);}" +
+                   ".btn-primary{background:linear-gradient(135deg,#3662f5,#4a7cff);color:#fff;box-shadow:0 8px 20px rgba(54,98,245,.32);}" +
+                   ".btn-primary:hover{box-shadow:0 10px 24px rgba(54,98,245,.42);filter:brightness(1.04);}" +
+                   ".link-row{display:flex;flex-direction:column;gap:10px;}" +
+                   ".link-row input{width:100%;min-width:0;height:46px;padding:0 12px;border:1px solid #dde3f2;border-radius:10px;font-size:13px;color:#333;background:#f6f8ff;outline:none;box-sizing:border-box;}" +
+                   ".btn-copy{width:100%;height:46px;border:1px solid #3662f5;border-radius:10px;background:#fff;color:#3662f5;font-size:14px;font-weight:500;cursor:pointer;transition:transform .15s,background .15s,color .15s;-webkit-tap-highlight-color:transparent;}" +
+                   ".btn-copy:active{transform:scale(.96);}" +
+                   ".btn-copy.copied{background:#16a34a;border-color:#16a34a;color:#fff;}" +
+                   ".tip{margin:14px 0 2px;padding:12px;border-radius:10px;background:#fff7ed;font-size:12px;line-height:1.7;color:#9a6a2f;text-align:center;}" +
+                   ".toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(12px);background:rgba(22,163,74,.95);color:#fff;padding:10px 20px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:9;}" +
+                   ".toast.show{opacity:1;transform:translateX(-50%) translateY(0);}" +
+                   "@keyframes card-in{from{opacity:0;transform:translateY(16px) scale(.98);}to{opacity:1;transform:none;}}" +
+                   "</style>" +
+                   "</head>" +
+                   "<body>" +
+                   "<div class=\"card\">" +
+                   "<div class=\"brand\">" +
+                   "<img src=\"/userfrontend/images/pan/quark.png\" alt=\"夸克网盘\">" +
+                   "<h1>夸克网盘资源</h1>" +
+                   "</div>" +
+                   "<div class=\"section\">" +
+                   "<h2>打开资源</h2>" +
+                   "<p class=\"desc\">点击按钮唤起夸克并自动跳转。若未打开，请复制链接到浏览器自行打开。</p>" +
+                   "<button id=\"openBtn\" class=\"btn btn-primary\" type=\"button\">打开夸克App</button>" +
+                   "</div>" +
+                   "<div class=\"section\">" +
+                   "<h2>复制网盘链接</h2>" +
+                   "<div class=\"link-row\">" +
+                   "<input id=\"quarkUrl\" type=\"text\" readonly value=\"" + netdiskUrl + "\">" +
+                   "<button id=\"copyBtn\" class=\"btn-copy\" type=\"button\">复制链接</button>" +
+                   "</div>" +
+                   "</div>" +
+                   "<p class=\"tip\">打开App没反应?也可以复制夸克链接，再用Safari、Chrome或夸克APP打开。</p>" +
+                   "</div>" +
+                   "<div id=\"toast\" class=\"toast\">复制成功</div>" +
+                   "<script>" +
+                   "(function(){" +
+                   "var linkInput=document.getElementById('quarkUrl');" +
+                   "var openBtn=document.getElementById('openBtn');" +
+                   "var copyBtn=document.getElementById('copyBtn');" +
+                   "var toast=document.getElementById('toast');" +
+                   "function getUrl(){return (linkInput&&linkInput.value?linkInput.value:'').trim();}" +
+                   "var appOpened=false;var fallbackTimer=null;" +
+                   "function initAppFallback(){appOpened=false;if(fallbackTimer)clearTimeout(fallbackTimer);" +
+                   "fallbackTimer=setTimeout(function(){if(window.document.hidden===false&&!appOpened){window.location.href=getUrl();}},1500);}" +
+                   "if(openBtn){openBtn.addEventListener('click',function(){" +
+                   "var url=getUrl();if(!url){return;}" +
+                   "initAppFallback();" +
+                   "if(/quark:\\/\\//i.test(url)){window.location.href=url;}else{window.location.href='quark://';}" +
+                   "});}" +
+                   "document.addEventListener('visibilitychange',function(){if(document.hidden){appOpened=true;}});" +
+                   "window.addEventListener('blur',function(){appOpened=true;});" +
+                   "if(copyBtn){copyBtn.addEventListener('click',function(){" +
+                   "var url=getUrl();if(!url){return;}" +
+                   "function done(){if(copyBtn)copyBtn.classList.add('copied');" +
+                   "if(copyBtn)copyBtn.textContent='已复制';" +
+                   "if(toast){toast.classList.add('show');setTimeout(function(){if(toast)toast.classList.remove('show');},1800);}}" +
+                   "if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){fallbackCopy(url);});}" +
+                   "else{fallbackCopy(url);}" +
+                   "});}" +
+                   "function fallbackCopy(text){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();" +
+                   "try{document.execCommand('copy');done();}catch(e){if(toast){toast.textContent='复制失败，请长按输入框手动复制';toast.classList.add('show');setTimeout(function(){if(toast)toast.classList.remove('show');},2200);}}" +
+                   "document.body.removeChild(ta);}" +
+                   "})();" +
                    "</script>" +
                    "</body>" +
                    "</html>";

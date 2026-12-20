@@ -365,4 +365,32 @@
         min-height: 0;
         margin-bottom: 12px;
     }
+
+    /* 手机端分类标签固定每行 3 列（首页"资源分类"块与"资源分类"页共用）：
+       由 flex-wrap 自适应换行改为等宽三列 grid，行内数量稳定为 3 个 */
+    .category-chips {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    /* 标签占满各自格子并水平居中：格宽不随文字长度变化，超长文本省略不撑破格子 */
+    .cat-chip {
+        width: 100%;
+        box-sizing: border-box;
+        justify-content: center;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        /* 手机端收紧左右内边距，把横向宽度让给分类名，减少长名称显示不全 */
+        padding: 6px 8px;
+    }
+
+    /* 分类名：flex 子项默认不收缩，需允许自身收缩才能触发省略，避免挤压数量徽标 */
+    .cat-chip > span:first-child {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }

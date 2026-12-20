@@ -11,7 +11,7 @@
                         <input id="keyword" col="keyword" type="text" placeholder="资源名称 / 网盘链接 / 短码(share标识)" />
                     </li>
                     <li>
-                        <label>是否自动跳转：</label>
+                        <label>跳转模式：</label>
                         <div id="auto_redirect" col="auto_redirect" class="select-wrap"></div>
                     </li>
                     <li class="select-time">
@@ -40,9 +40,9 @@
 <script type="text/javascript">
     $(function () {
         initGrid();
-        // 是否自动跳转：1=是，0=否，不选即全部
+        // 跳转模式：1=自动跳转，0=中转页跳转，2=推特短链接跳转，不选即全部
         $("#auto_redirect").ysComboBox({
-            data: [{ Key: "1", Value: "是" }, { Key: "0", Value: "否" }],
+            data: [{ Key: "1", Value: "自动跳转" }, { Key: "0", Value: "中转页跳转" }, { Key: "2", Value: "推特短链接跳转" }],
             search: false
         });
         laydate.render({ elem: '#startTime', format: 'yyyy-MM-dd' });
@@ -76,14 +76,21 @@
                     }
                 },
                 {
-                    field: 'AutoRedirect', title: '自动跳转', align: 'center',
+                    field: 'AutoRedirect', title: '跳转模式', align: 'center',
                     formatter: function (value, row, index) {
                         if (ys.isNullOrEmpty(value)) {
                             return '';
                         }
-                        return String(value) == '1'
-                            ? '<span class="badge badge-primary">是</span>'
-                            : '<span class="badge badge-warning">否</span>';
+                        if (String(value) == '1') {
+                            // 自动跳转：直接 302 到原网盘链接
+                            return '<span class="badge badge-primary">自动跳转</span>';
+                        }
+                        if (String(value) == '2') {
+                            // 推特短链接跳转：PC 进中转页，手机/未知进引导页
+                            return '<span class="badge badge-info">推特短链</span>';
+                        }
+                        // 0=中转页跳转
+                        return '<span class="badge badge-warning">中转页</span>';
                     }
                 },
                 {
