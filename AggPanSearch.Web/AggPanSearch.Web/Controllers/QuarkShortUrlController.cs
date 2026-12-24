@@ -139,7 +139,8 @@ namespace AggPanSearch.Web.Controllers
 
         /// <summary>
         /// 推特跳转中转页：面向移动端 / 未知客户端打开的夸克网盘引导页。
-        /// 页面水平垂直居中（宽 80%、高 60%），提供「打开夸克App」（先尝试 quark:// 唤起，未唤起兜底跳转网页版）与「复制链接」两条路径。
+        /// 页面水平垂直居中（宽 80%、高 60%），提供「打开夸克App」（静默复制网盘链接后先尝试 quark:// 唤起，未唤起兜底跳转网页版）
+        /// 与「复制链接」（带成功/失败提示）两条路径。
         /// </summary>
         private string BuildTwitterTransferPage(PanShortUrlEntity entity)
         {
@@ -156,7 +157,7 @@ namespace AggPanSearch.Web.Controllers
                    "<style>" +
                    "html,body{height:100%;}" +
                    "body{margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:'PingFang SC','Microsoft YaHei',-apple-system,sans-serif;background:linear-gradient(160deg,#eef3ff 0%,#f7faff 45%,#eaf0ff 100%);color:#1a1a2e;}" +
-                   ".card{width:80vw;height:60vh;min-height:480px;max-width:520px;max-height:760px;background:#fff;border-radius:20px;box-shadow:0 16px 48px rgba(54,98,245,.14);padding:36px 30px;box-sizing:border-box;display:flex;flex-direction:column;animation:card-in .45s ease-out;}" +
+                   ".card{width:80vw;height:60vh;min-height:480px;max-width:520px;max-height:760px;background:#fff;border-radius:20px;box-shadow:0 16px 48px rgba(54,98,245,.14);padding:20px 30px;box-sizing:border-box;display:flex;flex-direction:column;animation:card-in .45s ease-out;}" +
                    ".brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 8px;}" +
                    ".brand img{width:34px;height:34px;border-radius:8px;object-fit:cover;}" +
                    ".brand h1{margin:0;font-size:20px;font-weight:600;color:#1a1a2e;}" +
@@ -206,11 +207,23 @@ namespace AggPanSearch.Web.Controllers
                    "var copyBtn=document.getElementById('copyBtn');" +
                    "var toast=document.getElementById('toast');" +
                    "function getUrl(){return (linkInput&&linkInput.value?linkInput.value:'').trim();}" +
+                   // 静默复制：不弹提示、不改按钮文案与样式，成功失败都不反馈（供「打开夸克App」使用）
+                   "function copyUrlSilent(text){" +
+                   "if(!text){return;}" +
+                   "var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.left='0';ta.style.opacity='0';document.body.appendChild(ta);" +
+                   // 用户手势同步栈内先复制，跳转中断也不影响结果；失败静默忽略
+                   "try{ta.select();if(ta.setSelectionRange){ta.setSelectionRange(0,text.length);}document.execCommand('copy');}catch(e){}" +
+                   "if(ta.parentNode){ta.parentNode.removeChild(ta);}" +
+                   // 再尝试异步剪贴板 API 兜底（部分浏览器拒同步复制），失败静默忽略
+                   "try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).catch(function(){});}}catch(e){}" +
+                   "}" +
                    "var appOpened=false;var fallbackTimer=null;" +
                    "function initAppFallback(){appOpened=false;if(fallbackTimer)clearTimeout(fallbackTimer);" +
                    "fallbackTimer=setTimeout(function(){if(window.document.hidden===false&&!appOpened){window.location.href=getUrl();}},1500);}" +
                    "if(openBtn){openBtn.addEventListener('click',function(){" +
                    "var url=getUrl();if(!url){return;}" +
+                   // 复制必须先于跳转执行，跳转后页面被挂起会导致后续代码不执行
+                   "copyUrlSilent(url);" +
                    "initAppFallback();" +
                    "if(/quark:\\/\\//i.test(url)){window.location.href=url;}else{window.location.href='quark://';}" +
                    "});}" +

@@ -44,6 +44,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Document\Deployment\pack-p
 
 > **不要用 `tar -a -c -f` 或 `Compress-Archive` 手工打包**：前者生成的 zip 条目带 `./` 前缀，后者使用反斜杠分隔路径，均非标准 zip 格式，Windows 自带解压/资源管理器与多数解压软件会解压失败。脚本内部用 .NET `ZipArchive` 生成严格标准 zip（正斜杠路径、UTF-8 文件名），实测 Windows 原生解压 26 秒完整还原 4230 个文件。
 
+### 3.1 本次改动发布（增量，不打包压缩包）
+
+线上已部署过完整包、本次只有少量改动时，用增量脚本代替完整出包：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Document\Deployment\pack-publish-admin-delta.ps1
+```
+
+流程：
+1. `dotnet publish` Admin 到暂存目录 `Publish\.delta-stage\Admin`（**不覆盖基线**，打包规则与完整包一致：保留 `web.config`、`Resource\ModePreview`，清理 `Resource\Collect|Complaint|Export`，`runtimes` 仅留 `win`/`win-x64`，跳过 `.gz`/`.br`）。
+2. 与基线 `Publish\Admin`（= 上一次发布产物）逐文件按长度 + SHA256 对比，得出新增 / 修改 / 删除三项。
+3. 仅把新增与修改的文件按原目录结构复制到 `Publish\Admin.Delta-<yyyyMMdd-HHmmss>\`，**不生成 zip**；同目录级别生成 `Admin.Delta-<时间戳>.report.txt` 报告（不随目录上传）。
+4. 用本次产物刷新 `Publish\Admin`，作为下次对比的基线。
+
+使用要点：
+
+- 增量目录直接 FTP 拖拽覆盖到站点根目录即可，无需压缩/解压。
+- **删除的文件不会自动从线上移除**，按报告 `[Deleted]` 清单手工删除。
+- `web.config` 若有变更（通常没有），报告会给出 `[WARN]`，需人工核对线上 IIS 配置后再覆盖。
+- `-KeepBaseline` 参数：只导出差异、不刷新基线，适合预检改动范围。
+- 基线 `Publish\Admin` 每次完整出包（`pack-publish-admin.ps1`）都会重建；若线上部署的是很久以前完整包而本地基线已被其他发布刷新，增量结果可能只覆盖"本地两次发布之间"的差异，此种情况请改用完整包。
+- 确认增量文件已上传后，可删除历史 `Publish\Admin.Delta-*` 目录与同名 `.report.txt`，脚本不会自动清理旧的增量产物。
+
 ## 4. 上传至线上
 
 - 将 `Publish/Publish.zip` 传输到线上服务器（FTP / SCP / 共享盘均可），用 Windows 资源管理器右键“全部解压缩”直接解压（原生支持），或 WinRAR / 7-Zip 解压，得到 `Admin`、`Api` 两个目录。
